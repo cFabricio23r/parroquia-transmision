@@ -207,6 +207,22 @@ describe('ListaTipografias como desplegable (mejora 7)', () => {
     expect(a.length).toBeGreaterThan(1);
     expect(a.filter((x) => b.includes(x))).toEqual([]);
   });
+  it('el botón no deja que el navegador lo reabra: Espacio al soltarse (Firefox) ni el foco al apretar (Safari)', () => {
+    // La vista no usa hooks: se llama como función para mirar los manejadores del botón.
+    const vista = VistaListaTipografias({ etiqueta: 'x', nombre: 'n', opciones, familias, valor: 'lora', abierta: false, activa: 0, onBoton: nada, onElegir: nada, onTecla: nada, onSalir: nada });
+    type Nodo = { type?: unknown; props?: Record<string, unknown> & { children?: unknown } };
+    const buscar = (n: unknown): Nodo | undefined =>
+      Array.isArray(n) ? n.map(buscar).find(Boolean) : (n as Nodo)?.type === 'button' ? (n as Nodo) : (n as Nodo)?.props ? buscar((n as Nodo).props!.children) : undefined;
+    const props = buscar(vista)!.props as Record<string, (e: unknown) => void>;
+    const frena = (manejador: string, e: object) => {
+      let frenado = false;
+      props[manejador]?.({ ...e, preventDefault: () => (frenado = true) });
+      return frenado;
+    };
+    expect(frena('onKeyUp', { key: ' ' })).toBe(true);
+    expect(frena('onKeyUp', { key: 'Tab' })).toBe(false);
+    expect(frena('onMouseDown', {})).toBe(true);
+  });
   it('teclado con la lista cerrada: flechas, Enter y Espacio la abren', () => {
     for (const t of ['ArrowDown', 'ArrowUp', 'Enter', ' ']) expect(teclaListaTipografias(t, false, 0, 3), t).toEqual({ abrir: true });
     for (const t of ['a', 'Tab', 'Escape', 'Home']) expect(teclaListaTipografias(t, false, 0, 3), t).toBeNull();

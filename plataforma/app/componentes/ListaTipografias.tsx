@@ -81,6 +81,12 @@ export function VistaListaTipografias({
           style={{ fontFamily: elegida && familias[elegida.valor] }}
           onClick={onBoton}
           onKeyDown={onTecla}
+          // Firefox puede hacer clic al soltar Espacio aunque `keydown` lo haya frenado: abriría y cerraría.
+          onKeyUp={(e) => {
+            if (e.key === ' ') e.preventDefault();
+          }}
+          // Safari quita el foco al apretar el botón: el `blur` cerraría la lista y el clic la reabriría.
+          onMouseDown={(e) => e.preventDefault()}
           onBlur={onSalir}
         >
           <span className="pv-tipografias-elegida">{elegida?.texto}</span>
