@@ -7,6 +7,7 @@ import { disenoDe, nombreDiseno, nombreTipografia } from './rotulos';
 import { aFormaNueva } from './horarios';
 import { OPCIONES_LETRA_FRASE, OPCIONES_TAMANO_TEXTO } from './pantallas';
 import { NOMBRES_VISTAS, SECCIONES, type IdSeccion } from './secciones';
+import { transicionDeBorrador } from './transicion';
 
 export interface CambiosSeccion {
   seccion: IdSeccion;
@@ -145,6 +146,11 @@ function rotulos(p: Config, b: Config): string[] {
   return frases;
 }
 
+/** La transición (mejora 6): una frase si cambió la versión o la duración que van a usar la app y OBS. */
+function transicion(p: Config, b: Config): string[] {
+  return distinto(transicionDeBorrador(p), transicionDeBorrador(b)) ? ['Transición'] : [];
+}
+
 function tipos(p: Config, b: Config, nombresTipos: Record<string, string>): string[] {
   const a = obj(p.tipos);
   const d = obj(b.tipos);
@@ -251,6 +257,7 @@ export function cambiosEntre(publicada: object | null, borrador: object, nombres
     patrono: patrono(p, b),
     pantallas: pantallas(p, b),
     rotulos: rotulos(p, b),
+    transicion: transicion(p, b),
     tipos: tipos(p, b, nombresTipos),
     galeria: galeria(p, b),
     'horarios-y-redes': horariosYRedes(p, b),

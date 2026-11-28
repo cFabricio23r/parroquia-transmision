@@ -10,8 +10,11 @@ describe('catálogo de secciones', () => {
     ]);
   });
 
-  it('«Transición» no edita el borrador: sin punto ni tarjeta, con la vista previa de la transición', () => {
-    expect(usaBorrador('transicion')).toBe(false);
+  it('«Transición» edita el borrador (mejora 6): bloque transicion, con punto y la vista previa de la transición', () => {
+    expect(usaBorrador('transicion')).toBe(true);
+    expect(BLOQUES).toContain('transicion');
+    expect(seccion('transicion')).toMatchObject({ bloques: ['transicion'], conPunto: true });
+    expect(seccionDeBloque('transicion')).toBe('transicion');
     expect(seccionDeRuta('/editor/p/x/transicion', 'x').id).toBe('transicion');
     expect(vistaPreviaDeRuta('/editor/p/x/transicion', 'x')).toMatchObject({
       vistaPrevia: { pagina: 'transicion', vista: 'logo', titulo: 'Vista previa · Transición' },

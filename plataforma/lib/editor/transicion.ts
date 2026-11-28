@@ -4,6 +4,12 @@
 // en el navegador. VideoEncoder solo existe en páginas seguras (https o localhost) y en Chrome/Edge.
 
 export type VersionTransicion = 'logo' | 'patrono';
+/** Segundos que dura la transición (mejora 6). */
+export type DuracionTransicion = 1 | 2 | 3;
+export interface AjustesTransicion {
+  version: VersionTransicion;
+  duracion: DuracionTransicion;
+}
 export interface SonidoTransicion {
   izq: Float32Array;
   der: Float32Array;
@@ -13,7 +19,8 @@ export interface SonidoTransicion {
 export const ANCHO_TRANSICION = 1920;
 export const ALTO_TRANSICION = 1080;
 export const CUADROS_POR_SEGUNDO = 60;
-export const DURACION_TRANSICION = 2;
+export const DURACIONES_TRANSICION: readonly DuracionTransicion[] = [1, 2, 3];
+const DURACION_POR_DEFECTO: DuracionTransicion = 2;
 export const FRECUENCIA_SONIDO = 48000;
 const BITRATE_VIDEO = 6_000_000;
 const BITRATE_SONIDO = 128_000;
@@ -28,6 +35,31 @@ export function versionesTransicion(borrador: object): VersionTransicion[] {
 /** La versión elegida si se puede armar; si no, la del logo. */
 export function versionElegida(borrador: object, elegida: VersionTransicion): VersionTransicion {
   return versionesTransicion(borrador).includes(elegida) ? elegida : 'logo';
+}
+
+/**
+ * La transición elegida en el borrador (bloque `transicion`), con las mismas reglas que ajustesTransicion de
+ * vicaria/transicion.js: sin elección o con algo raro, logo y 2 s; el patrono solo con su imagen.
+ */
+export function transicionDeBorrador(borrador: object): AjustesTransicion {
+  const t = (borrador as { transicion?: unknown }).transicion;
+  const elegida = (t && typeof t === 'object' ? t : {}) as { version?: unknown; duracion?: unknown };
+  const version: VersionTransicion =
+    elegida.version === 'patrono' && versionesTransicion(borrador).includes('patrono') ? 'patrono' : 'logo';
+  const duracion = (DURACIONES_TRANSICION as readonly unknown[]).includes(elegida.duracion)
+    ? (elegida.duracion as DuracionTransicion)
+    : DURACION_POR_DEFECTO;
+  return { version, duracion };
+}
+
+/** Lo que se guarda al tocar una opción: la elección de ahora con ese cambio. */
+export function elegirTransicion(borrador: object, cambio: Partial<AjustesTransicion>): AjustesTransicion {
+  return { ...transicionDeBorrador(borrador), ...cambio };
+}
+
+/** El «Punto de transición» de OBS: la pantalla queda tapada a la mitad de la duración. */
+export function puntoTransicionMs(duracion: DuracionTransicion): number {
+  return duracion * 500;
 }
 
 /** «Transicion_<slug>_Logo.webm» o «Transicion_<slug>_Patrono.webm». */
@@ -47,10 +79,15 @@ export async function puedeArmarTransicion(): Promise<boolean> {
 }
 
 /**
- * Arma el video: `cuadro(t)` dibuja el segundo `t` y devuelve su canvas (puede ser el de un iframe del mismo
- * origen: cada cuadro se copia a un canvas propio). `sonido` son los dos canales a 48 000 muestras por segundo.
+ * Arma el video de `duracion` segundos: `cuadro(t)` dibuja el segundo real `t` y devuelve su canvas (puede ser
+ * el de un iframe del mismo origen: cada cuadro se copia a un canvas propio). `sonido` son los dos canales a
+ * 48 000 muestras por segundo, de esa misma duración.
  */
-export async function armarTransicion(cuadro: (t: number) => HTMLCanvasElement, sonido: SonidoTransicion): Promise<Blob> {
+export async function armarTransicion(
+  cuadro: (t: number) => HTMLCanvasElement,
+  sonido: SonidoTransicion,
+  duracion: DuracionTransicion,
+): Promise<Blob> {
   const { Output, WebMOutputFormat, BufferTarget, CanvasSource, AudioBufferSource } = await import('mediabunny');
   const lienzo = document.createElement('canvas');
   lienzo.width = ANCHO_TRANSICION;
@@ -65,7 +102,7 @@ export async function armarTransicion(cuadro: (t: number) => HTMLCanvasElement, 
   salida.addAudioTrack(audio);
   await salida.start();
 
-  const cuadros = CUADROS_POR_SEGUNDO * DURACION_TRANSICION;
+  const cuadros = CUADROS_POR_SEGUNDO * duracion;
   for (let n = 0; n < cuadros; n++) {
     const t = n / CUADROS_POR_SEGUNDO;
     const origen = cuadro(t);

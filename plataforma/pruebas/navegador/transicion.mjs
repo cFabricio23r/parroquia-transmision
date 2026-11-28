@@ -157,6 +157,21 @@ try {
   igual(d3.nombre, `Transicion_${P.slug}_Patrono.webm`, 'con «Con la imagen del patrono», baja _Patrono.webm');
   revisar(d3.kb > 100, `de más de 100 KB (${d3.kb} KB)`);
 
+  console.log('Transición · duración elegida (mejora 6), guardada en el borrador');
+  const duracion = p1.getByRole('group', { name: 'Duración', exact: true });
+  igual(JSON.stringify(await duracion.locator('button').allInnerTexts()), JSON.stringify(['1 s', '2 s', '3 s']), 'las tres duraciones');
+  await duracion.getByRole('button', { name: '3 s' }).click();
+  revisar(await p1.getByText('escribe 1500 ms', { exact: false }).isVisible(), 'con 3 s el punto de transición es 1500 ms');
+  await p1.waitForFunction(() => {
+    const w = document.querySelector('iframe.pv-previa-marco')?.contentWindow;
+    return !!(w && w.transicion && w.transicion.duracion === 3);
+  }, null, { timeout: 20_000 });
+  await esperarEnBase(P.id, (c) => c.transicion?.version === 'patrono' && c.transicion?.duracion === 3);
+  await p1.reload();
+  igual(await p1.getByRole('group', { name: 'Duración', exact: true }).getByRole('button', { name: '3 s' }).getAttribute('aria-pressed'), 'true', 'al recargar sigue en 3 s');
+  const d4 = await descargar(p1);
+  igual(d4.nombre, `Transicion_${P.slug}_Patrono.webm`, 'con 3 s también se descarga');
+
   console.log('Transición · navegador sin VideoEncoder');
   const p2 = await nuevaPagina(P.correo, (p) => p.addInitScript(() => { delete window.VideoEncoder; }));
   await p2.goto(`${BASE}/editor/p/${P.slug}/transicion`);

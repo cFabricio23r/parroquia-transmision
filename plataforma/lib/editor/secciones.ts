@@ -33,7 +33,8 @@ export type Bloque =
   | 'horarios'
   | 'redes'
   | 'avisos'
-  | 'titulosCamara';
+  | 'titulosCamara'
+  | 'transicion';
 
 /** Las claves del borrador que el editor puede cambiar, en este orden. */
 export const BLOQUES: readonly Bloque[] = [
@@ -54,6 +55,7 @@ export const BLOQUES: readonly Bloque[] = [
   'redes',
   'avisos',
   'titulosCamara',
+  'transicion',
 ];
 
 export interface VistaPreviaSeccion {
@@ -110,9 +112,9 @@ export const SECCIONES: readonly Seccion[] = [
     id: 'transicion',
     texto: 'Transición',
     ruta: 'transicion',
-    bloques: [],
-    conPunto: false,
-    // `vista` es la versión («logo» o «patrono»): la cambia la sección (PanelVistaPrevia).
+    bloques: ['transicion'],
+    conPunto: true,
+    // `vista` es la versión («logo» o «patrono»): PanelVistaPrevia la toma del borrador (mejora 6).
     vistaPrevia: { pagina: 'transicion', vista: 'logo', titulo: 'Vista previa · Transición', conSelectorTipo: false },
     disposicion: 'dos-columnas',
   },
@@ -143,8 +145,8 @@ export const SECCIONES: readonly Seccion[] = [
   { id: 'publicar', texto: 'Publicar', ruta: 'publicar', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
 ];
 
-/** Secciones que no editan el borrador: no tienen estado ni punto (3c `app`, 3b `semana`, la transición, que solo lo lee). */
-export const SECCIONES_SIN_BORRADOR = ['publicar', 'app', 'semana', 'transicion'] as const;
+/** Secciones que no editan el borrador: no tienen estado ni punto (3c `app`, 3b `semana`). */
+export const SECCIONES_SIN_BORRADOR = ['publicar', 'app', 'semana'] as const;
 /** El nombre que usa el plan 3b para la misma lista. */
 export const SECCIONES_FUERA_DEL_BORRADOR = SECCIONES_SIN_BORRADOR;
 export type IdSeccionBorrador = Exclude<IdSeccion, (typeof SECCIONES_SIN_BORRADOR)[number]>;

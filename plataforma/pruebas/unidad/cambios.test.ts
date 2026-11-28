@@ -109,6 +109,12 @@ describe('cambiosEntre con las secciones de estilo (plan 4, Tarea 10)', () => {
     expect(c.find((s) => s.seccion === 'rotulos')?.frases).toContain('Títulos en cámara');
     expect(frases({ titulosCamara: ['Adviento'] }, { titulosCamara: ['Adviento'] })).not.toContain('Títulos en cámara');
   });
+  it('Transición (mejora 6): una frase en Transición si cambió la versión o la duración', () => {
+    const c = cambiosEntre({ ...base }, { ...base, transicion: { version: 'logo', duracion: 3 } }, nombresTipos);
+    expect(c.find((s) => s.seccion === 'transicion')?.frases).toEqual(['Transición']);
+    expect(frases({ transicion: { version: 'logo', duracion: 3 } }, { transicion: { version: 'logo', duracion: 3 } })).not.toContain('Transición');
+    expect(frases({}, { transicion: { version: 'logo', duracion: 2 } })).not.toContain('Transición');
+  });
   it('diseño, posición y tipografía nuevos', () => {
     expect(frases({ rotulos: {} }, { rotulos: { diseno: 'tarjeta', posicion: 'derecha', tipografia: 'nunito' } })).toEqual([
       'Diseño de rótulos: Tarjeta',

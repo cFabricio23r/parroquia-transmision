@@ -1,38 +1,33 @@
 'use client';
-// Transición (pantallas más opciones, #3): la animación de OBS con la identidad de la parroquia. La vista
-// previa la repite en la versión elegida; «Descargar transición» arma el video en el navegador con los
-// cuadros de esa misma página (lo que se ve es lo que se baja) y lo baja para cargarlo en OBS como Stinger.
+// Transición (pantallas más opciones, #3): la animación de OBS con la identidad de la parroquia. La versión y
+// la duración se guardan en el borrador (mejora 6) y, al publicar, también las usa la app. La vista previa la
+// repite así; «Descargar transición» arma el video en el navegador con los cuadros de esa misma página (lo que
+// se ve es lo que se baja) y lo baja para cargarlo en OBS como Stinger.
 import { useEffect, useState } from 'react';
 import {
   armarTransicion,
-  DURACION_TRANSICION,
   FRECUENCIA_SONIDO,
   nombreArchivoTransicion,
   puedeArmarTransicion,
-  versionElegida,
-  versionesTransicion,
+  transicionDeBorrador,
   type SonidoTransicion,
   type VersionTransicion,
 } from '../../../../../lib/editor/transicion';
 import { Boton } from '../../../../componentes/Boton';
-import { Segmentado } from '../../../../componentes/Segmentado';
 import { CabezaSeccion } from '../CabezaSeccion';
 import { useBorrador } from '../ProveedorBorrador';
+import { OpcionesTransicion, PasosObs } from './OpcionesTransicion';
+
+export { NOTA_SIN_PATRONO } from './OpcionesTransicion';
 
 export const TEXTO_TRANSICION = 'La animación que pasa entre una escena y otra en OBS, con el logo, el nombre y los colores de la parroquia.';
-export const NOTA_SIN_PATRONO = 'Sube la imagen del patrono en Patrono y fiesta para usar esta versión.';
 export const NOTA_SIN_NAVEGADOR = 'Para descargarla, abre el editor en Chrome o Edge.';
 export const NOTA_DESCARGAR_DE_NUEVO = 'Si cambias el logo, los colores o el nombre, vuelve a descargarla.';
 const ERROR_ARMAR = 'No se pudo armar el video. Espera a que se vea la vista previa y vuelve a intentarlo.';
 
-const OPCIONES_VERSION: { valor: VersionTransicion; texto: string }[] = [
-  { valor: 'logo', texto: 'Solo el logo' },
-  { valor: 'patrono', texto: 'Con la imagen del patrono' },
-];
-
 /** Lo que expone vicaria/transicion.html dentro del iframe de la vista previa. */
 interface VentanaTransicion extends Window {
-  transicion?: { listo: Promise<void>; cuadro(t: number): unknown };
+  transicion?: { listo: Promise<void>; cuadro(t: number): unknown; duracion?: number | null };
   sonidoTransicion?: (frecuencia: number, duracion: number) => SonidoTransicion;
 }
 
@@ -57,10 +52,8 @@ function bajar(archivo: Blob, nombre: string) {
 }
 
 export function SeccionTransicion() {
-  const { datos, borrador, versionTransicion, elegirVersionTransicion } = useBorrador();
-  const versiones = versionesTransicion(borrador);
-  const version = versionElegida(borrador, versionTransicion);
-  const conPatrono = versiones.includes('patrono');
+  const { datos, borrador, cambiar } = useBorrador();
+  const { version, duracion } = transicionDeBorrador(borrador);
   // null mientras se pregunta al navegador si puede armar VP9 con transparencia.
   const [puede, setPuede] = useState<boolean | null>(null);
   const [armando, setArmando] = useState(false);
@@ -83,6 +76,8 @@ export function SeccionTransicion() {
       if (!w?.transicion || !w.sonidoTransicion) throw new Error('La vista previa no está lista.');
       await w.transicion.listo;
       const transicion = w.transicion;
+      // el borrador llega a la vista previa por mensaje: si todavía tiene la duración de antes, no se arma
+      if (transicion.duracion !== duracion) throw new Error('La vista previa no está lista.');
       const lienzo = w.document.getElementById('lienzo') as HTMLCanvasElement | null;
       if (!lienzo) throw new Error('La vista previa no está lista.');
       const archivo = await armarTransicion(
@@ -90,7 +85,8 @@ export function SeccionTransicion() {
           transicion.cuadro(t);
           return lienzo;
         },
-        w.sonidoTransicion(FRECUENCIA_SONIDO, DURACION_TRANSICION),
+        w.sonidoTransicion(FRECUENCIA_SONIDO, duracion),
+        duracion,
       );
       bajar(archivo, nombreArchivoTransicion(datos.slug, version));
     } catch {
@@ -103,13 +99,7 @@ export function SeccionTransicion() {
   return (
     <section className="pv-seccion-form" aria-labelledby="pv-titulo-transicion">
       <CabezaSeccion titulo={<span id="pv-titulo-transicion">Transición</span>} texto={TEXTO_TRANSICION} />
-      <Segmentado
-        etiqueta="Versión"
-        opciones={OPCIONES_VERSION.map((o) => ({ ...o, deshabilitada: o.valor === 'patrono' && !conPatrono }))}
-        valor={version}
-        onCambiar={elegirVersionTransicion}
-        nota={conPatrono ? undefined : NOTA_SIN_PATRONO}
-      />
+      <OpcionesTransicion borrador={borrador} onCambiar={(t) => cambiar('transicion', t)} />
       <div className="pv-transicion-descarga">
         <Boton
           onClick={descargar}
@@ -131,11 +121,7 @@ export function SeccionTransicion() {
       </div>
       <div className="pv-transicion-obs">
         <h2 className="pv-subtitulo">Cómo cargarla en OBS</h2>
-        <ol>
-          <li>En OBS, en el cuadro «Transiciones de escena», toca el botón «+» y elige «Stinger».</li>
-          <li>En «Archivo de video», elige el archivo que descargaste.</li>
-          <li>En «Punto de transición», escribe 1000 ms y toca «Aceptar».</li>
-        </ol>
+        <PasosObs duracion={duracion} />
         <p className="pv-campo-ayuda">{NOTA_DESCARGAR_DE_NUEVO}</p>
       </div>
     </section>

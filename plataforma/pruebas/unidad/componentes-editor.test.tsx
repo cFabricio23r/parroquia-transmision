@@ -15,6 +15,7 @@ import { formatearRazon } from '../../lib/contraste';
 import { vistaEditor } from '../../lib/editor/pantallas';
 import { ListaTitulosCamara } from '../../app/editor/p/[slug]/rotulos/ListaTitulosCamara';
 import { CampoTextoDePantalla } from '../../app/editor/p/[slug]/pantallas/[vista]/CampoTextoDePantalla';
+import { OpcionesTransicion, PasosObs } from '../../app/editor/p/[slug]/transicion/OpcionesTransicion';
 
 const html = (e: ReactElement) => renderToStaticMarkup(e);
 const nada = () => {};
@@ -263,5 +264,36 @@ describe('ListaTitulosCamara (2026-11-27)', () => {
   it('vacía, explica qué pasa', () => {
     const h = html(<ListaTitulosCamara titulos={[]} onCambiar={nada} />);
     expect(h).toContain('Todavía no hay títulos. Si no agregás ninguno, la barra muestra el del tipo de transmisión.');
+  });
+});
+
+describe('OpcionesTransicion y PasosObs (mejora 6)', () => {
+  const pulsado = (h: string, texto: string) => {
+    const fin = h.indexOf('>' + texto + '<');
+    return h.slice(h.lastIndexOf('<button', fin), fin).includes('aria-pressed="true"');
+  };
+  it('el grupo Duración con 1 s, 2 s y 3 s, y 2 s marcada por defecto', () => {
+    const h = html(<OpcionesTransicion borrador={{}} onCambiar={nada} />);
+    expect(h).toContain('Duración');
+    for (const t of ['1 s', '2 s', '3 s']) expect(h).toContain('>' + t + '<');
+    expect(pulsado(h, '2 s')).toBe(true);
+    expect(pulsado(h, '3 s')).toBe(false);
+    expect(pulsado(h, 'Solo el logo')).toBe(true);
+  });
+  it('la elección guardada queda marcada', () => {
+    const h = html(<OpcionesTransicion borrador={{ patrono: { imagen: { src: 'medios/p.png' } }, transicion: { version: 'patrono', duracion: 3 } }} onCambiar={nada} />);
+    expect(pulsado(h, '3 s')).toBe(true);
+    expect(pulsado(h, 'Con la imagen del patrono')).toBe(true);
+  });
+  it('sin imagen del patrono, esa versión está deshabilitada con la nota', () => {
+    const h = html(<OpcionesTransicion borrador={{}} onCambiar={nada} />);
+    const fin = h.indexOf('>Con la imagen del patrono<');
+    expect(h.slice(h.lastIndexOf('<button', fin), fin)).toContain('disabled');
+    expect(h).toContain('Sube la imagen del patrono en Patrono y fiesta para usar esta versión.');
+  });
+  it('el paso de OBS dice la mitad de la duración', () => {
+    expect(html(<PasosObs duracion={3} />)).toContain('En «Punto de transición», escribe 1500 ms y toca «Aceptar».');
+    expect(html(<PasosObs duracion={1} />)).toContain('escribe 500 ms');
+    expect(html(<PasosObs duracion={2} />)).toContain('escribe 1000 ms');
   });
 });

@@ -8,6 +8,7 @@ import { bloqueDeError, limpiarMensaje } from './errores';
 import { avisoImagenPatrono } from './pantallas';
 import { disenoDe, nombreDiseno, nombreTipografia } from './rotulos';
 import { filasActivas } from './tipos';
+import { transicionDeBorrador } from './transicion';
 import { SECCIONES, usaBorrador, type IdSeccion, type IdSeccionBorrador } from './secciones';
 
 export interface Problema {
@@ -200,6 +201,10 @@ function fraseLista(borrador: Config, id: IdSeccion): string {
       const l = lista(borrador.avisos);
       if (l.length === 0) return 'Sin avisos todavía.';
       return '';
+    }
+    case 'transicion': {
+      const t = transicionDeBorrador(borrador);
+      return `${t.version === 'patrono' ? 'Con la imagen del patrono' : 'Solo el logo'} · ${t.duracion} s.`;
     }
     default:
       return '';

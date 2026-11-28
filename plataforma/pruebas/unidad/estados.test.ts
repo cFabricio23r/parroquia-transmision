@@ -43,6 +43,13 @@ export const borradorArtboard = {
 };
 const erroresArtboard = ['Falta la descripción de la imagen (galeria[5].alt).'];
 
+describe('frase del Resumen para la Transición (mejora 6)', () => {
+  it('versión y duración; sin elección, solo el logo y 2 s', () => {
+    expect(estadosDelEditor({}, [], hoy).transicion).toMatchObject({ estado: 'listo', frase: 'Solo el logo · 2 s.' });
+    expect(estadosDelEditor({ transicion: { version: 'logo', duracion: 3 } }, [], hoy).transicion?.frase).toBe('Solo el logo · 3 s.');
+  });
+});
+
 describe('estados del editor con el borrador del artboard', () => {
   const e = estadosDelEditor(borradorArtboard, erroresArtboard, hoy);
   it('da los estados y las frases del Resumen', () => {
@@ -55,6 +62,7 @@ describe('estados del editor con el borrador del artboard', () => {
     expect(e['horarios-y-redes']).toMatchObject({ estado: 'listo', frase: '4 horarios, Facebook y WhatsApp.' });
     expect(e.avisos).toMatchObject({ estado: 'opcional', frase: 'Sin avisos todavía.' });
     expect(e.resumen).toMatchObject({ estado: 'listo', frase: '' });
+    expect(e.transicion).toMatchObject({ estado: 'listo', frase: 'Solo el logo · 2 s.' });
     expect('publicar' in e).toBe(false);
     expect('app' in e).toBe(false);
   });

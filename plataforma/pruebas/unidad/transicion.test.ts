@@ -1,7 +1,54 @@
 // La transición que arma el editor (pantallas más opciones, Tarea 10): el nombre del archivo y si el
 // navegador puede armarla. El video en sí se prueba en pruebas/navegador/transicion.mjs (Chrome real).
 import { afterEach, describe, expect, it } from 'vitest';
-import { nombreArchivoTransicion, puedeArmarTransicion, versionElegida, versionesTransicion } from '../../lib/editor/transicion';
+import {
+  DURACIONES_TRANSICION,
+  elegirTransicion,
+  nombreArchivoTransicion,
+  puedeArmarTransicion,
+  puntoTransicionMs,
+  transicionDeBorrador,
+  versionElegida,
+  versionesTransicion,
+} from '../../lib/editor/transicion';
+
+const CON_IMAGEN = { patrono: { imagen: { src: 'medios/p.png', alt: 'San José' } } };
+
+describe('transicionDeBorrador (mejora 6)', () => {
+  it('sin elección: logo y 2 s', () => {
+    expect(transicionDeBorrador({})).toEqual({ version: 'logo', duracion: 2 });
+  });
+  it('con la elección y la imagen del patrono, la elección', () => {
+    expect(transicionDeBorrador({ ...CON_IMAGEN, transicion: { version: 'patrono', duracion: 3 } })).toEqual({ version: 'patrono', duracion: 3 });
+  });
+  it('patrono sin imagen: logo, con la duración elegida', () => {
+    expect(transicionDeBorrador({ transicion: { version: 'patrono', duracion: 3 } })).toEqual({ version: 'logo', duracion: 3 });
+  });
+  it('valores raros: 2 s y logo', () => {
+    for (const d of [2.5, '2', 0, 4, null]) expect(transicionDeBorrador({ transicion: { version: 'logo', duracion: d } }).duracion).toBe(2);
+    expect(transicionDeBorrador({ ...CON_IMAGEN, transicion: { version: 'otra', duracion: 1 } })).toEqual({ version: 'logo', duracion: 1 });
+    expect(transicionDeBorrador({ transicion: 'logo' })).toEqual({ version: 'logo', duracion: 2 });
+  });
+  it('las duraciones son 1, 2 y 3', () => {
+    expect(DURACIONES_TRANSICION).toEqual([1, 2, 3]);
+  });
+});
+
+describe('puntoTransicionMs (mejora 6)', () => {
+  it('la mitad de la duración', () => {
+    expect([1, 2, 3].map((d) => puntoTransicionMs(d as 1 | 2 | 3))).toEqual([500, 1000, 1500]);
+  });
+});
+
+describe('elegirTransicion (mejora 6)', () => {
+  it('cambiar la duración conserva la versión', () => {
+    expect(elegirTransicion({}, { duracion: 3 })).toEqual({ version: 'logo', duracion: 3 });
+    expect(elegirTransicion({ ...CON_IMAGEN, transicion: { version: 'patrono', duracion: 2 } }, { duracion: 1 })).toEqual({ version: 'patrono', duracion: 1 });
+  });
+  it('cambiar la versión conserva la duración', () => {
+    expect(elegirTransicion({ ...CON_IMAGEN, transicion: { version: 'logo', duracion: 3 } }, { version: 'patrono' })).toEqual({ version: 'patrono', duracion: 3 });
+  });
+});
 
 describe('nombreArchivoTransicion', () => {
   it('Transicion_<slug>_Logo.webm y _Patrono.webm', () => {
