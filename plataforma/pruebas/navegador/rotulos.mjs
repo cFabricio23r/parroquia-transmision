@@ -2,14 +2,18 @@
 import { chromium } from 'playwright';
 import {
   BASE,
+  botonLetra,
   camposSinEtiqueta,
   CONFIG_BASE,
+  elegirLetra,
   entrar,
   esperarEnBase,
   esperarGuardado,
   igual,
   leerConfig,
+  letraElegida,
   limpiar,
+  opcionesLetra,
   prepararParroquia,
   revisar,
   terminar,
@@ -31,8 +35,7 @@ const nuevaPagina = async (correo) => {
 };
 const apretado = (pagina, grupo) =>
   pagina.getByRole('group', { name: grupo, exact: true }).locator('button[aria-pressed="true"]').innerText();
-const marcada = (pagina) =>
-  pagina.getByRole('group', { name: 'Tipografía', exact: true }).locator('label:has(input:checked)').innerText();
+const marcada = (pagina) => letraElegida(pagina, 'Tipografía');
 const NOTA_MINIMAL = 'El diseño Minimal no tiene caja';
 const LOGO = 'Logo pequeño en la esquina mientras hay rótulo';
 const CARGOS = 'Cargos sugeridos para «Persona»';
@@ -52,13 +55,16 @@ try {
   const botones = (grupo) => p.getByRole('group', { name: grupo, exact: true }).locator('button').allInnerTexts();
   igual(JSON.stringify(await botones('Diseño')), JSON.stringify(['Clásico', 'Tarjeta', 'Minimal', 'Etiqueta']), 'los botones de «Diseño»');
   igual(await apretado(p, 'Diseño'), 'Clásico', 'apretado «Clásico»');
-  const radios = p.getByRole('group', { name: 'Tipografía', exact: true }).getByRole('radio');
-  igual(await radios.count(), 9, 'hay 9 tipografías');
+  await botonLetra(p, 'Tipografía').click();
+  const letras = opcionesLetra(p, 'Tipografía');
+  igual(await letras.count(), 9, 'hay 9 tipografías');
   igual(
-    JSON.stringify(await p.getByRole('group', { name: 'Tipografía', exact: true }).locator('label').allInnerTexts()),
+    JSON.stringify(await letras.locator('span:first-child').allInnerTexts()),
     JSON.stringify(['Montserrat (la de hoy)', 'Lora (clásica)', 'Source Sans (sencilla)', 'Cinzel (solemne)', 'Playfair Display (elegante)', 'EB Garamond (de libro)', 'Merriweather (firme)', 'Nunito (cercana)', 'Oswald (angosta)']),
     'las opciones de «Tipografía»',
   );
+  await p.keyboard.press('Escape');
+  igual(await letras.count(), 0, 'Escape cierra la lista');
   igual(JSON.stringify(await botones('Esquinas')), JSON.stringify(['Rectas', 'Suaves', 'Redondas']), 'los botones de «Esquinas»');
   igual(
     JSON.stringify(await botones('Posición')),
@@ -82,7 +88,7 @@ try {
   );
 
   console.log('F6 · Escritura en la base');
-  await p.getByRole('radio', { name: 'Lora (clásica)' }).check();
+  await elegirLetra(p, 'Tipografía', 'Lora (clásica)');
   await p.getByLabel('Fondo del rótulo').selectOption({ label: '#4b0f18 (oscuro)' });
   await p.getByLabel('Línea de acento').selectOption({ label: '#d9a441 (acento)' });
   await p.getByRole('switch', { name: LOGO }).click();
@@ -148,10 +154,12 @@ try {
   await esperarGuardado(pd);
   const d1 = await esperarEnBase(D.id, (c) => c.rotulos?.diseno === 'tarjeta');
   igual(d1.rotulos?.diseno, 'tarjeta', 'elegir «Tarjeta» guarda diseno: tarjeta');
-  await pd.getByRole('radio', { name: 'Montserrat (la de hoy)' }).focus();
+  await botonLetra(pd, 'Tipografía').focus();
+  await pd.keyboard.press('Enter');
   await pd.keyboard.press('ArrowDown');
   await pd.keyboard.press('ArrowDown');
   await pd.keyboard.press('ArrowDown');
+  await pd.keyboard.press('Enter');
   igual(await marcada(pd), 'Cinzel (solemne)', 'con las flechas queda marcada «Cinzel (solemne)»');
   await esperarGuardado(pd);
   const d2 = await esperarEnBase(D.id, (c) => c.rotulos?.tipografia === 'cinzel');

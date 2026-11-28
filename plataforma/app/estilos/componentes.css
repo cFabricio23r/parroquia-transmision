@@ -245,14 +245,15 @@ button.pv-enlace {
 .pv-color-select:disabled { cursor: not-allowed; }
 .pv-color:has(.pv-color-select:disabled) { opacity: .5; }
 
-/* ---- Lista de tipografías (Rótulos y estilo) ---- */
-.pv-tipografias { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.pv-tipografias > legend { padding: 0; margin-bottom: 6px; }
-.pv-tipografias-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-.pv-tipografia {
+/* ---- Desplegable de letras (Rótulos y estilo, Pantallas) ---- */
+.pv-tipografias { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pv-tipografias-caja { position: relative; }
+.pv-tipografias-boton {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
+  width: 100%;
   min-height: 44px;
   padding: 0 14px;
   border-radius: 10px;
@@ -261,11 +262,47 @@ button.pv-enlace {
   color: var(--pv-texto);
   font-weight: 700;
   font-size: 16px;
+  text-align: left;
   cursor: pointer;
 }
-.pv-tipografia input { margin: 0; width: 18px; height: 18px; accent-color: var(--pv-primario); flex: none; }
-.pv-tipografia:has(input:checked) { border-color: var(--pv-primario); box-shadow: inset 0 0 0 1px var(--pv-primario); }
-.pv-tipografia:has(input:focus-visible) { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
+.pv-tipografias-boton[aria-expanded='true'] { border-color: var(--pv-primario); }
+.pv-tipografias-boton:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
+.pv-tipografias-elegida { min-width: 0; overflow-wrap: anywhere; }
+.pv-tipografias-flecha { flex: none; color: var(--pv-texto-suave); }
+.pv-tipografias-lista {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1.5px solid var(--pv-borde);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--pv-sombra-acceso);
+  scroll-margin: 12px;
+}
+.pv-tipografia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--pv-texto);
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+.pv-tipografia:hover,
+.pv-tipografia--activa { background: var(--pv-menu-activo); }
+.pv-tipografia--activa { box-shadow: inset 0 0 0 2px var(--pv-primario); }
+.pv-tipografia-marca { flex: none; color: var(--pv-primario); }
 
 /* ---- Campo de color ---- */
 .pv-color {

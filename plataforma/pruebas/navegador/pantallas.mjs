@@ -3,16 +3,20 @@
 import { chromium } from 'playwright';
 import {
   BASE,
+  botonLetra,
   camposSinEtiqueta,
   CONFIG_BASE,
   elegirColor,
+  elegirLetra,
   entrar,
   espiarSelector,
   esperarEnBase,
   esperarGuardado,
   igual,
   leerConfig,
+  letraElegida,
   limpiar,
+  opcionesLetra,
   prepararParroquia,
   revisar,
   selectoresAbiertos,
@@ -301,8 +305,7 @@ try {
   );
   revisar(await bloque.getByText('Producción y la capa EN VIVO no cambian.').isVisible(), 'y que Producción y EN VIVO no cambian');
   revisar(await bloque.getByText('Cada pantalla puede tener su propia letra y tamaño en su editor.', { exact: false }).isVisible(), 'y que cada pantalla puede cambiar su letra');
-  const letraTitulo = bloque.getByRole('group', { name: 'Letra del título', exact: true });
-  await letraTitulo.getByRole('radio', { name: /^Cinzel/ }).check();
+  await elegirLetra(bloque, 'Letra del título', /^Cinzel/);
   await esperarGuardado(p4);
   const c6 = await esperarEnBase(E.id, (c) => c.estiloPantallas?.letraTitulo === 'cinzel');
   igual(c6.estiloPantallas?.letraTitulo, 'cinzel', 'elegir Cinzel guarda estiloPantallas.letraTitulo');
@@ -315,7 +318,7 @@ try {
   await bloque.getByRole('group', { name: 'Tamaño del logo', exact: true }).getByRole('button', { name: 'Grande' }).click();
   await esperarGuardado(p4);
   await esperarEnBase(E.id, (c) => c.estiloPantallas?.logo === 'grande');
-  await letraTitulo.getByRole('radio', { name: /^Montserrat/ }).check();
+  await elegirLetra(bloque, 'Letra del título', /^Montserrat/);
   await esperarGuardado(p4);
   const c7 = await esperarEnBase(E.id, (c) => c.estiloPantallas && !('letraTitulo' in c.estiloPantallas));
   revisar(iguales(c7.estiloPantallas, { logo: 'grande' }), `volver a Montserrat borra la clave (${JSON.stringify(c7.estiloPantallas)})`);
@@ -345,12 +348,12 @@ try {
   const letraTituloPv = p4.getByRole('group', { name: 'Letra del título', exact: true });
   igual(await letraTituloPv.count(), 1, 'Inicio tiene «Letra del título»');
   igual(await p4.getByRole('group', { name: 'Letra de la frase', exact: true }).count(), 1, 'Inicio tiene «Letra de la frase»');
-  revisar(await letraTituloPv.getByRole('radio', { name: 'Como las demás pantallas' }).isChecked(), '«Letra del título» empieza en «Como las demás pantallas»');
-  await letraTituloPv.getByRole('radio', { name: 'Lora' }).check();
+  igual(await letraElegida(p4, 'Letra del título'), 'Como las demás pantallas', '«Letra del título» empieza en «Como las demás pantallas»');
+  await elegirLetra(p4, 'Letra del título', 'Lora');
   await esperarGuardado(p4);
   const cl9 = await esperarEnBase(E.id, (c) => c.pantallas?.inicio?.letras?.titulo === 'lora');
   revisar(iguales(cl9.pantallas?.inicio?.letras, { titulo: 'lora' }), `«Lora» guarda letras.titulo (${JSON.stringify(cl9.pantallas?.inicio)})`);
-  await letraTituloPv.getByRole('radio', { name: 'Como las demás pantallas' }).check();
+  await elegirLetra(p4, 'Letra del título', 'Como las demás pantallas');
   await esperarGuardado(p4);
   const cl10 = await esperarEnBase(E.id, (c) => c.pantallas?.inicio && !c.pantallas.inicio.letras);
   revisar(!cl10.pantallas.inicio.letras, '«Como las demás pantallas» quita letras');
@@ -358,14 +361,16 @@ try {
   igual(await p4.getByRole('group', { name: 'Letra del título', exact: true }).count(), 1, 'Avisos tiene «Letra del título»');
   igual(await p4.getByRole('group', { name: 'Letra de la frase', exact: true }).count(), 0, 'Avisos no tiene «Letra de la frase»');
   await p4.goto(`${BASE}/editor/p/${E.slug}/pantallas/produccion`);
-  const letraNombre = p4.getByRole('group', { name: 'Letra del nombre', exact: true });
-  revisar(await letraNombre.getByRole('radio', { name: 'Montserrat' }).isChecked(), 'Producción: «Letra del nombre» empieza en Montserrat');
-  igual(await letraNombre.getByRole('radio', { name: 'Como las demás pantallas' }).count(), 0, 'Producción no ofrece «Como las demás pantallas»');
+  revisar((await letraElegida(p4, 'Letra del nombre')).startsWith('Montserrat'), 'Producción: «Letra del nombre» empieza en Montserrat');
+  await botonLetra(p4, 'Letra del nombre').click();
+  revisar((await opcionesLetra(p4, 'Letra del nombre').count()) > 0, 'Producción: la lista de letras se abre');
+  igual(await opcionesLetra(p4, 'Letra del nombre').filter({ hasText: 'Como las demás pantallas' }).count(), 0, 'Producción no ofrece «Como las demás pantallas»');
+  await p4.keyboard.press('Escape');
   await p4.getByRole('group', { name: 'Tamaño del nombre', exact: true }).getByRole('button', { name: 'Muy chico' }).click();
   await esperarGuardado(p4);
   const cl11 = await esperarEnBase(E.id, (c) => c.pantallas?.produccion?.tamanos?.titulo === 'muy-chico');
   revisar(cl11.pantallas.produccion.modo === 'personalizada', 'Producción «Muy chico» guarda tamanos.titulo');
-  await letraNombre.getByRole('radio', { name: 'Oswald' }).check();
+  await elegirLetra(p4, 'Letra del nombre', 'Oswald');
   await esperarGuardado(p4);
   await esperarEnBase(E.id, (c) => c.pantallas?.produccion?.letras?.titulo === 'oswald');
   revisar(true, 'Producción «Oswald» guarda letras.titulo');

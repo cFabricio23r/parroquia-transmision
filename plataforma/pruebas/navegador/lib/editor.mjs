@@ -157,3 +157,15 @@ export const camposSinEtiqueta = (pagina) =>
       .filter((e) => e.type !== 'hidden' && !e.labels?.length && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby'))
       .map((e) => e.id || e.name || e.outerHTML.slice(0, 60)),
   );
+
+/** El botón del desplegable de letras `etiqueta` dentro de `contenedor` (la página o un bloque). */
+export const botonLetra = (contenedor, etiqueta) => contenedor.getByRole('combobox', { name: etiqueta, exact: true });
+/** Las opciones del desplegable `etiqueta` (solo existen mientras está abierto). */
+export const opcionesLetra = (contenedor, etiqueta) => contenedor.getByRole('listbox', { name: etiqueta, exact: true }).getByRole('option');
+/** Abre el desplegable de letras y toca la opción `texto` (texto o expresión regular). */
+export async function elegirLetra(contenedor, etiqueta, texto) {
+  await botonLetra(contenedor, etiqueta).click();
+  await opcionesLetra(contenedor, etiqueta).filter({ hasText: texto }).click();
+}
+/** La letra que muestra el botón, sin la flecha. */
+export const letraElegida = (contenedor, etiqueta) => botonLetra(contenedor, etiqueta).locator('.pv-tipografias-elegida').innerText();

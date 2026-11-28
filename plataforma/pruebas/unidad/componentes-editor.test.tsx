@@ -7,7 +7,7 @@ import { CampoImagen } from '../../app/componentes/CampoImagen';
 import { Dialogo } from '../../app/componentes/Dialogo';
 import { PastillaContraste } from '../../app/componentes/PastillaContraste';
 import { Tabla } from '../../app/componentes/Tabla';
-import { ListaTipografias } from '../../app/componentes/ListaTipografias';
+import { ListaTipografias, teclaListaTipografias, VistaListaTipografias } from '../../app/componentes/ListaTipografias';
 import { DeslizadoresFoto, textoDeslizador } from '../../app/componentes/DeslizadoresFoto';
 import { Segmentado } from '../../app/componentes/Segmentado';
 import { CampoColorParroquia } from '../../app/editor/p/[slug]/rotulos/CampoColorParroquia';
@@ -158,28 +158,70 @@ describe('CampoImagen (plan 3)', () => {
   });
 });
 
-describe('ListaTipografias (diseños de rótulo)', () => {
+describe('ListaTipografias como desplegable (mejora 7)', () => {
   const opciones = [
     { valor: 'montserrat', texto: 'Montserrat (la de hoy)' },
     { valor: 'cinzel', texto: 'Cinzel (solemne)' },
+    { valor: 'lora', texto: 'Lora (clásica)' },
   ];
-  const familias = { montserrat: 'Montserrat', cinzel: 'Cinzel' };
-  it('un radio nativo por tipografía, con su texto escrito en su letra, dentro de un fieldset con leyenda', () => {
-    const h = html(<ListaTipografias etiqueta="Tipografía" opciones={opciones} familias={familias} valor="cinzel" onCambiar={nada} />);
-    expect(h).toContain('<legend');
-    expect(h).toContain('Tipografía</legend>');
-    expect((h.match(/type="radio"/g) ?? []).length).toBe(2);
-    expect((h.match(/name="rotulos-tipografia"/g) ?? []).length).toBe(2);
-    expect(h).toContain('font-family:Cinzel');
-    expect(h).toContain('font-family:Montserrat');
-    expect(h).toMatch(/value="cinzel"[^>]*checked=""|checked=""[^>]*value="cinzel"/);
-    expect(h).not.toMatch(/value="montserrat"[^>]*checked=""|checked=""[^>]*value="montserrat"/);
-    expect(h).toContain('Cinzel (solemne)');
+  const familias = { montserrat: 'Montserrat', cinzel: 'Cinzel', lora: 'Lora' };
+  const cerrada = (nombre: string, valor: string) =>
+    html(<ListaTipografias etiqueta="Letra del título" nombre={nombre} opciones={opciones} familias={familias} valor={valor} onCambiar={nada} />);
+  const abierta = html(
+    <VistaListaTipografias etiqueta="Letra del título" nombre="pv-t" opciones={opciones} familias={familias} valor="cinzel" abierta activa={2} onBoton={nada} onElegir={nada} onTecla={nada} onSalir={nada} />,
+  );
+  const ids = (h: string) => [...h.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+
+  it('cerrada: un combobox con la etiqueta y la elegida en su letra, sin lista ni radios', () => {
+    const h = cerrada('pv-t', 'cinzel');
+    const boton = h.match(/<button[^>]*>/)?.[0] ?? '';
+    expect(boton).toContain('role="combobox"');
+    expect(boton).toContain('type="button"');
+    expect(boton).toContain('aria-haspopup="listbox"');
+    expect(boton).toContain('aria-expanded="false"');
+    expect(boton).toContain('aria-labelledby="pv-t-etiqueta"');
+    expect(boton).toContain('font-family:Cinzel');
+    expect(boton).not.toContain('aria-activedescendant');
+    expect(h).toMatch(/id="pv-t-etiqueta"[^>]*>Letra del título</);
+    expect(h).toContain('>Cinzel (solemne)<');
+    expect(h).not.toContain('role="listbox"');
+    expect(h).not.toContain('type="radio"');
   });
-  it('con `nombre`, los radios usan ese name (dos listas en la misma página no se pisan)', () => {
-    const h = html(<ListaTipografias etiqueta="Letra del título" nombre="pantallas-letra-titulo" opciones={opciones} familias={familias} valor="cinzel" onCambiar={nada} />);
-    expect((h.match(/name="pantallas-letra-titulo"/g) ?? []).length).toBe(2);
-    expect(h).not.toContain('rotulos-tipografia');
+  it('abierta: la lista con cada letra en sí misma, la elegida marcada y la activa señalada', () => {
+    expect(abierta).toContain('aria-expanded="true"');
+    expect(abierta).toContain('aria-controls="pv-t-lista"');
+    expect(abierta).toContain('aria-activedescendant="pv-t-op-2"');
+    expect(abierta).toMatch(/<ul[^>]*role="listbox"[^>]*aria-labelledby="pv-t-etiqueta"/);
+    const ops = abierta.match(/<li[\s\S]*?<\/li>/g) ?? [];
+    expect(ops).toHaveLength(3);
+    expect(ops.map((o) => o.includes('aria-selected="true"'))).toEqual([false, true, false]);
+    expect(ops.map((o) => o.includes('✓'))).toEqual([false, true, false]);
+    expect(ops.map((o) => /font-family:(\w+)/.exec(o)?.[1])).toEqual(['Montserrat', 'Cinzel', 'Lora']);
+  });
+  it('con un valor que ya no está, muestra la primera y no marca ninguna', () => {
+    expect(cerrada('pv-t', 'inexistente')).toContain('>Montserrat (la de hoy)<');
+  });
+  it('dos listas en la misma página no comparten ids', () => {
+    const a = ids(cerrada('a', 'cinzel'));
+    const b = ids(cerrada('b', 'cinzel'));
+    expect(a.length).toBeGreaterThan(1);
+    expect(a.filter((x) => b.includes(x))).toEqual([]);
+  });
+  it('teclado con la lista cerrada: flechas, Enter y Espacio la abren', () => {
+    for (const t of ['ArrowDown', 'ArrowUp', 'Enter', ' ']) expect(teclaListaTipografias(t, false, 0, 3), t).toEqual({ abrir: true });
+    for (const t of ['a', 'Tab', 'Escape', 'Home']) expect(teclaListaTipografias(t, false, 0, 3), t).toBeNull();
+  });
+  it('teclado con la lista abierta', () => {
+    expect(teclaListaTipografias('ArrowDown', true, 0, 3)).toEqual({ activa: 1 });
+    expect(teclaListaTipografias('ArrowDown', true, 2, 3)).toEqual({ activa: 2 });
+    expect(teclaListaTipografias('ArrowUp', true, 2, 3)).toEqual({ activa: 1 });
+    expect(teclaListaTipografias('ArrowUp', true, 0, 3)).toEqual({ activa: 0 });
+    expect(teclaListaTipografias('End', true, 0, 3)).toEqual({ activa: 2 });
+    expect(teclaListaTipografias('Home', true, 2, 3)).toEqual({ activa: 0 });
+    for (const t of ['Enter', ' ']) expect(teclaListaTipografias(t, true, 1, 3)).toEqual({ elegir: 1, cerrar: true, foco: 'boton' });
+    expect(teclaListaTipografias('Escape', true, 1, 3)).toEqual({ cerrar: true, foco: 'boton' });
+    expect(teclaListaTipografias('Tab', true, 1, 3)).toEqual({ cerrar: true });
+    expect(teclaListaTipografias('a', true, 1, 3)).toBeNull();
   });
 });
 
