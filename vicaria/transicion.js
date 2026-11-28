@@ -20,6 +20,19 @@ function versionesTransicion(c) {
   return im && typeof im.src === 'string' && im.src ? ['logo', 'patrono'] : ['logo'];
 }
 
+/* Las duraciones que la parroquia puede elegir (mejora 6), en segundos. */
+const DURACIONES_TRANSICION = [1, 2, 3];
+
+/* La transición que eligió la parroquia: { version, duracion }. Sin elección, o con algo raro, logo y 2 s;
+   el patrono solo si la parroquia tiene su imagen (si no, el logo, con la duración elegida). */
+function ajustesTransicion(c) {
+  const t = c && c.transicion;
+  const elegida = t && typeof t === 'object' ? t : {};
+  const version = elegida.version === 'patrono' && versionesTransicion(c).indexOf('patrono') !== -1 ? 'patrono' : 'logo';
+  const duracion = DURACIONES_TRANSICION.indexOf(elegida.duracion) !== -1 ? elegida.duracion : TRANSICION_DURACION;
+  return { version: version, duracion: duracion };
+}
+
 const _facilT = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const _entreT = (x) => Math.min(1, Math.max(0, x));
 

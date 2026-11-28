@@ -723,6 +723,23 @@ function _validarTitulosCamara(t, errores) {
   t.forEach((x, i) => _textoCorto(x, 'titulosCamara[' + i + ']', errores, true, 40));
 }
 
+/* Transición elegible (mejora 6, 2026-11-28): opcional; si viene, { version: 'logo' | 'patrono', duracion: 1 | 2 | 3 }.
+   El patrono sin imagen es válido: transicion.js dibuja entonces la del logo. */
+function _validarTransicion(t, errores) {
+  if (t === undefined) return;
+  if (!_objeto(t)) {
+    errores.push('La transición (transicion) debe ser un objeto.');
+    return;
+  }
+  _clavesConocidas(t, ['version', 'duracion'], 'transicion', errores);
+  if (t.version !== 'logo' && t.version !== 'patrono') {
+    errores.push('La versión de la transición (transicion.version) debe ser «logo» o «patrono».');
+  }
+  if (![1, 2, 3].includes(t.duracion)) {
+    errores.push('La duración de la transición (transicion.duracion) debe ser 1, 2 o 3 segundos.');
+  }
+}
+
 /* validarConfig(c) -> { ok, errores }. Los errores son frases en español para mostrar en el panel. */
 function validarConfig(c) {
   const errores = [];
@@ -799,6 +816,7 @@ function validarConfig(c) {
   _validarRedes(c.redes, errores);
   _validarAvisos(c.avisos, errores);
   _validarTitulosCamara(c.titulosCamara, errores);
+  _validarTransicion(c.transicion, errores);
 
   return { ok: errores.length === 0, errores: errores };
 }

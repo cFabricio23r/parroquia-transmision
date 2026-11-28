@@ -4274,6 +4274,62 @@ grupo('transicion', () => {
   });
 });
 
+/* ---------- Transición elegible: versión y duración (mejora 6, 2026-11-28) ---------- */
+
+grupo('transicion elegible', () => {
+  const x = cargarCon(['transicion.js']);
+  const p = cargarCon([], {}, CONFIG_CIUDAD_ARCE);
+  const plano = (o) => JSON.parse(JSON.stringify(o));
+  const con = (t) => Object.assign({}, CONFIG_CIUDAD_ARCE, { transicion: t });
+  const errs = (t) => Array.from(p.validarConfig(con(t)).errores);
+  const MSJ_VERSION = 'La versión de la transición (transicion.version) debe ser «logo» o «patrono».';
+  const MSJ_DURACION = 'La duración de la transición (transicion.duracion) debe ser 1, 2 o 3 segundos.';
+
+  prueba('DURACIONES_TRANSICION son 1, 2 y 3', () => {
+    assert.deepEqual(plano(x.DURACIONES_TRANSICION), [1, 2, 3]);
+  });
+  prueba('ajustesTransicion por defecto: logo y 2 s', () => {
+    assert.deepEqual(plano(x.ajustesTransicion({})), { version: 'logo', duracion: 2 });
+    assert.deepEqual(plano(x.ajustesTransicion(CONFIG_CIUDAD_ARCE)), { version: 'logo', duracion: 2 });
+    assert.deepEqual(plano(x.ajustesTransicion(null)), { version: 'logo', duracion: 2 });
+  });
+  prueba('ajustesTransicion respeta la elección', () => {
+    assert.deepEqual(plano(x.ajustesTransicion(con({ version: 'patrono', duracion: 3 }))), { version: 'patrono', duracion: 3 });
+    assert.deepEqual(plano(x.ajustesTransicion(con({ version: 'logo', duracion: 1 }))), { version: 'logo', duracion: 1 });
+  });
+  prueba('ajustesTransicion cae al logo si falta la imagen del patrono', () => {
+    const c = { patrono: { nombre: 'X' }, transicion: { version: 'patrono', duracion: 1 } };
+    assert.deepEqual(plano(x.ajustesTransicion(c)), { version: 'logo', duracion: 1 });
+  });
+  prueba('ajustesTransicion ignora valores raros', () => {
+    for (const d of [2.5, '2', 0, 4, null]) {
+      assert.equal(x.ajustesTransicion(con({ version: 'logo', duracion: d })).duracion, 2, 'duracion ' + d);
+    }
+    assert.equal(x.ajustesTransicion(con({ version: 'otra', duracion: 3 })).version, 'logo');
+    assert.equal(x.ajustesTransicion(con('logo')).duracion, 2);
+  });
+  prueba('validarConfig acepta la transición elegida', () => {
+    assert.deepEqual(errs({ version: 'logo', duracion: 1 }), []);
+    assert.deepEqual(Array.from(p.validarConfig(CONFIG_CIUDAD_ARCE).errores), []);
+  });
+  prueba('validarConfig acepta el patrono aunque no haya imagen', () => {
+    const c = JSON.parse(JSON.stringify(con({ version: 'patrono', duracion: 3 })));
+    delete c.patrono.imagen;
+    assert.deepEqual(Array.from(p.validarConfig(c).errores), []);
+  });
+  prueba('validarConfig rechaza una duración rara', () => {
+    for (const d of [2.5, '2', 0, 4]) assert.deepEqual(errs({ version: 'logo', duracion: d }), [MSJ_DURACION], 'duracion ' + d);
+    assert.deepEqual(errs({ version: 'logo' }), [MSJ_DURACION]);
+  });
+  prueba('validarConfig rechaza una versión rara', () => {
+    assert.deepEqual(errs({ version: 'otra', duracion: 2 }), [MSJ_VERSION]);
+  });
+  prueba('validarConfig rechaza una transición que no es objeto o trae claves de más', () => {
+    assert.ok(errs('logo').some((m) => m.includes('(transicion)')), JSON.stringify(errs('logo')));
+    assert.ok(errs({ version: 'logo', duracion: 2, otra: 1 }).some((m) => m.includes('(transicion.otra)')));
+  });
+});
+
 grupo('comunion', () => {
   const ORACION = 'Creo, Jesús mío, que estás realmente presente en el Santísimo Sacramento del Altar. Te amo sobre todas las cosas y deseo recibirte en mi alma. Pero como ahora no puedo recibirte sacramentalmente, ven al menos espiritualmente a mi corazón. Como si ya te hubiese recibido, te abrazo y me uno todo a ti. No permitas, Señor, que jamás me separe de ti. Amén.';
   const p = cargarCon([], {}, CONFIG_CIUDAD_ARCE);

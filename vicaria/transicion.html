@@ -8,10 +8,13 @@
   La transición con la identidad de la parroquia (pantallas más opciones, #3). Lee config.json como las
   demás páginas y dibuja con transicion.js en un canvas de 1920×1080 (fondo transparente).
   - La app la carga en la capa (Capa.kt) y llama a reproducir() (true si está lista), pausar() y seguir().
-  - ?version=patrono dibuja la versión con la imagen del patrono (sin esa imagen, la del logo).
+  - La versión y la duración salen de config.json (transicion, mejora 6; sin el bloque, logo y 2 s).
+  - ?version=patrono / ?version=logo mandan sobre la configuración (vista previa del editor). Sin la imagen
+    del patrono, siempre la del logo.
   - ?repetir=1 se repite sola (vista previa del editor). ?vista-previa=1 recibe el borrador por mensaje.
-  - window.transicion = { listo, cuadro(t), datos }: listo es una promesa (letras e imágenes cargadas),
-    cuadro(t) dibuja el segundo t (0 a 2) y devuelve dónde quedó el nombre.
+  - window.transicion = { listo, cuadro(t), datos, duracion }: listo es una promesa (letras e imágenes
+    cargadas), duracion son los segundos (1, 2 o 3), y cuadro(t) dibuja el segundo real t (0 a duracion)
+    y devuelve dónde quedó el nombre. La app evalúa «reproducir() && window.transicion.duracion».
 -->
 <style>
 @font-face{font-family:Mont;src:url(fuentes/montserrat-latin-800-normal.woff2) format('woff2');font-weight:800}
@@ -27,12 +30,14 @@ canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;display:block}
 <script>
 (function () {
   var consulta = new URLSearchParams(location.search);
-  var pedida = consulta.get('version') === 'patrono' ? 'patrono' : 'logo';
+  var enConsulta = consulta.get('version');
+  var pedida = enConsulta === 'patrono' || enConsulta === 'logo' ? enConsulta : null;   // null: la de la configuración
   var repetir = consulta.get('repetir') === '1';
   var lienzo = document.getElementById('lienzo');
   var g = lienzo.getContext('2d', { alpha: true });
 
   var datos = null;     // lo que necesita dibujarTransicion, cuando ya está todo cargado
+  var duracion = TRANSICION_DURACION;   // segundos reales; la animación base se estira a esto
   var lista = false;
   var resolver;
   var listo = new Promise(function (r) { resolver = r; });
@@ -56,7 +61,8 @@ canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;display:block}
     var principal = typeof colores.principal === 'string' ? colores.principal : '#1155a4';
     var oscuro = typeof colores.oscuro === 'string' ? colores.oscuro : '#0c3562';
     var logos = (c && c.logos) || {};
-    var version = versionesTransicion(c).indexOf(pedida) !== -1 ? pedida : 'logo';
+    var ajustes = ajustesTransicion(c);
+    var version = pedida === null ? ajustes.version : versionesTransicion(c).indexOf(pedida) !== -1 ? pedida : 'logo';
     return Promise.all([
       document.fonts.load('800 34px Mont'),
       document.fonts.load('600 22px Mont'),
@@ -75,16 +81,18 @@ canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;display:block}
         logo: r[2],
         patrono: patrono
       };
+      duracion = ajustes.duracion;
       window.transicion.datos = datos;
+      window.transicion.duracion = duracion;
       lista = true;
       resolver();
-      if (!corriendo) cuadro(enPausa === null ? TRANSICION_DURACION : enPausa);
+      if (!corriendo) cuadro(enPausa === null ? duracion : enPausa);
     });
   }
 
   function cuadro(t) {
     if (!datos) { g.clearRect(0, 0, lienzo.width, lienzo.height); return { lineas: [] }; }
-    return dibujarTransicion(g, t, datos);
+    return dibujarTransicion(g, t * TRANSICION_DURACION / duracion, datos);
   }
 
   // Reproducción con requestAnimationFrame: t avanza con el reloj, y pausar() lo congela.
@@ -92,8 +100,8 @@ canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;display:block}
   function paso(ahora) {
     if (!corriendo) return;
     var t = (ahora - inicio) / 1000;
-    if (t >= TRANSICION_DURACION) {
-      cuadro(TRANSICION_DURACION);
+    if (t >= duracion) {
+      cuadro(duracion);
       corriendo = false;
       if (repetir) setTimeout(function () { reproducir(); }, 700);
       return;
@@ -130,7 +138,8 @@ canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;display:block}
   window.transicion = {
     get listo() { return listo; },
     cuadro: cuadro,
-    datos: null
+    datos: null,
+    duracion: null
   };
 
   function aplicarParroquia(c) {

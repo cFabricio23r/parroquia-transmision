@@ -347,6 +347,21 @@ Opcional. Una lista de textos (cada uno de 1 a 40 caracteres) que el panel muest
 "titulosCamara": ["1ª Semana de Adviento", "Inmaculada Concepción"]
 ```
 
+### `transicion`: qué transición usan la app y OBS
+
+Opcional. Si viene, trae las dos claves:
+
+| Clave | Qué es |
+|---|---|
+| `version` | `"logo"` (solo el logo) o `"patrono"` (con la imagen del patrono). Sin imagen del patrono se dibuja la del logo, sin error. |
+| `duracion` | `1`, `2` o `3` (segundos). La pantalla queda tapada a la mitad: 500, 1000 o 1500 ms. |
+
+Sin este bloque es la del logo y dura 2 s.
+
+```json
+"transicion": { "version": "patrono", "duracion": 3 }
+```
+
 ## Vista previa del editor
 
 El editor muestra las pantallas dentro de un `iframe` del mismo origen con `?vista-previa=1` (por ejemplo `pantalla.html?tipo=inicio&vista-previa=1` o `rotulos.html?vista-previa=1`). En ese modo la página no pide `config.json`: espera un mensaje (`postMessage`) de la ventana padre, del mismo origen:

@@ -3231,6 +3231,62 @@ async function casoTransicion() {
     else await guardar(p, 1.0, 'nombre-largo_logo_1.0');
     await ctx.close();
   }
+
+  // Transición elegible (mejora 6): sin el bloque, 2 s
+  ({ ctx, p } = await abrirT(CA, CONFIG[CA]));
+  igual(await p.evaluate(() => window.transicion.duracion), 2, 'sin «transicion» dura 2 s');
+  await ctx.close();
+
+  // 3 s: tapada a la mitad, transparente al final
+  const transparente = (p, t) => p.evaluate((t) => {
+    window.transicion.cuadro(t);
+    const d = document.getElementById('lienzo').getContext('2d').getImageData(0, 0, 1920, 1080).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] !== 0) return false;
+    return true;
+  }, t);
+  ({ ctx, p } = await abrirT(CA, conBloques((c) => { c.transicion = { version: 'logo', duracion: 3 }; })));
+  igual(await p.evaluate(() => window.transicion.duracion), 3, 'con duracion 3 dura 3 s');
+  igual(await alfa(p, 1.5, 960, 540), 255, '3 s: a 1,5 s el centro está tapado');
+  igual(await alfa(p, 0.05, 20, 20), 0, '3 s: a 0,05 s la esquina es transparente');
+  revisar(await transparente(p, 3.0), '3 s: a 3,0 s todo el canvas es transparente');
+  igual(await p.evaluate(() => window.reproducir() && window.transicion.duracion), 3, 'reproducir() && transicion.duracion da 3 (lo que lee la app)');
+  // pausar a los ~400 ms congela el cuadro; seguir termina a los 3 s
+  await p.evaluate(() => window.reproducir());
+  await p.waitForTimeout(400);
+  await p.evaluate(() => window.pausar());
+  const centro = () => p.evaluate(() => Array.from(document.getElementById('lienzo').getContext('2d').getImageData(960, 540, 1, 1).data).join(','));
+  const antes = await centro();
+  await p.waitForTimeout(1000);
+  igual(await centro(), antes, '3 s: en pausa el cuadro no cambia');
+  await p.evaluate(() => window.seguir());
+  const vacioAhora = () => p.evaluate(() => {
+    const d = document.getElementById('lienzo').getContext('2d').getImageData(0, 0, 1920, 1080).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] !== 0) return false;
+    return true;
+  });
+  await p.waitForTimeout(1700);   // ~2,1 s corridos: con 2 s ya habría terminado
+  revisar(!(await vacioAhora()), '3 s: a los ~2,1 s corridos todavía no terminó');
+  await p.waitForTimeout(1400);   // ~3,5 s corridos
+  revisar(await vacioAhora(), '3 s: después de seguir, termina transparente');
+  await ctx.close();
+
+  // 1 s: tapada a los 0,5 s
+  ({ ctx, p } = await abrirT(CA, conBloques((c) => { c.transicion = { version: 'logo', duracion: 1 }; })));
+  igual(await p.evaluate(() => window.transicion.duracion), 1, 'con duracion 1 dura 1 s');
+  igual(await alfa(p, 0.5, 960, 540), 255, '1 s: a 0,5 s el centro está tapado');
+  revisar(await transparente(p, 1.0), '1 s: a 1,0 s todo el canvas es transparente');
+  await ctx.close();
+
+  // la versión sale de la configuración si no viene ?version
+  ({ ctx, p } = await abrirT(CA, conBloques((c) => { c.transicion = { version: 'patrono', duracion: 2 }; })));
+  igual(await p.evaluate(() => window.transicion.datos.version), 'patrono', 'la versión elegida en la configuración es la del patrono');
+  await ctx.close();
+
+  // patrono elegido pero sin imagen: el logo, con la duración elegida
+  ({ ctx, p } = await abrirT(CA, conBloques((c) => { delete c.patrono.imagen; c.transicion = { version: 'patrono', duracion: 3 }; })));
+  igual(await p.evaluate(() => window.transicion.datos.version), 'logo', 'patrono sin imagen dibuja la del logo');
+  igual(await p.evaluate(() => window.transicion.duracion), 3, 'y con la duración elegida');
+  await ctx.close();
 }
 
 /* Modo app: sin animaciones sin fin (el teléfono las paga en batería y calor); OBS (sin modo=app) queda igual. */
