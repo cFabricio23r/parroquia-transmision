@@ -41,7 +41,9 @@ object Capa {
   private var ancho = 1920
   private var alto = 1080
 
-  // Transición (transicion.html de la parroquia, versión «Solo el logo»): el logo tapa la pantalla a los 1000 ms.
+  // Transición (transicion.html de la parroquia): la versión y la duración las elige el editor (mejora 6) y
+  // la página las lee de config.json. La pantalla queda tapada a la mitad: 500, 1000 o 1500 ms. Estos son los
+  // valores de siempre, para una copia vieja de la página que no dice su duración.
   private const val CORTE_MS = 1000L
   private const val DURACION_MS = 2000L
   // Si la escena nueva no terminó de cargar, se espera con el logo quieto hasta este tope.
@@ -106,6 +108,11 @@ object Capa {
   private var destino: String? = null
   private var inicioMs = 0L
   private var pausada = false
+  // Los tiempos de la transición en curso (tiempos()); cambian con cada cambiarEscena.
+  private var corteMs = CORTE_MS
+  private var duracionMs = DURACION_MS
+  // Sube con cada transición: la respuesta de la página de una transición vieja no agenda nada.
+  private var generacion = 0
   private var alTerminar: (() -> Unit)? = null
   // Si la capa se libera a mitad de una transición, se rechaza la promesa (review R1).
   private var alFallar: ((CodedException) -> Unit)? = null
@@ -256,8 +263,20 @@ object Capa {
   }
 
   /**
-   * Transición del logo hacia `escena`. Llama a `listo` al terminar (2 s), o enseguida si ya
-   * se ve esa escena.
+   * `(corte, duración)` en ms a partir de lo que devuelve `reproducir() && window.transicion.duracion`
+   * (un JSON: "1", "2", "3", o "false" / "null" si no está lista o es una copia vieja de la página).
+   * Cualquier otra cosa da los valores de siempre (1000 y 2000).
+   */
+  private fun tiempos(resultado: String?): Pair<Long, Long> {
+    val n = resultado?.trim()?.toDoubleOrNull()
+    if (n == null || n != Math.floor(n) || n < 1 || n > 3) return Pair(CORTE_MS, DURACION_MS)
+    val duracion = n.toLong() * 1000L
+    return Pair(duracion / 2, duracion)
+  }
+
+  /**
+   * Transición hacia `escena`, con la duración que publicó la parroquia. Llama a `listo` al terminar
+   * (1, 2 o 3 s), o enseguida si ya se ve esa escena.
    */
   fun cambiarEscena(escena: String, listo: () -> Unit, fallo: (CodedException) -> Unit) {
     require(escena in PAGINAS) { "Escena desconocida." }
@@ -271,16 +290,40 @@ object Capa {
     alFallar = fallo
     inicioMs = SystemClock.uptimeMillis()
     pausada = false
-    transicion?.let {
-      it.visibility = View.VISIBLE
-      it.evaluateJavascript("reproducir()", null)
-    }
+    corteMs = CORTE_MS
+    duracionMs = DURACION_MS
+    val gen = ++generacion
     filtro?.continuo = true
     Log.w(TAG, "transicion -> $escena")
-    h.postDelayed(::intentarCorte, CORTE_MS)
+    val w = transicion
+    if (w == null) {
+      h.postDelayed(::intentarCorte, corteMs)
+      return
+    }
+    w.visibility = View.VISIBLE
+    // Si la página no responde a tiempo, los valores de siempre: corte a los 1000 ms.
+    var respondio = false
+    h.postDelayed({
+      if (gen == generacion && !respondio) {
+        respondio = true
+        Log.w(TAG, "transicion: la pagina no dijo su duracion; corte ${CORTE_MS} ms")
+        intentarCorte()
+      }
+    }, CORTE_MS)
+    // La página dice cuánto dura; el corte se agenda desde inicioMs, descontando lo que tardó en responder.
+    w.evaluateJavascript("reproducir() && window.transicion.duracion") { r ->
+      if (gen != generacion || destino != escena || respondio) return@evaluateJavascript
+      respondio = true
+      val (c, d) = tiempos(r)
+      corteMs = c
+      duracionMs = d
+      Log.w(TAG, "transicion: corte ${c} ms, dura ${d} ms")
+      val falta = c - (SystemClock.uptimeMillis() - inicioMs)
+      h.postDelayed(::intentarCorte, if (falta > 0) falta else 0L)
+    }
   }
 
-  // A los 1000 ms: si la escena nueva cargó, se corta; si no, el logo queda quieto hasta 3 s.
+  // A la mitad: si la escena nueva cargó, se corta; si no, el logo queda quieto hasta 3 s.
   private fun intentarCorte() {
     val d = destino ?: return
     val transcurrido = SystemClock.uptimeMillis() - inicioMs
@@ -299,7 +342,7 @@ object Capa {
     mostrarSolo(d)
     if (pausada) transicion?.evaluateJavascript("seguir()", null)
     filtro?.pedir()
-    h.postDelayed({ finTransicion(anterior) }, DURACION_MS - CORTE_MS)
+    h.postDelayed({ finTransicion(anterior) }, duracionMs - corteMs)
   }
 
   private fun finTransicion(anterior: String) {
