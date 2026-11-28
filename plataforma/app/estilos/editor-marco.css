@@ -78,9 +78,10 @@
 /* ---- Vista previa continua (Tarea 9) ---- */
 .pv-previa { display: flex; flex-direction: column; gap: 12px; }
 .pv-previa[hidden] { display: none; }
-/* Fija mientras se scrollea el formulario (mejora 7). La clase la pone PanelVistaPrevia solo si entra entera. */
+/* Fija mientras se scrollea el formulario (mejora 7). La clase la pone PanelVistaPrevia solo si entra entera.
+   `top: 0` la deja a 24 px del borde: el sticky cuenta desde adentro del padding del contenedor. */
 @media (min-width: 1101px) {
-  .pv-editor-main--dos-columnas > .pv-previa--fija { position: sticky; top: 24px; align-self: start; }
+  .pv-editor-main--dos-columnas > .pv-previa--fija { position: sticky; top: 0; align-self: start; }
 }
 .pv-editor-main--avisos > .pv-previa { gap: 10px; }
 .pv-previa-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

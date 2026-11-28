@@ -1,6 +1,6 @@
 // Vista previa fija (mejora 7): cuándo la vista previa se queda a la vista mientras se scrollea el formulario.
 
-/** El aire arriba y abajo, en px: el `padding` de `.pv-editor-main--dos-columnas` y el `top` de `.pv-previa--fija`. */
+/** El aire arriba y abajo, en px: el `padding` de `.pv-editor-main--dos-columnas`, que es donde se queda `.pv-previa--fija`. */
 export const MARGEN_VISTA_FIJA = 24;
 
 /** Entra entera con su aire. Si no entra no se fija: quedaría una parte que nunca se ve. */
