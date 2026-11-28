@@ -157,6 +157,21 @@ try {
   revisar(visto, 'la vista previa muestra «En breve comenzamos»');
   revisar(await p1.getByRole('button', { name: 'Volver a como venía' }).isVisible(), 'aparece «Volver a como venía»');
 
+  console.log('F5 · Vista previa fija');
+  const alBorde = () =>
+    p1.evaluate(() => {
+      const main = document.querySelector('.pv-editor-main');
+      main.scrollTop = main.scrollHeight;
+      return Math.round(document.querySelector('.pv-previa').getBoundingClientRect().top - main.getBoundingClientRect().top);
+    });
+  await p1.setViewportSize({ width: 1920, height: 1080 });
+  await p1.locator('.pv-previa--fija').waitFor({ timeout: 5000 });
+  igual(await alBorde(), 24, 'con el formulario abajo de todo, la vista previa sigue a 24 px del borde');
+  await p1.setViewportSize({ width: 1920, height: 700 });
+  await p1.locator('.pv-previa--fija').waitFor({ state: 'detached', timeout: 5000 });
+  revisar((await alBorde()) < 0, 'en una ventana baja, donde no entra entera, no se fija');
+  await p1.setViewportSize(VIEWPORT);
+
   console.log('F5 · Galería vacía');
   await p1.getByRole('button', { name: 'Foto de la galería' }).click();
   revisar(await p1.getByText('Todavía no hay fotos en la galería.').isVisible(), 'sin galería avisa «Todavía no hay fotos en la galería.»');

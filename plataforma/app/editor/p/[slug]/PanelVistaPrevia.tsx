@@ -3,7 +3,7 @@
 // Al cambiar de sección cambia el `src` (se recarga solo el iframe); en las secciones sin vista previa
 // queda oculto con `hidden`, así no se recarga al volver. El borrador va por postMessage, nunca por la red.
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { vistaPreviaDeRuta, type VistaPreviaSeccion } from '../../../../lib/editor/secciones';
 import {
   configParaVistaPrevia,
@@ -16,6 +16,7 @@ import {
 import { CajaInfo } from '../../../componentes/CajaInfo';
 import { CampoSelect } from '../../../componentes/CampoSelect';
 import { transicionDeBorrador } from '../../../../lib/editor/transicion';
+import { cabeFija, fijaSegunAncho } from '../../../../lib/editor/vista-fija';
 import { useBorrador } from './ProveedorBorrador';
 
 /** La última vista mostrada: el iframe conserva su página mientras está oculto. */
@@ -70,8 +71,32 @@ export function PanelVistaPrevia() {
     cargado.current = !!doc && doc.readyState === 'complete' && doc.location.href.endsWith(src);
   }, [src]);
 
+  // Fija mientras se scrollea, si entra entera. Se mide porque su alto cambia con el ancho y con la nota de abajo.
+  const seccion = useRef<HTMLElement | null>(null);
+  const [fija, setFija] = useState(false);
+  useEffect(() => {
+    const s = seccion.current;
+    const main = s?.closest('.pv-editor-main');
+    if (!s || !main) return;
+    const medir = () => setFija(visible && fijaSegunAncho(window.innerWidth) && cabeFija(s.offsetHeight, main.clientHeight));
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(s);
+    observador.observe(main);
+    window.addEventListener('resize', medir);
+    return () => {
+      observador.disconnect();
+      window.removeEventListener('resize', medir);
+    };
+  }, [visible]);
+
   return (
-    <section className="pv-previa" aria-labelledby="pv-previa-titulo" hidden={!visible}>
+    <section
+      ref={seccion}
+      className={fija ? 'pv-previa pv-previa--fija' : 'pv-previa'}
+      aria-labelledby="pv-previa-titulo"
+      hidden={!visible}
+    >
       <div className="pv-previa-cabeza">
         <h2 id="pv-previa-titulo" className="pv-subtitulo">
           {vp.titulo}
