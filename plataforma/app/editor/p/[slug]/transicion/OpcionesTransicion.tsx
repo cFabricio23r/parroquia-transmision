@@ -20,7 +20,16 @@ const OPCIONES_VERSION: { valor: VersionTransicion; texto: string }[] = [
   { valor: 'patrono', texto: 'Con la imagen del patrono' },
 ];
 
-export function OpcionesTransicion({ borrador, onCambiar }: { borrador: object; onCambiar: (t: AjustesTransicion) => void }) {
+/** `deshabilitado`: mientras se arma el video, cambiar la duración dejaría un archivo cortado (revisión final). */
+export function OpcionesTransicion({
+  borrador,
+  onCambiar,
+  deshabilitado,
+}: {
+  borrador: object;
+  onCambiar: (t: AjustesTransicion) => void;
+  deshabilitado?: boolean;
+}) {
   const { version, duracion } = transicionDeBorrador(borrador);
   const conPatrono = versionesTransicion(borrador).includes('patrono');
   return (
@@ -30,6 +39,7 @@ export function OpcionesTransicion({ borrador, onCambiar }: { borrador: object; 
         opciones={OPCIONES_VERSION.map((o) => ({ ...o, deshabilitada: o.valor === 'patrono' && !conPatrono }))}
         valor={version}
         onCambiar={(v) => onCambiar(elegirTransicion(borrador, { version: v }))}
+        deshabilitado={deshabilitado}
         nota={conPatrono ? undefined : NOTA_SIN_PATRONO}
       />
       <Segmentado
@@ -37,6 +47,7 @@ export function OpcionesTransicion({ borrador, onCambiar }: { borrador: object; 
         opciones={DURACIONES_TRANSICION.map((d) => ({ valor: String(d), texto: `${d} s` }))}
         valor={String(duracion)}
         onCambiar={(v) => onCambiar(elegirTransicion(borrador, { duracion: Number(v) as DuracionTransicion }))}
+        deshabilitado={deshabilitado}
       />
     </>
   );

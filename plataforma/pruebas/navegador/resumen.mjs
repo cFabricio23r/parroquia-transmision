@@ -8,6 +8,7 @@ const TITULOS = [
   'Patrono y fiesta',
   'Pantallas',
   'Rótulos y estilo',
+  'Transición',
   'Tipos de transmisión',
   'Galería',
   'Horarios y redes',
@@ -40,7 +41,8 @@ try {
   await entrar(pagina, P.correo);
   await pagina.goto(`${BASE}/editor/p/${P.slug}`);
   const titulos = await pagina.locator('.pv-resumen-tarjeta .pv-resumen-titulo').allInnerTexts();
-  igual(JSON.stringify(titulos), JSON.stringify(TITULOS), 'hay 8 tarjetas en el orden del menú');
+  igual(JSON.stringify(titulos), JSON.stringify(TITULOS), 'hay 9 tarjetas en el orden del menú');
+  revisar((await tarjeta(pagina, 'Transición').innerText()).includes('Solo el logo · 2 s.'), '«Transición» dice «Solo el logo · 2 s.»');
   const galeria = await tarjeta(pagina, 'Galería').innerText();
   revisar(galeria.includes('Falta algo') && galeria.includes('1 imagen sin descripción (alt).'), '«Galería» dice «Falta algo» y «1 imagen sin descripción (alt).»');
   const avisos = await tarjeta(pagina, 'Avisos fijos').innerText();

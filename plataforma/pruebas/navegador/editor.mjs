@@ -55,9 +55,9 @@ try {
   igual(JSON.stringify(textos), JSON.stringify(SECCIONES), 'los enlaces están en el orden del diseño');
   igual(await menu.getByRole('link', { name: /^Resumen/ }).getAttribute('aria-current'), 'page', '«Resumen» es la página actual');
   const estados = await enlaces.evaluateAll((l) => l.map((a) => a.querySelector('.pv-solo-lectores')?.textContent ?? null));
-  const conPunto = estados.filter((_, i) => ![5, 10, 11, 12].includes(i));
-  revisar(conPunto.every((e) => ['Listo', 'Revisar', 'Falta algo', 'Opcional'].includes(e)), 'cada ítem salvo Transición, Semana, App y Publicar tiene su estado para lectores');
-  igual(estados[5], null, '«Transición» no tiene punto (no edita el borrador)');
+  const conPunto = estados.filter((_, i) => ![10, 11, 12].includes(i));
+  revisar(conPunto.every((e) => ['Listo', 'Revisar', 'Falta algo', 'Opcional'].includes(e)), 'cada ítem salvo Semana, App y Publicar tiene su estado para lectores');
+  igual(estados[5], 'Listo', '«Transición» tiene punto (edita el borrador, mejora 6)');
   igual(estados[10], null, '«Transmisiones de la semana» no tiene punto');
   igual(estados[11], null, '«App y transmisión» no tiene punto');
   igual(estados[12], null, '«Publicar» no tiene punto');

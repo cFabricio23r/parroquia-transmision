@@ -291,6 +291,16 @@ describe('OpcionesTransicion y PasosObs (mejora 6)', () => {
     expect(h.slice(h.lastIndexOf('<button', fin), fin)).toContain('disabled');
     expect(h).toContain('Sube la imagen del patrono en Patrono y fiesta para usar esta versión.');
   });
+  it('mientras se arma el video, versión y duración no se pueden cambiar', () => {
+    const h = html(<OpcionesTransicion borrador={{ patrono: { imagen: { src: 'medios/p.png' } } }} onCambiar={nada} deshabilitado />);
+    for (const t of ['Solo el logo', 'Con la imagen del patrono', '1 s', '2 s', '3 s']) {
+      const fin = h.indexOf('>' + t + '<');
+      expect(h.slice(h.lastIndexOf('<button', fin), fin), t).toContain('disabled');
+    }
+    const libre = html(<OpcionesTransicion borrador={{ patrono: { imagen: { src: 'medios/p.png' } } }} onCambiar={nada} />);
+    const fin = libre.indexOf('>3 s<');
+    expect(libre.slice(libre.lastIndexOf('<button', fin), fin)).not.toContain('disabled');
+  });
   it('el paso de OBS dice la mitad de la duración', () => {
     expect(html(<PasosObs duracion={3} />)).toContain('En «Punto de transición», escribe 1500 ms y toca «Aceptar».');
     expect(html(<PasosObs duracion={1} />)).toContain('escribe 500 ms');

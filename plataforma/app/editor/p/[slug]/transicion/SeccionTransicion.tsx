@@ -99,7 +99,7 @@ export function SeccionTransicion() {
   return (
     <section className="pv-seccion-form" aria-labelledby="pv-titulo-transicion">
       <CabezaSeccion titulo={<span id="pv-titulo-transicion">Transición</span>} texto={TEXTO_TRANSICION} />
-      <OpcionesTransicion borrador={borrador} onCambiar={(t) => cambiar('transicion', t)} />
+      <OpcionesTransicion borrador={borrador} onCambiar={(t) => cambiar('transicion', t)} deshabilitado={armando} />
       <div className="pv-transicion-descarga">
         <Boton
           onClick={descargar}
