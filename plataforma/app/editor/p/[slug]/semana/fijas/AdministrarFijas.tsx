@@ -7,25 +7,16 @@ import { Dialogo } from '../../../../../componentes/Dialogo';
 import { Interruptor } from '../../../../../componentes/Interruptor';
 import { Tabla } from '../../../../../componentes/Tabla';
 import { hoyIso } from '../../../../../../lib/fecha';
-import { SEMANA, type FilaFija, type FilaSerie, type TipoCampos } from '../../../../../../lib/semana';
+import { SEMANA, type FilaFija, type FilaSerie } from '../../../../../../lib/semana';
 import { CabezaSeccion } from '../../CabezaSeccion';
 import { Migas } from '../../Migas';
 import { useBorrador } from '../../ProveedorBorrador';
+import { resumenDatos } from '../CamposTransmision';
 import { DIAS_SEMANA, DialogoFija } from '../DialogoFija';
 import { DialogoSerie } from '../DialogoSerie';
 import { usarOperar, usarTiposDisponibles } from '../SeccionSemana';
 import { usarSemana } from '../usarSemana';
 import '../semana.css';
-
-/** «Guía: Ana · Lectura: Juan 6»: los campos con algo escrito. */
-function resumenDatos(tipo: TipoCampos | null, datos: Record<string, unknown>): string {
-  if (!tipo) return '';
-  return SEMANA.camposDeTipo(tipo)
-    .map((c) => ({ c, v: SEMANA.leerCampo(datos, c.ruta).trim() }))
-    .filter((x) => x.v)
-    .map((x) => `${x.c.etiqueta}: ${x.v}`)
-    .join(' · ');
-}
 
 export function AdministrarFijas() {
   const { datos: editor } = useBorrador();

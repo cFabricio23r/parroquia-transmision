@@ -1,5 +1,5 @@
 'use client';
-// Los campos de un tipo (SEMANA.camposDeTipo), con «Faltan N datos» en vivo (SEMANA.contarFaltas), y
+// Los campos de un tipo (SEMANA.camposDeTipo) agrupados por rótulo, con «Faltan N datos» en vivo (SEMANA.contarFaltas), y
 // las piezas que comparten los diálogos de la semana.
 import { Boton } from '../../../../componentes/Boton';
 import { CampoSelect } from '../../../../componentes/CampoSelect';
@@ -12,9 +12,36 @@ import {
   ETIQUETA_FB_TITULO,
 } from '../../../../../lib/editor/semana-textos';
 import type { OperacionSemana } from '../../../../../lib/semana-editor';
-import { SEMANA, type TipoCampos } from '../../../../../lib/semana';
+import { SEMANA, type Campo, type TipoCampos } from '../../../../../lib/semana';
 
 export type Guardar = (op: OperacionSemana) => Promise<string | undefined>;
+
+/** Los datos del tipo (grupo con id '') y después un grupo por rótulo, en el orden del tipo. */
+export function gruposDeCampos(campos: Campo[]): { id: string; nombre: string; campos: Campo[] }[] {
+  const grupos = new Map<string, { id: string; nombre: string; campos: Campo[] }>();
+  for (const c of campos) {
+    const g = grupos.get(c.grupo);
+    if (g) g.campos.push(c);
+    else grupos.set(c.grupo, { id: c.grupo, nombre: c.grupoNombre, campos: [c] });
+  }
+  return [...grupos.values()];
+}
+
+/** «Guía: Ana · Celebrante (Cargo): DIÁCONO»: los campos con algo escrito, con el nombre de su rótulo. */
+export function resumenDatos(tipo: TipoCampos | null, datos: Record<string, unknown>): string {
+  if (!tipo) return '';
+  return gruposDeCampos(SEMANA.camposDeTipo(tipo))
+    .flatMap((g) =>
+      g.campos.map((c) => {
+        const principal = c.parte === 't' || g.campos.length === 1;
+        const nombre = !g.id ? c.etiqueta : principal ? g.nombre : `${g.nombre} (${c.etiqueta})`;
+        return { nombre, v: SEMANA.leerCampo(datos, c.ruta).trim() };
+      }),
+    )
+    .filter((x) => x.v)
+    .map((x) => `${x.nombre}: ${x.v}`)
+    .join(' · ');
+}
 
 export function CamposTransmision({
   tipo,
@@ -26,6 +53,18 @@ export function CamposTransmision({
   onCambiar: (d: Record<string, unknown>) => void;
 }) {
   const faltan = SEMANA.contarFaltas(tipo, datos);
+  const campo = (c: Campo) => (
+    <CampoTexto
+      key={c.ruta}
+      id={`sem-campo-${c.ruta.replace(/\./g, '-')}`}
+      etiqueta={c.opcional && !/opcional$/.test(c.etiqueta) ? `${c.etiqueta} (opcional)` : c.etiqueta}
+      type={c.entrada === 'fecha' ? 'date' : 'text'}
+      placeholder={c.ejemplo || undefined}
+      maxLength={c.entrada === 'fecha' ? undefined : c.max}
+      value={SEMANA.leerCampo(datos, c.ruta)}
+      onChange={(e) => onCambiar(SEMANA.escribirCampo(structuredClone(datos), c.ruta, e.target.value))}
+    />
+  );
   return (
     <div className="sem-campos">
       <p role="status" className={`sem-estado ${faltan === 0 ? 'sem-estado--listo' : 'sem-estado--falta'}`}>
@@ -33,17 +72,17 @@ export function CamposTransmision({
       </p>
       {!tipo && <p className="sem-aviso">{AVISO_TIPO_EDITOR}</p>}
       {tipo &&
-        SEMANA.camposDeTipo(tipo).map((c) => (
-          <CampoTexto
-            key={c.ruta}
-            id={`sem-campo-${c.ruta.replace(/\./g, '-')}`}
-            etiqueta={c.opcional ? `${c.etiqueta} (opcional)` : c.etiqueta}
-            type={c.entrada === 'fecha' ? 'date' : 'text'}
-            value={SEMANA.leerCampo(datos, c.ruta)}
-            onChange={(e) => onCambiar(SEMANA.escribirCampo(structuredClone(datos), c.ruta, e.target.value))}
-          />
-        ))}
-      <fieldset className="sem-facebook">
+        gruposDeCampos(SEMANA.camposDeTipo(tipo)).map((g) =>
+          g.id ? (
+            <fieldset key={g.id} className="sem-grupo">
+              <legend>{g.nombre}</legend>
+              {g.campos.map(campo)}
+            </fieldset>
+          ) : (
+            g.campos.map(campo)
+          ),
+        )}
+      <fieldset className="sem-grupo">
         <legend>Facebook</legend>
         <CampoTexto
           id="sem-fb-titulo"

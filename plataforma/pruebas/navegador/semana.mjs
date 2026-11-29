@@ -54,11 +54,14 @@ try {
   await dialogo.getByLabel('Día de la semana').selectOption('4');
   await dialogo.getByLabel('Hora', { exact: true }).fill('18:00');
   await dialogo.getByLabel('Tipo', { exact: true }).selectOption('horasanta');
+  // Los campos van dentro del grupo de su rótulo (mejora 8).
+  const grupo = (nombre) => dialogo.getByRole('group', { name: nombre, exact: true });
+  const enGrupo = (nombre, campo) => grupo(nombre).getByLabel(campo, { exact: true });
   for (const e of ['Guía', 'Exposición del Santísimo', 'Lectura', 'Oración']) {
-    revisar(await dialogo.getByLabel(e, { exact: true }).isVisible(), `Hora Santa pide «${e}»`);
+    revisar(await grupo(e).isVisible(), `Hora Santa pide «${e}»`);
   }
   igual((await camposSinEtiqueta(pagina)).length, 0, 'con el diálogo abierto, todos los campos tienen etiqueta');
-  await dialogo.getByLabel('Guía', { exact: true }).fill('Ana');
+  await enGrupo('Guía', 'Nombre').fill('Ana');
   await dialogo.getByRole('button', { name: 'Guardar' }).click();
   const fila = lista.locator('.sem-item', { hasText: `Jue ${nJueves} · 18:00 · Hora Santa` });
   revisar(await esperar(() => fila.isVisible()), 'la fila «Jue <n> · 18:00 · Hora Santa»');
@@ -70,9 +73,9 @@ try {
   const editar = fila.getByRole('button', { name: nombreEditar });
   igual(await editar.innerText(), 'Editar este día', `«Editar este día» se llama «${nombreEditar}»`);
   await editar.click();
-  await dialogo.getByLabel('Exposición del Santísimo', { exact: true }).fill('Santísimo');
-  await dialogo.getByLabel('Lectura', { exact: true }).fill('Juan 6');
-  await dialogo.getByLabel('Oración', { exact: true }).fill('Alma de Cristo');
+  await enGrupo('Exposición del Santísimo', 'Texto').fill('Santísimo');
+  await enGrupo('Lectura', 'Cita').fill('Juan 6');
+  await enGrupo('Oración', 'Intención').fill('Alma de Cristo');
   await dialogo.getByRole('button', { name: 'Guardar' }).click();
   revisar(await esperar(() => fila.getByText('● Listo').isVisible()), 'con los tres completos, «● Listo»');
 
@@ -100,7 +103,7 @@ try {
 
   console.log('+ Serie');
   await pagina.getByRole('button', { name: '+ Serie de días (novena)' }).click();
-  await dialogo.getByLabel('Nombre', { exact: true }).fill('Prenovena 2026');
+  await dialogo.locator('#sem-serie-nombre').fill('Prenovena 2026');
   await dialogo.getByLabel('Tipo', { exact: true }).selectOption('prenovena');
   await dialogo.getByLabel('Empieza el').fill(LUNES);
   await dialogo.getByLabel('Cantidad de días').fill('9');
@@ -118,9 +121,14 @@ try {
   await dialogo.getByLabel('Fecha de la transmisión').fill(sumar(LUNES, 4));
   await dialogo.getByLabel('Hora', { exact: true }).fill('10:00');
   await dialogo.getByLabel('Tipo', { exact: true }).selectOption('dominical');
+  const fieles = enGrupo('Oración de los fieles', 'Texto (opcional)');
+  igual(await fieles.getAttribute('placeholder'), 'Te rogamos, óyenos', 'la oración de los fieles muestra en gris la de siempre');
+  await fieles.fill('Escúchanos, Señor');
   await dialogo.getByRole('button', { name: 'Guardar' }).click();
   const suelta = lista.locator('.sem-item', { hasText: 'Una sola vez' });
   revisar(await esperar(() => suelta.isVisible()), 'la suelta sale con «Una sola vez»');
+  const { data: sueltas } = await servicio.from('transmisiones').select('datos').eq('parroquia_id', P.id).eq('origen', 'unica');
+  igual(JSON.stringify(sueltas?.[0]?.datos?.rotulosTexto), '{"fieles":{"t":"Escúchanos, Señor"}}', 'la oración de los fieles queda guardada');
   await suelta.getByRole('button', { name: /^Borrar el/ }).click();
   revisar(await pagina.getByText('¿Borrar esta transmisión?').isVisible(), 'pide confirmar');
   await pagina.locator('dialog[open]').getByRole('button', { name: 'Borrar' }).click();
