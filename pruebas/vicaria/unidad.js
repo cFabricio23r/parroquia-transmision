@@ -3279,6 +3279,16 @@ grupo('semana: campos y faltas', () => {
     assert.equal(Object.isFrozen(S.LIMITES_FACEBOOK), true);
   });
 
+  prueba('parcheDePanel: solo los campos del tipo (lo escrito con otro tipo no sale al aire)', () => {
+    const c = ctx();
+    const p = j(c.SEMANA.parcheDePanel({ tipo: 'dominical', datos: {
+      celebrante: 'P. Luis', sector: 'San José', rotulosTexto: { persona: { k: 'CORO', t: 'Hna. Ana' }, fieles: { t: 'Escúchanos' } }
+    } }, deClave(c, 'dominical')));
+    assert.deepEqual(p.poner, { tipo: 'dominical', celebrante: 'P. Luis', rotulosTexto: { fieles: { t: 'Escúchanos' } } });
+    const pro = j(c.SEMANA.parcheDePanel({ tipo: 'procesion', datos: { rotulosTexto: { persona: { k: 'CORO' } } } }, deClave(c, 'procesion')));
+    assert.deepEqual(pro.poner, { tipo: 'procesion', rotulosTexto: { persona: { k: 'CORO' } } });
+  });
+
   prueba('parcheDePanel', () => {
     const c = ctx();
     const S = c.SEMANA;

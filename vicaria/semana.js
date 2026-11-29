@@ -413,7 +413,16 @@ function _semParcheDePanel(item, tipo) {
   const dia = limpio.dia;
   delete limpio.dia;
   delete limpio.facebook; // es del vivo de Facebook, no del panel
-  const poner = Object.assign({ tipo: it.tipo }, limpio);
+  // Solo los campos del tipo: lo que quedó escrito con otro tipo está oculto en los diálogos y no debe salir al aire.
+  let poner = { tipo: it.tipo };
+  if (_semObjeto(tipo)) {
+    for (const c of _semCamposDeTipo(tipo)) {
+      const v = _semLeerCampo(limpio, c.ruta);
+      if (v !== '') poner = _semEscribirCampo(poner, c.ruta, v);
+    }
+  } else {
+    Object.assign(poner, limpio);
+  }
   if (Number.isInteger(dia)) {
     const clave = _semObjeto(tipo) ? tipo.clave : it.tipo;
     if (clave === 'prenovena') poner.prenovenaDia = dia;
