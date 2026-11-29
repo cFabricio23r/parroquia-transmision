@@ -146,6 +146,21 @@ describe('el seguimiento', () => {
     expect(guardados).toHaveLength(0);
   });
 
+  it('el cargo que el panel trae puesto no impide ver lo aplicado, y los campos nuevos se guardan (mejora 8)', () => {
+    const { s, guardados } = nuevo();
+    const item: ItemApp = { ...ITEM, datos: { ...ITEM.datos, rotulosTexto: { fieles: { s: 'Coro' } } } };
+    const panel = (extra: Record<string, unknown>) => estado({ celebranteRol: 'CELEBRANTE', salmoNum: '', rosario: '', rotulosTexto: { fieles: { s: 'Coro' } }, ...extra });
+    s.usar(item, tipo('novena'));
+    s.alEstado(panel({}));
+    jest.advanceTimersByTime(2000);
+    expect(guardados).toHaveLength(0);
+    s.alEstado(panel({ salmoNum: 'Salmo 121' }));
+    jest.advanceTimersByTime(1600);
+    expect(guardados).toHaveLength(1);
+    expect(guardados[0].datos).toMatchObject({ salmoNum: 'Salmo 121', rotulosTexto: { fieles: { s: 'Coro' } } });
+    expect(guardados[0].datos).not.toHaveProperty('celebranteRol');
+  });
+
   it('ya aplicado, un cambio se guarda 1500 ms después del último, una vez', () => {
     const { s, guardados } = nuevo();
     s.usar(ITEM, tipo('novena'));

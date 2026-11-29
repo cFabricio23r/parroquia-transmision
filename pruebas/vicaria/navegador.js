@@ -2013,6 +2013,23 @@ async function casoFaltasIguales() {
       const delNucleo = await panel.evaluate((k) => SEMANA.contarFaltas(
         SEMANA.tipoDeClave(SEMANA.tiposDisponibles(SEMANA.tiposParaCampos(TIPOS, ORDEN_TIPOS), PARROQUIA.tipos), k), {}), clave);
       igual(delPanel, delNucleo, nombre + ': ' + clave + ' cuenta ' + delNucleo);
+      // Mejora 8: la semana pide los mismos campos de rótulo que el panel, con los mismos nombres.
+      const [pide, semana] = await panel.evaluate((k) => {
+        const vistas = new Set();
+        const pintados = camposPintados
+          .filter(({ uso, def }) => {
+            // Dos «Persona» sin ceja escriben en los mismos campos: en la semana salen una sola vez.
+            const heredado = ['persona', 'lectura1', 'lectura2', 'evangelio', 'salmo', 'rosario'].includes(uso.base) && !(uso.base === 'persona' && (tipoDe(s).rotulos.find((r) => r.id === uso.id) || {}).ceja);
+            const marca = heredado ? uso.base + '.' + def.c : uso.id + '.' + def.c;
+            if (vistas.has(marca)) return false;
+            vistas.add(marca);
+            return true;
+          })
+          .map(({ uso, def }) => [uso.id, def.c, uso.nombre, def.etiqueta].join('|'));
+        const tipo = SEMANA.tipoDeClave(SEMANA.tiposDisponibles(SEMANA.tiposParaCampos(TIPOS, ORDEN_TIPOS), PARROQUIA.tipos), k);
+        return [pintados, SEMANA.camposDeTipo(tipo).filter((x) => x.grupo).map((x) => [x.grupo, x.parte, x.grupoNombre, x.etiqueta].join('|'))];
+      }, clave);
+      igual(JSON.stringify(semana), JSON.stringify(pide), nombre + ': ' + clave + ' pide los mismos campos de rótulo');
     }
     await ctx.close();
   }

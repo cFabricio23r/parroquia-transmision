@@ -4,7 +4,15 @@ import nucleo from './generado/semana.mjs';
 
 export type Uso = { id: string; base: string; nombre: string; ceja?: string; texto?: string; opcional?: boolean };
 export type TipoCampos = { clave: string; nombre: string; datos: string[]; rotulos: Uso[] };
-export type Campo = { ruta: string; etiqueta: string; opcional: boolean; entrada: 'texto' | 'fecha' };
+export type Campo = {
+  ruta: string; etiqueta: string; opcional: boolean; entrada: 'texto' | 'fecha';
+  /** El id y el nombre del rótulo; '' en los datos del tipo. */
+  grupo: string; grupoNombre: string;
+  /** Qué parte del rótulo es: k (texto pequeño), t (texto grande) o s (segunda línea). */
+  parte: 'k' | 't' | 's' | '';
+  /** Lo que sale si queda vacío, o un ejemplo. */
+  ejemplo: string; max: number;
+};
 export type Origen = 'fija' | 'serie' | 'unica';
 export type FilaFija = {
   id: string; dia_semana: number; hora: string; tipo: string; datos: Record<string, unknown>; activa: boolean;

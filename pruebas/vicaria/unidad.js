@@ -3110,7 +3110,9 @@ grupo('semana: campos y faltas', () => {
   const ctx = () => cargar(['tipos.js', 'semana.js']); // sin parroquia.js: PARROQUIA no existe (comun.js la necesita al cargar)
   const comunes = (c) => c.SEMANA.tiposParaCampos(c.TIPOS, c.ORDEN_TIPOS);
   const deClave = (c, clave) => comunes(c).find((t) => t.clave === clave);
-  const rutas = (c, clave) => j(c.SEMANA.camposDeTipo(deClave(c, clave))).map((x) => x.ruta);
+  const campos = (c, clave) => j(c.SEMANA.camposDeTipo(deClave(c, clave)));
+  const rutas = (c, clave) => campos(c, clave).map((x) => x.ruta);
+  const obligatorias = (c, clave) => campos(c, clave).filter((x) => !x.opcional).map((x) => x.ruta);
 
   prueba('tiposParaCampos: los 11 comunes, sin leer getters', () => {
     const c = ctx();
@@ -3121,16 +3123,70 @@ grupo('semana: campos y faltas', () => {
     assert.deepEqual(hs.datos, []);
   });
 
-  prueba('camposDeTipo sigue a faltas() del panel', () => {
+  prueba('camposDeTipo: los obligatorios siguen a faltas() del panel', () => {
     const c = ctx();
-    assert.deepEqual(rutas(c, 'dominical'), ['celebrante', 'lectura1', 'salmoResp', 'lectura2', 'evangelio']);
-    assert.deepEqual(j(c.SEMANA.camposDeTipo(deClave(c, 'dominical'))).map((x) => x.etiqueta), ['Celebrante', '1.ª lectura', 'Salmo', '2.ª lectura', 'Evangelio']);
-    assert.deepEqual(rutas(c, 'horasanta'), ['rotulosTexto.guia.t', 'rotulosTexto.santisimo.t', 'lectura1', 'rotulosTexto.oracion.t']);
-    assert.deepEqual(rutas(c, 'sector'), ['sector', 'lugar', 'celebrante', 'lectura1', 'salmoResp', 'evangelio']);
-    const nov = rutas(c, 'novena');
-    assert.ok(!nov.includes('dia') && !nov.some((r) => /rosario/.test(r)));
+    assert.deepEqual(obligatorias(c, 'dominical'), ['celebrante', 'lectura1', 'salmoResp', 'lectura2', 'evangelio']);
+    assert.deepEqual(obligatorias(c, 'horasanta'), ['rotulosTexto.guia.t', 'rotulosTexto.santisimo.t', 'lectura1', 'rotulosTexto.oracion.t']);
+    assert.deepEqual(obligatorias(c, 'sector'), ['sector', 'lugar', 'celebrante', 'lectura1', 'salmoResp', 'evangelio']);
+    assert.ok(!rutas(c, 'novena').includes('dia'));
     const f = j(c.SEMANA.camposDeTipo(deClave(c, 'patronalsector'))).find((x) => x.ruta === 'fecha');
     assert.equal(f.entrada, 'fecha');
+  });
+
+  prueba('camposDeTipo: todos los campos de cada rótulo, con su grupo (mejora 8)', () => {
+    const c = ctx();
+    assert.deepEqual(rutas(c, 'dominical'), ['celebranteRol', 'celebrante', 'lectura1', 'salmoNum', 'salmoResp', 'lectura2', 'evangelio',
+      'rotulosTexto.fieles.k', 'rotulosTexto.fieles.t', 'rotulosTexto.fieles.s']);
+    const uno = (clave, ruta) => campos(c, clave).find((x) => x.ruta === ruta);
+    assert.deepEqual(uno('dominical', 'rotulosTexto.fieles.t'), {
+      ruta: 'rotulosTexto.fieles.t', etiqueta: 'Texto', opcional: true, entrada: 'texto',
+      grupo: 'fieles', grupoNombre: 'Oración de los fieles', parte: 't', ejemplo: 'Te rogamos, óyenos', max: 200
+    });
+    assert.equal(uno('dominical', 'rotulosTexto.fieles.k').max, 80);
+    assert.equal(uno('dominical', 'rotulosTexto.fieles.s').ejemplo, 'El nombre de la parroquia');
+    assert.equal(uno('dominical', 'celebranteRol').ejemplo, 'CELEBRANTE');
+    assert.equal(uno('horasanta', 'rotulosTexto.guia.k').ejemplo, 'GUÍA');
+    assert.equal(uno('horasanta', 'rotulosTexto.bendicion.t').ejemplo, 'Bendición con el Santísimo');
+    assert.ok(['k', 't', 's'].every((p) => uno('horasanta', 'rotulosTexto.bendicion.' + p).opcional));
+    assert.equal(uno('horasanta', 'rotulosTexto.santisimo.s').etiqueta, 'Guía o intención');
+    assert.equal(uno('novena', 'rosario').opcional, true);
+    assert.equal(uno('sector', 'rotulosTexto.lugar.t').ejemplo, 'El lugar de arriba');
+    assert.equal(uno('sector', 'rotulosTexto.lugar.s').ejemplo, 'El sector de arriba');
+    assert.equal(uno('procesion', 'rotulosTexto.lugar.s').ejemplo, 'El nombre de la parroquia');
+    assert.equal(uno('sector', 'sector').grupo, '');
+    const dos = c.SEMANA.tiposDisponibles(comunes(c), { propios: [{ clave: 'vigilia', nombre: 'Vigilia', rotulos: ['persona', 'persona', 'lugar'] }] }).pop();
+    assert.deepEqual(j(c.SEMANA.camposDeTipo(dos)).map((x) => x.ruta),
+      ['celebranteRol', 'celebrante', 'rotulosTexto.lugar.k', 'rotulosTexto.lugar.t', 'rotulosTexto.lugar.s']);
+    assert.equal(j(c.SEMANA.camposDeTipo(dos)).find((x) => x.ruta === 'rotulosTexto.lugar.t').opcional, false);
+  });
+
+  prueba('limpiarDatos conserva todas las partes de los rótulos, con sus topes (mejora 8)', () => {
+    const S = ctx().SEMANA;
+    const largo = 'x'.repeat(300);
+    assert.deepEqual(
+      j(S.limpiarDatos({ rotulosTexto: { guia: { t: 'Ana', k: 'X' }, b: { s: 'y' }, c: { z: 'n' }, 'a b': { t: 'y' } }, celebranteRol: 'DIÁCONO', salmoNum: 'Salmo 1', rosario: 'Gozosos' })),
+      { celebranteRol: 'DIÁCONO', salmoNum: 'Salmo 1', rosario: 'Gozosos', rotulosTexto: { guia: { k: 'X', t: 'Ana' }, b: { s: 'y' } } });
+    const l = S.limpiarDatos({ celebranteRol: largo, salmoNum: largo, rotulosTexto: { a: { k: largo, t: largo, s: largo } } });
+    assert.deepEqual([l.celebranteRol.length, l.salmoNum.length, l.rotulosTexto.a.k.length, l.rotulosTexto.a.t.length, l.rotulosTexto.a.s.length], [80, 80, 80, 200, 200]);
+  });
+
+  prueba('una transmisión con todo lleno al máximo entra en los 8 KB de la base', () => {
+    const S = ctx().SEMANA;
+    const largo = 'x'.repeat(2000);
+    const tipo = { clave: 'libres', nombre: 'Libres', datos: [], rotulos: Array.from({ length: 10 }, (_, i) => ({ id: i ? 'libre-' + (i + 1) : 'libre', base: 'libre', nombre: 'Texto libre' })) };
+    let d = { facebook: { titulo: largo, descripcion: largo } };
+    for (const f of S.camposDeTipo(tipo)) d = S.escribirCampo(d, f.ruta, largo);
+    const limpio = JSON.stringify(S.limpiarDatos(d));
+    assert.ok(limpio.length > 6000);
+    assert.ok(Buffer.byteLength(limpio) < 8192, String(Buffer.byteLength(limpio)));
+  });
+
+  prueba('datosDeEstado: el cargo que el panel trae puesto cuenta como vacío', () => {
+    const c = ctx();
+    const dom = deClave(c, 'dominical');
+    assert.deepEqual(j(c.SEMANA.datosDeEstado({ celebranteRol: 'CELEBRANTE', celebrante: 'P. Ana' }, dom)), { celebrante: 'P. Ana' });
+    assert.deepEqual(j(c.SEMANA.datosDeEstado({ celebranteRol: 'PÁRROCO' }, dom)), { celebranteRol: 'PÁRROCO' });
+    assert.deepEqual(j(c.SEMANA.datosDeEstado({ rotulosTexto: { fieles: { k: '', t: '', s: 'x' } } }, dom)), { rotulosTexto: { fieles: { s: 'x' } } });
   });
 
   prueba('contarFaltas', () => {
@@ -3179,7 +3235,6 @@ grupo('semana: campos y faltas', () => {
     assert.deepEqual(j(S.limpiarDatos({ dia: '3' })), {});
     assert.deepEqual(j(S.limpiarDatos({ dia: 3 })), { dia: 3 });
     assert.deepEqual(j(S.limpiarDatos({ dia: 61 })), {});
-    assert.deepEqual(j(S.limpiarDatos({ rotulosTexto: { guia: { t: 'Ana', k: 'X' }, 'a b': { t: 'y' } } })), { rotulosTexto: { guia: { t: 'Ana' } } });
     assert.deepEqual(j(S.limpiarDatos({ celebrante: 'FB-PRUEBA-MARCA-1111', clave: 'FB-PRUEBA-MARCA-1111' })), { celebrante: 'FB-PRUEBA-MARCA-1111' });
     assert.deepEqual(j(S.limpiarDatos(null)), {});
   });

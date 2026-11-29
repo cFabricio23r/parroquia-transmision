@@ -175,8 +175,18 @@ const _SEM_NOMBRE_BASE = {
 const _SEM_DATOS_EVENTO = ['evento', 'fecha', 'lugar'];
 /* Límites del título y la descripción de un vivo de Facebook (el título: lo que acepta Facebook). */
 const _SEM_LIMITES_FACEBOOK = Object.freeze({ titulo: 254, descripcion: 1000 });
-/* Lo único que guarda `datos`: estos textos, rotulosTexto y dia. */
-const _SEM_TEXTOS = ['sector', 'santo', 'fecha', 'lugar', 'evento', 'celebrante', 'lectura1', 'lectura2', 'evangelio', 'salmoResp'];
+/* Topes de los textos: 200, y 80 los pequeños (cargo, número del salmo y la ceja de cada rótulo). Así una
+   transmisión con todo lleno entra en los 8 KB de la base. */
+const _SEM_MAX = 200;
+const _SEM_MAX_CHICO = 80;
+/* Lo único que guarda `datos`: estos textos, rotulosTexto, dia y facebook. */
+const _SEM_TEXTOS = { sector: _SEM_MAX, santo: _SEM_MAX, fecha: _SEM_MAX, lugar: _SEM_MAX, evento: _SEM_MAX,
+  celebrante: _SEM_MAX, celebranteRol: _SEM_MAX_CHICO, lectura1: _SEM_MAX, lectura2: _SEM_MAX, evangelio: _SEM_MAX,
+  salmoNum: _SEM_MAX_CHICO, salmoResp: _SEM_MAX, rosario: _SEM_MAX };
+const _SEM_PARTES = { k: _SEM_MAX_CHICO, t: _SEM_MAX, s: _SEM_MAX };
+/* El cargo que el panel trae puesto (PREDETERMINADO de comun.js): es lo mismo que no haber escrito ninguno. */
+const _SEM_CARGO = 'CELEBRANTE';
+const _SEM_EJ_PARROQUIA = 'El nombre de la parroquia';
 const _SEM_CLAVES_TRANSMISION = Object.freeze(['sector', 'santo', 'fecha', 'lugar', 'evento', 'celebrante', 'celebranteRol',
   'lectura1', 'salmoNum', 'salmoResp', 'lectura2', 'evangelio', 'rosario', 'rotulosTexto', 'imagen', 'esquina',
   'esquinaTexto', 'cuenta']);
@@ -259,35 +269,64 @@ function _semTipoDeClave(lista, clave) {
   return (Array.isArray(lista) ? lista : []).find((t) => t && t.clave === clave) || null;
 }
 
-/* Los campos que pide un tipo, en el orden de faltas() del panel: sus datos (menos dia) y el texto
-   principal de cada rótulo. */
+/* Los campos de un rótulo, como camposDe() del panel (panel.html): [parte, etiqueta, ruta, ejemplo, libre].
+   `libre` = no hace falta llenarlo (tiene un respaldo); lo demás es lo que cuenta faltas(). */
+function _semCamposDeUso(u, datos) {
+  const propio = (p) => 'rotulosTexto.' + u.id + '.' + p;
+  const ceja = _semTexto(u.ceja) ? u.ceja : '';
+  const texto = _semTexto(u.texto) ? u.texto : '';
+  switch (u.base) {
+    case 'persona':
+      return ceja
+        ? [['k', 'Cargo', propio('k'), ceja, true], ['t', 'Nombre', propio('t'), '', false]]
+        : [['k', 'Cargo', 'celebranteRol', _SEM_CARGO, true], ['t', 'Nombre', 'celebrante', '', false]];
+    case 'lectura1': case 'lectura2':
+      return [['t', 'Cita', u.base, 'Ej.: Isaías 2, 1-5', false]];
+    case 'evangelio':
+      return [['t', 'Cita', 'evangelio', 'Ej.: Según san Mateo 24, 37-44', false]];
+    case 'salmo':
+      return [['k', 'Salmo', 'salmoNum', 'Ej.: Salmo 121', true], ['t', 'Respuesta', 'salmoResp', 'Ej.: Vamos con alegría…', false]];
+    case 'rosario':
+      return [['s', 'Misterios o intención', 'rosario', 'Ej.: Misterios Gozosos', true]];
+    case 'santisimo':
+      return [['t', 'Texto', propio('t'), texto, texto !== ''], ['s', 'Guía o intención', propio('s'), _SEM_EJ_PARROQUIA, true]];
+    case 'lugar': {
+      const conLugar = datos.includes('lugar');
+      return [
+        ['k', 'Texto pequeño', propio('k'), ceja || 'LUGAR', true],
+        ['t', 'Lugar', propio('t'), texto || (conLugar ? 'El lugar de arriba' : ''), conLugar],
+        ['s', 'Sector o comunidad', propio('s'), datos.includes('sector') ? 'El sector de arriba' : _SEM_EJ_PARROQUIA, true]
+      ];
+    }
+    case 'oracion':
+      return [['t', 'Intención', propio('t'), texto, texto !== '']];
+    default:   // libre
+      return [['k', 'Título', propio('k'), ceja, true], ['t', 'Texto', propio('t'), texto, texto !== ''], ['s', 'Texto opcional', propio('s'), _SEM_EJ_PARROQUIA, true]];
+  }
+}
+
+/* Los campos que pide un tipo: sus datos (menos dia) y, por cada rótulo, los mismos campos del panel. */
 function _semCamposDeTipo(tipo) {
   if (!_semObjeto(tipo)) return [];
   const campos = [];
   const vistas = new Set();
-  const poner = (ruta, etiqueta, opcional, entrada) => {
-    if (vistas.has(ruta)) return;
-    vistas.add(ruta);
-    campos.push({ ruta, etiqueta, opcional: opcional === true, entrada: entrada || 'texto' });
+  const poner = (c) => {
+    if (vistas.has(c.ruta)) return;
+    vistas.add(c.ruta);
+    campos.push(c);
   };
   const datos = Array.isArray(tipo.datos) ? tipo.datos : [];
   for (const d of datos) {
-    if (_semPropia(_SEM_DATOS, d)) poner(d, _SEM_DATOS[d].etiqueta, false, _SEM_DATOS[d].entrada);
+    if (!_semPropia(_SEM_DATOS, d)) continue;
+    poner({ ruta: d, etiqueta: _SEM_DATOS[d].etiqueta, opcional: false, entrada: _SEM_DATOS[d].entrada,
+      grupo: '', grupoNombre: '', parte: '', ejemplo: '', max: _SEM_MAX });
   }
-  const conLugar = datos.includes('lugar');
   for (const u of Array.isArray(tipo.rotulos) ? tipo.rotulos : []) {
     if (!_semObjeto(u) || !_semTexto(u.id)) continue;
-    const propio = 'rotulosTexto.' + u.id + '.t';
-    let ruta = null;
-    switch (u.base) {
-      case 'persona': ruta = typeof u.ceja === 'string' && u.ceja ? propio : 'celebrante'; break;
-      case 'lectura1': case 'lectura2': case 'evangelio': ruta = u.base; break;
-      case 'salmo': ruta = 'salmoResp'; break;
-      case 'rosario': ruta = null; break;
-      case 'lugar': ruta = conLugar ? null : propio; break;
-      default: ruta = _semTexto(u.texto) ? null : propio;
+    for (const [parte, etiqueta, ruta, ejemplo, libre] of _semCamposDeUso(u, datos)) {
+      poner({ ruta, etiqueta, opcional: libre || u.opcional === true, entrada: 'texto',
+        grupo: u.id, grupoNombre: u.nombre, parte, ejemplo, max: _SEM_PARTES[parte] });
     }
-    if (ruta) poner(ruta, u.nombre, u.opcional === true, 'texto');
   }
   return campos;
 }
@@ -318,15 +357,20 @@ function _semEscribirCampo(datos, ruta, valor) {
 function _semLimpiarDatos(datos) {
   const r = {};
   if (!_semObjeto(datos)) return r;
-  for (const k of _SEM_TEXTOS) {
-    if (_semPropia(datos, k) && typeof datos[k] === 'string') r[k] = datos[k].slice(0, 200);
+  for (const k of Object.keys(_SEM_TEXTOS)) {
+    if (_semPropia(datos, k) && typeof datos[k] === 'string') r[k] = datos[k].slice(0, _SEM_TEXTOS[k]);
   }
   if (_semPropia(datos, 'dia') && Number.isInteger(datos.dia) && datos.dia >= 1 && datos.dia <= 60) r.dia = datos.dia;
   if (_semPropia(datos, 'rotulosTexto') && _semObjeto(datos.rotulosTexto)) {
     const rt = {};
     for (const id of Object.keys(datos.rotulosTexto)) {
       const v = datos.rotulosTexto[id];
-      if (_SEM_TIPO.test(id) && id.length <= 40 && _semObjeto(v) && typeof v.t === 'string') rt[id] = { t: v.t.slice(0, 200) };
+      if (!_SEM_TIPO.test(id) || id.length > 40 || !_semObjeto(v)) continue;
+      const partes = {};
+      for (const p of Object.keys(_SEM_PARTES)) {
+        if (_semPropia(v, p) && typeof v[p] === 'string') partes[p] = v[p].slice(0, _SEM_PARTES[p]);
+      }
+      if (Object.keys(partes).length) rt[id] = partes;
     }
     if (Object.keys(rt).length) r.rotulosTexto = rt;
   }
@@ -354,7 +398,7 @@ function _semDatosDeEstado(estado, tipo) {
   if (!_semObjeto(estado) || !_semObjeto(tipo)) return r;
   for (const c of _semCamposDeTipo(tipo)) {
     const v = _semLeerCampo(estado, c.ruta);
-    if (v !== '') r = _semEscribirCampo(r, c.ruta, v);
+    if (v !== '' && !(c.ruta === 'celebranteRol' && v === _SEM_CARGO)) r = _semEscribirCampo(r, c.ruta, v);
   }
   if (Array.isArray(tipo.datos) && tipo.datos.includes('dia')) {
     r.dia = tipo.clave === 'prenovena' ? estado.prenovenaDia : estado.novenaDia;
