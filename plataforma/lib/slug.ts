@@ -3,7 +3,7 @@
 const RE_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 // Rutas del sistema que una parroquia no puede ocupar.
-const RESERVADOS = ['editor', 'api', 'auth', '_next', 'fuentes', 'img', 'medios'];
+const RESERVADOS = ['editor', 'api', 'auth', '_next', 'fuentes', 'img', 'medios', 'sitio'];
 
 /** Devuelve el mensaje de error del slug, o null si es válido. `slugsDelRepo` son las carpetas de vicaria/. */
 export function revisarSlug(slug: string, slugsDelRepo: string[]): string | null {

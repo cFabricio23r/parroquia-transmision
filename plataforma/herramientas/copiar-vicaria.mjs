@@ -8,6 +8,7 @@
      (un readFileSync de ../vicaria en tiempo de ejecución no se rastrea y falla en Vercel);
    - semana.mjs, el núcleo compartido vicaria/semana.js como ESM (su línea `// salida-cjs` pasa a
      `export default SEMANA;`). Lo importan lib/semana.ts y lib/validar-nucleo.mjs.
+  Después copia estaticos/ (archivos propios de la plataforma, como los de la página de inicio) encima.
   Corre antes de `dev`, `build` y de cada juego de pruebas (predev / prebuild / pretest…).
 */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -48,6 +49,16 @@ export function copiarVicaria(origen, destino) {
   return { slugsDelRepo };
 }
 
+/** Copia los archivos propios de la plataforma (estaticos/) dentro de `destino`, sin borrar lo que ya haya. */
+export function copiarEstaticos(origen, destino) {
+  if (!existsSync(origen)) return;
+  mkdirSync(destino, { recursive: true });
+  cpSync(origen, destino, {
+    recursive: true,
+    filter: (ruta) => !(path.dirname(ruta) === origen && path.basename(ruta) === 'LEEME.md'),
+  });
+}
+
 const LINEA_CJS = "if (typeof module === 'object' && module && module.exports) module.exports = SEMANA; // salida-cjs";
 
 /** El texto de vicaria/semana.js con su salida CommonJS cambiada por `export default`. */
@@ -62,5 +73,6 @@ function semanaComoEsm(texto) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const { slugsDelRepo } = copiarVicaria(path.resolve(raiz, '..', 'vicaria'), path.join(raiz, 'public'));
-  console.log('vicaria/ copiada a public/ (' + slugsDelRepo.join(', ') + ')');
+  copiarEstaticos(path.join(raiz, 'estaticos'), path.join(raiz, 'public'));
+  console.log('vicaria/ y estaticos/ copiados a public/ (' + slugsDelRepo.join(', ') + ')');
 }
