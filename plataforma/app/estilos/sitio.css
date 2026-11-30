@@ -301,3 +301,186 @@ html[data-st-tema="oscuro"] .sitio {
 @media (prefers-reduced-motion: reduce) {
   .sitio *, .sitio *::before, .sitio *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }
+/* ---------- Disposición de la página (escritorio primero; celular abajo) ---------- */
+.sitio h1, .sitio h2, .sitio h3, .sitio p, .sitio ul, .sitio figure { margin: 0; }
+.sitio ul { padding: 0; list-style: none; }
+.sitio img { display: block; height: auto; }
+.sitio .aire img, .sitio .scr img, .sitio .ph-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sitio .links a:hover, .sitio .foot a:hover { color: var(--st-tinta); text-decoration: underline; text-underline-offset: 4px; }
+.sitio .btn-secondary:hover { border-color: var(--st-tinta-media); }
+.sitio [id] { scroll-margin-top: 24px; }
+html:has(.sitio) { scroll-behavior: smooth; }
+html:has(.sitio), html:has(.sitio) body { margin: 0; background: #061224; }
+@media (prefers-color-scheme: light) { html:not([data-st-tema]):has(.sitio), html:not([data-st-tema]):has(.sitio) body { background: #F4FBFF; } }
+html[data-st-tema="claro"]:has(.sitio), html[data-st-tema="claro"]:has(.sitio) body { background: #F4FBFF; }
+
+/* Encabezado */
+.sitio .st-nav { display: flex; align-items: center; gap: 20px; width: 100%; }
+.sitio .st-marca { gap: 10px; }
+.sitio .st-nav .links { margin-left: auto; }
+.sitio .st-acciones { gap: 8px; margin-left: 8px; }
+.sitio .st-entrar { min-height: 40px; }
+.sitio .st-credito-movil { display: none; }
+
+/* Portada */
+.sitio .st-portada { display: grid; grid-template-columns: 488px minmax(0, 1fr); gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 80px; }
+.sitio .st-bajada { margin-top: 24px; max-width: 470px; }
+.sitio .st-medios { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--st-tinta-suave); margin-top: 16px; }
+.sitio .st-botones { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+.sitio .st-portada-credito { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--st-linea); }
+.sitio .st-portada-aire { position: relative; padding-bottom: 112px; }
+.sitio .st-marco { position: relative; }
+.sitio .st-pie-aire { gap: 2px; margin-top: 22px; max-width: 290px; font-size: 13px; line-height: 18px; color: var(--st-tinta-suave); }
+.sitio .st-fb { color: var(--st-tinta-media); display: flex; }
+.sitio .st-portada-celular { position: absolute; right: -12px; bottom: 0; width: 300px; }
+.sitio .st-portada-celular .phone { box-shadow: 0 0 0 6px var(--st-fondo), 0 22px 44px -18px rgba(2,8,20,.7), inset 0 0 0 1px #2A3F63; }
+.sitio .st-nota-celular { font-size: 12px; line-height: 16px; color: var(--st-tinta-suave); margin-top: 14px; text-align: center; }
+
+/* Celular con la app (siempre oscuro) */
+.sitio .phone { width: 100%; max-width: 352px; }
+.sitio .ph-top .st-reloj, .sitio .ph-top .st-nadie { margin-left: auto; font-size: 11px; line-height: 14px; }
+.sitio .ph-top .st-reloj { padding: 2px 8px; }
+.sitio .ph-top .st-reloj .dot { width: 6px; height: 6px; }
+.sitio .ph-top .st-nadie { border-color: #4A6796; color: #C9D6E6; }
+.sitio .st-camara { width: 50%; flex: none; gap: 4px; justify-content: center; }
+.sitio .phone.st-compacto .st-camara { width: 48%; }
+.sitio .ph-frame { width: 100%; }
+.sitio .ph-pic { width: 100%; }
+.sitio .st-lista { flex: 1; gap: 4px; min-width: 0; }
+.sitio .st-estado { flex: none; height: 24px; padding: 0 6px; }
+.sitio .st-punto-bien { width: 6px; height: 6px; border-radius: 50%; background: #4FCB97; flex: none; }
+.sitio .st-ocultar { flex: 1.25; justify-content: center; color: #F1F6FB; }
+.sitio .st-sale { flex: 1; gap: 2px; padding: 6px 8px; border-radius: 6px; border: 1px solid #1C3155; background: #0C1B33; min-width: 0; justify-content: center; }
+.sitio .st-sale span { font-size: 11px; line-height: 14px; color: #9DB0C8; display: inline-flex; align-items: center; gap: 4px; }
+.sitio .st-sale b { font-size: 11px; line-height: 14px; font-weight: 600; }
+.sitio .mb.go { flex: none; height: 32px; }
+.sitio .mb { overflow: hidden; text-overflow: ellipsis; }
+
+/* Franja del horario */
+.sitio .st-franja { border-top: 1px solid var(--st-linea); border-bottom: 1px solid var(--st-linea); background: var(--st-superficie); }
+.sitio .st-horario { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0; padding-top: 28px; padding-bottom: 28px; align-items: start; }
+.sitio .st-horario-cabeza { gap: 8px; padding-right: 16px; }
+.sitio .st-horario-cabeza h2 { font-size: 15px; line-height: 20px; font-weight: 700; }
+.sitio .st-horario-lugar { font-size: 13px; line-height: 18px; color: var(--st-tinta-suave); }
+.sitio .st-horario-dias { display: grid; grid-template-columns: 1fr 1fr 1.6fr; }
+.sitio .st-horario-dias .cell { padding: 2px 8px 2px 16px; border-left: 1px solid var(--st-linea); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sitio .st-horario-dias .rs { font-variant-numeric: tabular-nums lining-nums; }
+
+/* Secciones */
+.sitio .st-seccion { padding-top: 104px; padding-bottom: 88px; }
+.sitio .st-cabeza { display: flex; flex-direction: column; gap: 16px; }
+.sitio .st-ofrece-cabeza { display: grid; grid-template-columns: minmax(0, 1fr) 472px; gap: 96px; align-items: end; margin-bottom: 56px; }
+.sitio .st-ofrece-filas { border-bottom: 1px solid var(--st-linea); }
+.sitio .st-galeria { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 32px; }
+.sitio .st-como { padding-top: 88px; padding-bottom: 88px; }
+.sitio .st-como .st-cabeza { margin-bottom: 48px; }
+.sitio .st-como .lede { max-width: 640px; }
+.sitio .st-pasos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.sitio .st-paso-marco { height: 228px; display: flex; align-items: flex-end; }
+.sitio .st-paso-marco .browser { width: 100%; max-width: 352px; }
+.sitio .how-line { margin-top: 32px; }
+.sitio .how-when { margin-top: 16px; }
+.sitio .st-paso h3 { font-size: 18px; line-height: 24px; font-weight: 700; margin-top: 4px; }
+.sitio .st-paso p { font-size: 15px; line-height: 24px; color: var(--st-tinta-suave); margin-top: 6px; }
+
+/* Tarjeta del editor (ilustración) */
+.sitio .st-ed-cuerpo { display: flex; }
+.sitio .st-ed-menu { width: 112px; padding: 8px; gap: 1px; border-right: 1px solid var(--st-linea); flex: none; }
+.sitio .st-ed-panel { flex: 1; padding: 10px 12px; min-width: 0; }
+.sitio .st-ed-parroquia { font-size: 11px; line-height: 14px; color: var(--st-tinta-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sitio .st-ed-titulo { font-size: 17px; line-height: 22px; margin-bottom: 6px; }
+.sitio .st-ed-falta { margin-left: auto; color: var(--st-aviso); font-size: 11px; padding: 1px 7px; }
+.sitio .st-ed-pie { gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--st-linea); }
+.sitio .st-ed-pie > span:first-child { font-size: 11px; line-height: 14px; color: var(--st-tinta-suave); white-space: nowrap; }
+.sitio .st-ed-publicar { margin-left: auto; min-height: 26px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
+.sitio .browser .bar span { margin-left: 8px; overflow: hidden; text-overflow: ellipsis; }
+
+/* Para la vicaría */
+.sitio .st-vicaria { padding-top: 96px; padding-bottom: 96px; display: grid; grid-template-columns: minmax(0, 1fr) 496px; gap: 72px; align-items: center; }
+.sitio .st-vicaria .lede { max-width: 470px; }
+.sitio .st-vicaria-lista { border-bottom: 1px solid var(--st-linea); }
+.sitio .st-vicaria-lista .t-cap { padding-bottom: 10px; }
+.sitio .par-row span.st-sub { display: block; font-size: 13px; line-height: 20px; color: var(--st-tinta-suave); }
+.sitio .st-siguiente { color: var(--st-tinta-media); }
+.sitio .st-siguiente .lead { border: 1px dashed var(--st-linea-2); border-radius: 8px; width: 44px; height: 32px; }
+
+/* Banda de invitación y pie */
+.sitio .st-banda { position: relative; padding-top: 72px; padding-bottom: 72px; }
+.sitio .st-banda-fondo { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); opacity: .22; }
+.sitio .st-banda-texto { position: relative; max-width: 640px; }
+.sitio .st-banda h2 { color: #fff; }
+.sitio .st-banda p { font-size: 17px; line-height: 28px; color: rgba(255,255,255,.88); margin-top: 14px; }
+.sitio .st-banda .btn { margin-top: 28px; }
+.sitio .band a:focus-visible { outline-color: #fff; }
+.sitio .st-franja-pie { padding-top: 6px; }
+.sitio .st-pie { display: grid; grid-template-columns: 1fr auto 1fr; gap: 40px; align-items: center; padding-top: 42px; padding-bottom: 44px; }
+.sitio .st-pie-marca { gap: 12px; }
+.sitio .st-pie-marca p, .sitio .st-pie-credito p { font-size: 13px; line-height: 20px; color: var(--st-tinta-suave); }
+.sitio .st-pie-marca p { max-width: 280px; }
+.sitio .st-pie-credito { gap: 12px; align-items: center; text-align: center; }
+.sitio .st-pie-enlaces { gap: 12px; align-items: flex-end; }
+.sitio .st-pie-enlaces nav { display: flex; gap: 24px; flex-wrap: wrap; }
+
+/* ---------- Ancho medio: la portada y las secciones de dos columnas se apilan ---------- */
+@media (max-width: 1100px) {
+  .sitio .st-nav .links { display: none; }
+  .sitio .st-acciones { margin-left: auto; }
+  .sitio .st-portada { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+  .sitio .st-portada-aire { max-width: 640px; }
+  .sitio .st-ofrece-cabeza { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .sitio .st-vicaria { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .sitio .st-galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sitio .st-pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 32px; }
+  .sitio .how-line::before { right: 0; }
+  .sitio .st-pie { grid-template-columns: 1fr 1fr; }
+  .sitio .st-pie-credito { align-items: flex-start; text-align: left; order: -1; grid-column: 1 / -1; }
+  .sitio .st-banda-fondo { display: none; }
+}
+
+/* ---------- Celular (maqueta L-landing-movil, 390 px) ---------- */
+@media (max-width: 720px) {
+  .sitio .lp-wrap { padding-left: 20px; padding-right: 20px; }
+  .sitio .lp-nav { height: auto; flex-direction: column; align-items: stretch; }
+  .sitio .st-nav { height: 64px; gap: 12px; }
+  .sitio .st-solo-ancho { display: none; }
+  .sitio .st-credito-movil { display: flex; align-items: center; min-height: 40px; padding: 0 20px; border-top: 1px solid var(--st-linea); background: var(--st-superficie); }
+  .sitio .st-entrar { min-height: 36px; padding: 0 12px; font-size: 13px; }
+  .sitio .hero-h { font-size: 40px; line-height: 44px; }
+  .sitio .lede { font-size: 16px; line-height: 26px; }
+  .sitio .sec-h { font-size: 30px; line-height: 36px; }
+  .sitio .st-portada { padding-top: 36px; padding-bottom: 48px; gap: 40px; }
+  .sitio .st-bajada { margin-top: 16px; }
+  .sitio .st-botones { flex-direction: column; margin-top: 20px; }
+  .sitio .st-botones .btn { width: 100%; }
+  .sitio .st-portada-credito { display: none; }
+  .sitio .st-portada-aire { padding-bottom: 0; }
+  .sitio .vis-big { inset: -10px; }
+  .sitio .vis-big i { width: 40px; height: 40px; }
+  .sitio .hero-air .vis-big i:nth-child(4) { display: block; }
+  .sitio .hero-air { padding: 10px; }
+  .sitio .st-portada-celular { display: none; }
+  .sitio .st-pie-aire { margin-top: 16px; max-width: none; }
+  .sitio .st-horario { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 28px; padding-bottom: 12px; }
+  .sitio .st-horario-dias { grid-template-columns: minmax(0, 1fr); }
+  .sitio .st-horario-dias .cell { border-left: 0; border-top: 1px solid var(--st-linea); padding: 14px 0; }
+  .sitio .st-seccion { padding-top: 56px; padding-bottom: 56px; }
+  .sitio .st-ofrece-cabeza { margin-bottom: 32px; }
+  .sitio .st-galeria { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .sitio .st-como { padding-top: 56px; padding-bottom: 56px; }
+  .sitio .st-como .st-cabeza { margin-bottom: 32px; }
+  .sitio .st-pasos { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .sitio .st-paso { display: flex; flex-direction: column; }
+  .sitio .st-paso-marco { order: 5; height: auto; margin-top: 20px; }
+  .sitio .st-paso-marco .browser, .sitio .st-paso-marco .phone { max-width: none; }
+  .sitio .how-line { margin-top: 0; }
+  .sitio .how-line::before { display: none; }
+  .sitio .how-when { margin-top: -13px; margin-left: 18px; }
+  .sitio .st-vicaria { padding-top: 56px; padding-bottom: 56px; }
+  .sitio .st-banda { padding-top: 56px; padding-bottom: 56px; }
+  .sitio .st-banda .btn { width: 100%; }
+  .sitio .st-pie { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 32px; padding-bottom: 36px; }
+  .sitio .st-pie-credito .credito { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .sitio .st-pie-credito .credito .rule { display: none; }
+  .sitio .st-pie-credito .credito .n { white-space: normal; }
+  .sitio .st-pie-enlaces { align-items: flex-start; }
+}
