@@ -65,10 +65,10 @@ export default async function Invitacion({ searchParams }: Props) {
   const esAdmin = inv.rol === 'administrador';
   const titulo = tituloInvitacion(inv);
   const texto = esAdmin ? (
-    <>La Pastoral de Comunicaciones te invitó a administrar la plataforma.</>
+    <>Comunicaciones Parroquia Ciudad Arce te invitó a administrar la plataforma.</>
   ) : (
     <>
-      La Pastoral de Comunicaciones te invitó a coordinar la parroquia <b>{inv.parroquia ?? 'asignada'}</b>.
+      Comunicaciones Parroquia Ciudad Arce te invitó a coordinar la parroquia <b>{inv.parroquia ?? 'asignada'}</b>.
     </>
   );
   const pie = `La invitación vence el ${formatearDiaMes(inv.venceEn)}.`;

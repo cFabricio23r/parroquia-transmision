@@ -16,8 +16,8 @@ const TABLA: [string, string][] = [
   ['Correo o contraseña incorrectos', 'El correo o la contraseña no coinciden. Revísalos, o crea una contraseña nueva.'],
   ['Contraseña que no sirve', 'Revisa la contraseña: al menos 8 caracteres, y las dos iguales.'],
   ['Muchos intentos', 'Probaste muchas veces seguidas. Espera unos minutos y vuelve a intentar.'],
-  ['Sin parroquia asignada', 'Tu cuenta ya no tiene una parroquia asignada. Pídele a la Pastoral de Comunicaciones que te asigne una.'],
-  ['Invitación vencida', 'Esta invitación ya venció. Pídele a la Pastoral de Comunicaciones que te la reenvíe.'],
+  ['Sin parroquia asignada', 'Tu cuenta ya no tiene una parroquia asignada. Pídele a Comunicaciones Parroquia Ciudad Arce que te asigne una.'],
+  ['Invitación vencida', 'Esta invitación ya venció. Pídele a Comunicaciones Parroquia Ciudad Arce que te la reenvíe.'],
   ['Enlace vencido o usado', 'Este enlace para crear una contraseña ya venció o ya se usó.'],
   ['Sin conexión', 'No hay internet. Revisa el wifi o los datos y vuelve a intentar.'],
   ['Sesión cerrada', 'Tu sesión se cerró. Vuelve a entrar para seguir; lo que guardaste no se pierde.'],
@@ -27,7 +27,11 @@ function delArtboard(): [string, string][] {
   const fuente = readFileSync(ARTBOARD, 'utf8');
   const pares: [string, string][] = [];
   const re = /<h2[^>]*>([^<]*)<\/h2><\/div>\s*<p[^>]*>([^<]*)<\/p>/g;
-  for (const m of fuente.matchAll(re)) pares.push([m[1], m[2]]);
+  // El artboard es anterior al rediseño del editor (2026-11-30), que cambió cómo se nombra a quien hace la
+  // plataforma: donde dice «la Pastoral de Comunicaciones» hoy va «Comunicaciones Parroquia Ciudad Arce».
+  // El resto del texto se sigue comparando letra por letra.
+  const conNombreDeHoy = (t: string) => t.replace(/ a la Pastoral de Comunicaciones/g, ' a Comunicaciones Parroquia Ciudad Arce');
+  for (const m of fuente.matchAll(re)) pares.push([m[1], conNombreDeHoy(m[2])]);
   return pares;
 }
 
@@ -49,7 +53,7 @@ describe('MENSAJES_ACCESO', () => {
     expect(MENSAJES_ACCESO['sesion-cerrada'].tono).toBe('azul');
     expect(MENSAJES_ACCESO['invitacion-no-sirve']).toEqual({
       titulo: 'Invitación que ya no sirve',
-      texto: 'Esta invitación ya no sirve. Si ya creaste tu cuenta, entra con tu correo. Si no, pide una nueva a la Pastoral de Comunicaciones.',
+      texto: 'Esta invitación ya no sirve. Si ya creaste tu cuenta, entra con tu correo. Si no, pide una nueva a Comunicaciones Parroquia Ciudad Arce.',
       tono: 'gris',
     });
   });

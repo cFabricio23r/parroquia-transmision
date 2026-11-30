@@ -67,7 +67,7 @@ export function FormEntrar() {
         <EnlaceTexto href="/editor/olvide">Olvidé mi contraseña</EnlaceTexto>
       </div>
       <CajaInfo>
-        Solo pueden entrar las personas invitadas por la Pastoral de Comunicaciones. ¿Te llegó una invitación? Ábrela desde el correo para crear tu contraseña.
+        Solo pueden entrar las personas invitadas por Comunicaciones Parroquia Ciudad Arce. ¿Te llegó una invitación? Ábrela desde el correo para crear tu contraseña.
       </CajaInfo>
     </form>
   );

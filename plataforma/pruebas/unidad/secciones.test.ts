@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOQUES, SECCIONES, VISTAS_EDITOR, hrefSeccion, seccion, seccionDeBloque, seccionDeRuta, SECCIONES_FUERA_DEL_BORRADOR, usaBorrador, vistaPreviaDeRuta } from '../../lib/editor/secciones';
+import { BLOQUES, GRUPOS_MENU, SECCIONES, seccionesDelMenu, VISTAS_EDITOR, hrefSeccion, seccion, seccionDeBloque, seccionDeRuta, SECCIONES_FUERA_DEL_BORRADOR, usaBorrador, vistaPreviaDeRuta } from '../../lib/editor/secciones';
 import { bloqueDeError, limpiarMensaje } from '../../lib/editor/errores';
 
 describe('catálogo de secciones', () => {
@@ -8,6 +8,38 @@ describe('catálogo de secciones', () => {
       'Resumen', 'Identidad', 'Patrono y fiesta', 'Pantallas', 'Rótulos y estilo', 'Transición', 'Tipos de transmisión',
       'Galería', 'Horarios y redes', 'Avisos fijos', 'Transmisiones de la semana', 'App y transmisión', 'Publicar',
     ]);
+  });
+
+  it('el menú va en tres grupos con título; Resumen arriba y «Publicar» fuera (queda en la barra)', () => {
+    expect(GRUPOS_MENU.map((g) => g.titulo)).toEqual(['Parroquia', 'En pantalla', 'Cada semana']);
+    expect(GRUPOS_MENU.map((g) => g.secciones.map((id) => seccion(id).texto))).toEqual([
+      ['Identidad', 'Patrono y fiesta', 'Horarios y redes', 'Avisos fijos'],
+      ['Pantallas', 'Rótulos y estilo', 'Transición', 'Tipos de transmisión', 'Galería'],
+      ['Transmisiones de la semana', 'App y transmisión'],
+    ]);
+    const menu = seccionesDelMenu();
+    expect(menu.map((m) => m.seccion.id)).toEqual([
+      'resumen', 'identidad', 'patrono', 'horarios-y-redes', 'avisos', 'pantallas', 'rotulos', 'transicion', 'tipos', 'galeria', 'semana', 'app',
+    ]);
+    expect(menu[0].grupo).toBeUndefined();
+    expect(menu.slice(1, 5).every((m) => m.grupo === 'Parroquia')).toBe(true);
+    expect(menu.slice(5, 10).every((m) => m.grupo === 'En pantalla')).toBe(true);
+    expect(menu.slice(10).every((m) => m.grupo === 'Cada semana')).toBe(true);
+    // Cada sección dice su grupo; Resumen y Publicar no tienen.
+    for (const g of GRUPOS_MENU) for (const id of g.secciones) expect(seccion(id).grupo, id).toBe(g.id);
+    expect(seccion('resumen').grupo).toBeNull();
+    expect(seccion('publicar').grupo).toBeNull();
+    // Ninguna sección se pierde: todas menos Publicar están en el menú, una sola vez.
+    expect(menu.map((m) => m.seccion.id).sort()).toEqual(
+      SECCIONES.filter((s) => s.id !== 'publicar')
+        .map((s) => s.id)
+        .sort(),
+    );
+  });
+  it('«Publicar» sale del menú pero conserva su sección y su dirección', () => {
+    expect(seccion('publicar')).toMatchObject({ texto: 'Publicar', ruta: 'publicar' });
+    expect(hrefSeccion('san-jose', 'publicar')).toBe('/editor/p/san-jose/publicar');
+    expect(seccionDeRuta('/editor/p/san-jose/publicar', 'san-jose').id).toBe('publicar');
   });
 
   it('«Transición» edita el borrador (mejora 6): bloque transicion, con punto y la vista previa de la transición', () => {
@@ -30,7 +62,7 @@ describe('catálogo de secciones', () => {
   });
 
   it('«Transmisiones de la semana» va fuera del borrador (3b)', () => {
-    expect(seccion('semana')).toEqual({ id: 'semana', texto: 'Transmisiones de la semana', ruta: 'semana', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' });
+    expect(seccion('semana')).toEqual({ id: 'semana', texto: 'Transmisiones de la semana', ruta: 'semana', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna', grupo: 'cada-semana' });
     expect(seccionDeRuta('/editor/p/x/semana/fijas', 'x').id).toBe('semana');
     expect(usaBorrador('semana')).toBe(false);
     expect(SECCIONES_FUERA_DEL_BORRADOR).toContain('semana');

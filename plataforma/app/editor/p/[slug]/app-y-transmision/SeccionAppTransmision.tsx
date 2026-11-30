@@ -37,7 +37,7 @@ const CLAVE_FORMULARIO = 'app';
 export const TEXTO_FB_SIN_CONECTAR =
   'Conecta la cuenta de Facebook que administra las páginas de la parroquia. Después eliges en qué página sale la misa y en cuáles más se muestra.';
 export const NOTA_FB_INVITAR =
-  'Antes, la Pastoral de Comunicaciones tiene que invitar la cuenta de Facebook de la parroquia. Se pide una sola vez.';
+  'Antes, Comunicaciones Parroquia Ciudad Arce tiene que invitar la cuenta de Facebook de la parroquia. Se pide una sola vez.';
 export const TEXTO_FB_RECONECTAR =
   'Facebook ya no acepta el acceso guardado. Pasa si se cambió la contraseña de la cuenta o se quitó el permiso. Las páginas elegidas se mantienen.';
 export const AVISO_FB_RECONECTAR =
@@ -156,7 +156,7 @@ export function SeccionAppTransmision({
         <section role="alert" className="pv-fbt-no-invitada">
           <h1 className="pv-fbt-titulo">{TITULO_FB_NO_INVITADA}</h1>
           <p className="pv-fbt-no-invitada-texto">
-            Pide a la Pastoral de Comunicaciones que invite la cuenta de Facebook de la parroquia. Cuando la cuenta acepte la invitación en Facebook,
+            Pide a Comunicaciones Parroquia Ciudad Arce que invite la cuenta de Facebook de la parroquia. Cuando la cuenta acepte la invitación en Facebook,
             vuelve a intentarlo.
           </p>
           <div className="pv-fbt-acciones">

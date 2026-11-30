@@ -22,7 +22,7 @@ import { useBorrador } from '../ProveedorBorrador';
 
 export const TEXTO_TIPOS = 'Los que aparecen en el panel al preparar una transmisión. Los apagados no se ven.';
 export const NOTA_TIPOS =
-  'Los comunes los mantiene la Pastoral de Comunicaciones para todas las parroquias. Si cambias sus textos o su imagen, el cambio es solo para tu parroquia.';
+  'Los comunes los mantiene Comunicaciones Parroquia Ciudad Arce para todas las parroquias. Si cambias sus textos o su imagen, el cambio es solo para tu parroquia.';
 export const NOTA_PROPIO_SIEMPRE = 'Los tipos propios siempre están en el panel. Para quitarlo, bórralo desde «Textos e imagen».';
 
 type Objeto = Record<string, unknown>;

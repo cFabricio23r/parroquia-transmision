@@ -30,6 +30,48 @@ describe('MenuLateral', () => {
     expect((h.match(/pv-punto /g) ?? []).length).toBe(2);
     expect(h).toContain('Todo se guarda solo como borrador.');
     expect(h).toContain('pv-menu-pie');
+    // Sin grupos ni crédito (administración, muestrario): el menú plano de siempre.
+    expect(h).not.toContain('pv-menu-grupo');
+    expect(h).not.toContain('Hecho por');
+  });
+  it('con grupos: el título de cada grupo, no interactivo, y sus ítems en orden', () => {
+    const h = html(
+      <MenuLateral
+        items={[
+          { href: '/r', texto: 'Resumen', estado: 'listo' },
+          { href: '/i', texto: 'Identidad', estado: 'listo', actual: true, grupo: 'Parroquia' },
+          { href: '/p', texto: 'Patrono y fiesta', estado: 'falta', grupo: 'Parroquia' },
+          { href: '/pa', texto: 'Pantallas', estado: 'listo', grupo: 'En pantalla' },
+          { href: '/s', texto: 'Transmisiones de la semana', grupo: 'Cada semana' },
+        ]}
+      />,
+    );
+    const titulos = [...h.matchAll(/<span class="pv-menu-grupo" id="([^"]+)">([^<]+)<\/span>/g)];
+    expect(titulos.map((m) => m[2])).toEqual(['Parroquia', 'En pantalla', 'Cada semana']);
+    // Cada grupo se anuncia con su título, y el título no es un enlace ni un botón.
+    for (const m of titulos) expect(h).toContain(`role="group" aria-labelledby="${m[1]}"`);
+    expect(new Set(titulos.map((m) => m[1])).size).toBe(3);
+    expect(h).not.toMatch(/<(a|button)[^>]*pv-menu-grupo/);
+    const orden = ['>Resumen', '>Parroquia<', '>Identidad', '>Patrono y fiesta', '>En pantalla<', '>Pantallas', '>Cada semana<', '>Transmisiones de la semana'].map((t) =>
+      h.indexOf(t),
+    );
+    expect(orden.every((i) => i >= 0)).toBe(true);
+    expect([...orden].sort((a, b) => a - b)).toEqual(orden);
+    // Resumen queda fuera de los grupos.
+    expect(h.indexOf('>Resumen')).toBeLessThan(h.indexOf('role="group"'));
+    // Los puntos y la página actual, como siempre.
+    expect((h.match(/aria-current="page"/g) ?? []).length).toBe(1);
+    expect(h).toMatch(/aria-current="page"[^>]*>Identidad/);
+    expect((h.match(/pv-punto /g) ?? []).length).toBe(4);
+    expect((h.match(/class="pv-menu-item"/g) ?? []).length).toBe(5);
+  });
+  it('al pie: la nota y, debajo, el crédito con el isotipo', () => {
+    const h = html(<MenuLateral items={[{ href: '/a', texto: 'Resumen' }]} pie="Todo se guarda solo como borrador." credito />);
+    const pie = h.slice(h.indexOf('pv-menu-pie'));
+    expect(pie).toContain('Todo se guarda solo como borrador.');
+    expect(pie).toContain('aria-label="Hecho por Comunicaciones Parroquia Ciudad Arce"');
+    expect(pie.indexOf('Todo se guarda solo')).toBeLessThan(pie.indexOf('Hecho por'));
+    expect(pie).toContain('pv-credito');
   });
 });
 

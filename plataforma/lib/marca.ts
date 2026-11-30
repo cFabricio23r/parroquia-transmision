@@ -1,4 +1,6 @@
-// Logo de la Pastoral de Comunicaciones para el encabezado de la plataforma.
+// Logo de la Pastoral de Comunicaciones. Fue el del encabezado de la plataforma hasta el rediseño del
+// editor (2026-11-30), que puso en su lugar la marca Visor (app/componentes/Marcas.tsx). Se conserva el
+// dato, con su prueba byte a byte, por si otra pantalla lo necesita.
 // Es vicaria/ciudad-arce/medios/logo-blanco.png (225×141, el mismo del ícono de la app), embebido como
 // data URI: así no depende de public/ (copiar-vicaria lo borra y lo vuelve a copiar) ni de la carpeta
 // de una parroquia. Se generó con:

@@ -43,14 +43,24 @@ html[data-st-tema="claro"] {
   --pv-iso-a: #0B4EA2;
   --pv-iso-b: #0A90D1;
   --pv-vivo: #D92D20;
-  /* Solo mientras la franja lleve el logo blanco (PNG): su fondo. La tanda 2 lo cambia por la marca Visor. */
-  --pv-logo-fondo: #0B4EA2;
 
   /* Iguales en los dos modos: se resuelven con las variables de arriba. */
   --pv-encabezado: var(--pv-superficie);
   --pv-encabezado-sub: var(--pv-texto-suave);
   --pv-avatar: var(--pv-primario);
   --pv-menu-activo: var(--pv-primario-suave);
+
+  /* Las marcas (Visor, isotipo, crédito: app/componentes/Marcas.tsx) leen las variables --st- de la página
+     de inicio. En el editor apuntan a las --pv-, y así siguen el modo. En la página de inicio `.sitio`
+     define las suyas más adentro y ganan. */
+  --st-primario: var(--pv-primario);
+  --st-tinta: var(--pv-texto);
+  --st-tinta-media: var(--pv-texto-medio);
+  --st-tinta-suave: var(--pv-texto-suave);
+  --st-linea-2: var(--pv-borde-fuerte);
+  --st-vivo: var(--pv-vivo);
+  --st-iso-a: var(--pv-iso-a);
+  --st-iso-b: var(--pv-iso-b);
 
   /* Formas: chips y casillas / botones, campos y menú / tarjetas, paneles y diálogos. */
   --pv-radio-chico: 4px;
@@ -104,7 +114,6 @@ html[data-st-tema="claro"] {
     --pv-iso-a: #F1F6FB;
     --pv-iso-b: #F1F6FB;
     --pv-vivo: #FF5449;
-    --pv-logo-fondo: #0F3050;
     color-scheme: dark;
   }
 }
@@ -148,6 +157,5 @@ html[data-st-tema="oscuro"] {
   --pv-iso-a: #F1F6FB;
   --pv-iso-b: #F1F6FB;
   --pv-vivo: #FF5449;
-  --pv-logo-fondo: #0F3050;
   color-scheme: dark;
 }

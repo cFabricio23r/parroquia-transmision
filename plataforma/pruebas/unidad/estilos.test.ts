@@ -49,8 +49,6 @@ const COLORES: [string, string, string][] = [
   ['--pv-iso-a', '#0B4EA2', '#F1F6FB'],
   ['--pv-iso-b', '#0A90D1', '#F1F6FB'],
   ['--pv-vivo', '#D92D20', '#FF5449'],
-  // Solo de esta tanda: el fondo del logo blanco de la franja (la tanda 2 lo cambia por la marca Visor).
-  ['--pv-logo-fondo', '#0B4EA2', '#0F3050'],
 ];
 
 /** Variables que valen lo mismo en los dos modos: se declaran una sola vez, en :root. */
@@ -64,6 +62,16 @@ const FIJAS: [string, string][] = [
   ['--pv-radio-grande', '12px'],
   ['--pv-letra', "'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif"],
   ['--pv-letra-titulo', "'Newsreader', Georgia, 'Times New Roman', serif"],
+  // Las marcas (Visor, isotipo, crédito) leen las variables --st- de la página de inicio: en el editor
+  // apuntan a las --pv-, así siguen el modo con los mismos componentes.
+  ['--st-primario', 'var(--pv-primario)'],
+  ['--st-tinta', 'var(--pv-texto)'],
+  ['--st-tinta-media', 'var(--pv-texto-medio)'],
+  ['--st-tinta-suave', 'var(--pv-texto-suave)'],
+  ['--st-linea-2', 'var(--pv-borde-fuerte)'],
+  ['--st-vivo', 'var(--pv-vivo)'],
+  ['--st-iso-a', 'var(--pv-iso-a)'],
+  ['--st-iso-b', 'var(--pv-iso-b)'],
 ];
 
 /** El cuerpo `{ … }` del primer bloque cuyo selector contiene `selector` (sin bloques anidados dentro). */
@@ -347,8 +355,21 @@ describe('formas del rediseño', () => {
     expect(r).toMatch(/color:\s*var\(--pv-texto\)/);
     expect(r).toMatch(/border-bottom:\s*1px solid var\(--pv-borde\)/);
     expect(reglaDe(marco, '.pv-avatar')).toMatch(/color:\s*var\(--pv-sobre-primario\)/);
-    // El logo es un PNG blanco: sobre la superficie clara necesita su fondo.
-    expect(reglaDe(marco, '.pv-encabezado-logo')).toMatch(/background:\s*var\(--pv-logo-fondo\)/);
+    // La marca Visor reemplazó al logo PNG blanco: ya no hay ni su regla ni la variable de su fondo.
+    expect(marco).not.toContain('.pv-encabezado-logo');
+    expect(leer('app/estilos/tokens.css')).not.toContain('--pv-logo-fondo');
+  });
+  it('la franja: 64 px, y el título en la letra de títulos con «en Vivo» en cursiva 500', () => {
+    const marco = leer('app/estilos/marco.css');
+    expect(reglaDe(marco, '.pv-encabezado')).toMatch(/height:\s*64px/);
+    expect(reglaDe(marco, '.pv-encabezado-titulo')).toMatch(/font-family:\s*var\(--pv-letra-titulo\)/);
+    expect(reglaDe(marco, '.pv-encabezado-titulo em')).toMatch(/font-style:\s*italic/);
+    expect(reglaDe(marco, '.pv-encabezado-titulo em')).toMatch(/font-weight:\s*500/);
+  });
+  it('acceso: dos columnas desde 900 px, una por debajo', () => {
+    const marco = leer('app/estilos/marco.css');
+    expect(reglaDe(marco, '.pv-acceso-marco')).toMatch(/display:\s*grid/);
+    expect(marco).toMatch(/@media \(max-width: 899px\)\s*\{[^@]*\.pv-acceso-marco\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/);
   });
   it('las vistas previas no siguen el modo: fondo fijo y color-scheme propio (si no, Chrome les pone fondo opaco)', () => {
     const marco = leer('app/estilos/editor-marco.css');

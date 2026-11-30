@@ -1,8 +1,10 @@
 /* Marco del editor de una parroquia (plan 3): encabezado con el chip del borrador, menú lateral y
    las disposiciones del <main>. Rediseño (2026-11-30): colores solo por variables --pv-, radios 4 / 8 / 12. */
 
-.pv-editor { display: flex; flex-direction: column; min-height: 100vh; }
-.pv-editor-cuerpo { display: flex; height: calc(100vh - 64px); min-height: 0; }
+/* El marco ocupa justo la ventana: la barra arriba (64 px, o más si se parte en filas) y el cuerpo
+   con lo que queda; el menú y el contenido se desplazan cada uno por su lado. */
+.pv-editor { display: flex; flex-direction: column; height: 100vh; }
+.pv-editor-cuerpo { display: flex; flex: 1 1 0; min-height: 0; }
 .pv-editor-cuerpo .pv-menu { overflow-y: auto; }
 
 /* Estado del guardado (Decisión 6) y chip del borrador (Decisión 7). */
@@ -136,16 +138,21 @@
 }
 @media (max-width: 760px) {
   .pv-editor-celular { display: block; margin-bottom: 16px; }
-  .pv-editor-cuerpo { flex-direction: column; height: auto; }
+  .pv-editor { height: auto; min-height: 100vh; }
+  .pv-editor-cuerpo { flex-direction: column; flex: 1 0 auto; }
   .pv-editor-cuerpo .pv-menu {
     width: auto;
     flex-direction: row;
+    align-items: center;
     overflow-x: auto;
     border-right: 0;
     border-bottom: 1px solid var(--pv-borde);
     padding: 8px 12px;
   }
   .pv-editor-cuerpo .pv-menu-item { flex-shrink: 0; }
+  /* Los grupos siguen en la misma fila que se desliza: el título de cada uno va delante de sus secciones. */
+  .pv-editor-cuerpo .pv-menu-seccion { flex-direction: row; align-items: center; flex-shrink: 0; }
+  .pv-editor-cuerpo .pv-menu-grupo { padding: 0 6px 0 14px; white-space: nowrap; }
   .pv-editor-cuerpo .pv-menu-pie { display: none; }
   .pv-editor-main--una-columna,
   .pv-editor-main--avisos,

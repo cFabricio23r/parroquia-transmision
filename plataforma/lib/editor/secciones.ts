@@ -78,9 +78,23 @@ export interface Seccion {
   conPunto: boolean;
   vistaPrevia: VistaPreviaSeccion | null;
   disposicion: Disposicion;
+  /** Grupo del menú lateral. `null`: Resumen (va arriba, suelto) y Publicar (es el botón de la barra). */
+  grupo: IdGrupoMenu | null;
 }
 
-export const SECCIONES: readonly Seccion[] = [
+export type IdGrupoMenu = 'parroquia' | 'en-pantalla' | 'cada-semana';
+
+/**
+ * El menú lateral: Resumen arriba y después estos tres grupos, con sus secciones en este orden.
+ * «Publicar» no está: se llega con «Revisar y publicar» de la barra (su sección y su ruta no cambian).
+ */
+export const GRUPOS_MENU: readonly { id: IdGrupoMenu; titulo: string; secciones: readonly IdSeccion[] }[] = [
+  { id: 'parroquia', titulo: 'Parroquia', secciones: ['identidad', 'patrono', 'horarios-y-redes', 'avisos'] },
+  { id: 'en-pantalla', titulo: 'En pantalla', secciones: ['pantallas', 'rotulos', 'transicion', 'tipos', 'galeria'] },
+  { id: 'cada-semana', titulo: 'Cada semana', secciones: ['semana', 'app'] },
+];
+
+const SECCIONES_BASE: readonly Omit<Seccion, 'grupo'>[] = [
   { id: 'resumen', texto: 'Resumen', ruta: '', bloques: [], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
   {
     id: 'identidad',
@@ -144,6 +158,18 @@ export const SECCIONES: readonly Seccion[] = [
   { id: 'app', texto: 'App y transmisión', ruta: 'app-y-transmision', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
   { id: 'publicar', texto: 'Publicar', ruta: 'publicar', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
 ];
+
+/** Las secciones en el orden del catálogo (el del Resumen), cada una con su grupo del menú. */
+export const SECCIONES: readonly Seccion[] = SECCIONES_BASE.map((s) => ({
+  ...s,
+  grupo: GRUPOS_MENU.find((g) => g.secciones.includes(s.id))?.id ?? null,
+}));
+
+/** Las entradas del menú lateral en orden: Resumen (sin grupo) y las secciones de cada grupo con su título. */
+export function seccionesDelMenu(): { seccion: Seccion; grupo?: string }[] {
+  const de = (id: IdSeccion) => SECCIONES.find((s) => s.id === id) as Seccion;
+  return [{ seccion: de('resumen') }, ...GRUPOS_MENU.flatMap((g) => g.secciones.map((id) => ({ seccion: de(id), grupo: g.titulo })))];
+}
 
 /** Secciones que no editan el borrador: no tienen estado ni punto (3c `app`, 3b `semana`). */
 export const SECCIONES_SIN_BORRADOR = ['publicar', 'app', 'semana'] as const;

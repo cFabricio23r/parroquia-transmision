@@ -50,7 +50,7 @@ describe('C1: sin conectar', () => {
     expect(html).toContain(
       'Conecta la cuenta de Facebook que administra las páginas de la parroquia. Después eliges en qué página sale la misa y en cuáles más se muestra.',
     );
-    expect(html).toContain('Antes, la Pastoral de Comunicaciones tiene que invitar la cuenta de Facebook de la parroquia. Se pide una sola vez.');
+    expect(html).toContain('Antes, Comunicaciones Parroquia Ciudad Arce tiene que invitar la cuenta de Facebook de la parroquia. Se pide una sola vez.');
     expect(html).toMatch(enlace(CONECTAR, 'Conectar con Facebook'));
   });
   it('la tarjeta de la clave pasó a llamarse «Clave de transmisión de respaldo» y ya no es «Facebook Live»', () => {
@@ -125,7 +125,7 @@ describe('D2: la cuenta no está invitada (?error=no-invitada)', () => {
   it('muestra la pantalla D2 en lugar de la página', () => {
     expect(html).toMatch(/<h1[^>]*>Esta cuenta de Facebook todavía no puede conectarse<\/h1>/);
     expect(html).toContain(
-      'Pide a la Pastoral de Comunicaciones que invite la cuenta de Facebook de la parroquia. Cuando la cuenta acepte la invitación en Facebook, vuelve a intentarlo.',
+      'Pide a Comunicaciones Parroquia Ciudad Arce que invite la cuenta de Facebook de la parroquia. Cuando la cuenta acepte la invitación en Facebook, vuelve a intentarlo.',
     );
     expect(html).toContain('Mientras tanto, la app sigue transmitiendo con la clave de transmisión de la parroquia.');
     expect(html).toContain('role="alert"');

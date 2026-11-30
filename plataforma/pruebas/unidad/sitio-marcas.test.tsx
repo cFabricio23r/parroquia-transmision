@@ -2,6 +2,7 @@
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import * as MarcasComunes from '../../app/componentes/Marcas';
 import { Credito, Isotipo, MarcaPalabra, Visor } from '../../app/sitio/Marcas';
 
 const html = (e: ReactElement) => renderToStaticMarkup(e);
@@ -37,5 +38,20 @@ describe('marcas del sitio', () => {
   });
   it('la marca dice Parroquia en Vivo', () => {
     expect(html(<MarcaPalabra />)).toContain('Parroquia <em>en Vivo</em>');
+  });
+  it('las marcas viven en app/componentes y la página de inicio las reexporta', () => {
+    expect(MarcasComunes.Visor).toBe(Visor);
+    expect(MarcasComunes.Isotipo).toBe(Isotipo);
+    expect(MarcasComunes.Credito).toBe(Credito);
+    expect(MarcasComunes.MarcaPalabra).toBe(MarcaPalabra);
+  });
+  it('sin `clase` las marcas salen igual que antes (la página de inicio no cambia)', () => {
+    expect(html(<Credito tamano="chico" />)).toMatch(/^<span class="credito sm" /);
+    expect(html(<Credito tamano="medio" />)).toMatch(/^<span class="credito" /);
+    expect(html(<MarcaPalabra />)).toMatch(/^<span class="serif" /);
+  });
+  it('con `clase` suman la clase del editor (pv-), que trae sus propias reglas', () => {
+    expect(html(<Credito tamano="chico" clase="pv-credito" />)).toMatch(/^<span class="credito sm pv-credito" /);
+    expect(html(<Credito tamano="medio" clase="pv-credito" />)).toMatch(/^<span class="credito pv-credito" /);
   });
 });

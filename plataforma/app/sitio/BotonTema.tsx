@@ -11,7 +11,8 @@ function temaActual(): Tema {
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro';
 }
 
-export function BotonTema() {
+/** `className`: las clases del botón. Por defecto las de la página de inicio; el editor pasa las suyas (pv-). */
+export function BotonTema({ className = 'btn btn-secondary icon-btn' }: { className?: string }) {
   function cambiar() {
     const nuevo = otroTema(temaActual());
     document.documentElement.dataset.stTema = nuevo;
@@ -22,7 +23,7 @@ export function BotonTema() {
     }
   }
   return (
-    <button type="button" className="btn btn-secondary icon-btn" aria-label="Cambiar entre modo claro y oscuro" onClick={cambiar}>
+    <button type="button" className={className} aria-label="Cambiar entre modo claro y oscuro" onClick={cambiar}>
       <Icono nombre="modo" />
     </button>
   );

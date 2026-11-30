@@ -57,7 +57,7 @@ export function FormCuenta({ nombre: nombreInicial, correo, chips }: { nombre: s
           type="text"
           value={correo}
           readOnly
-          ayuda="Para cambiar el correo, pídeselo a la Pastoral de Comunicaciones."
+          ayuda="Para cambiar el correo, pídeselo a Comunicaciones Parroquia Ciudad Arce."
         />
         <div className="pv-cuenta-roles">
           <span className="pv-campo-etiqueta">Rol y parroquia asignada</span>

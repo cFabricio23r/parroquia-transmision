@@ -4,7 +4,7 @@
 import { usePathname } from 'next/navigation';
 import type { CSSProperties, ReactNode } from 'react';
 import { textoChipBorrador } from '../../../../lib/editor/cambios';
-import { hrefSeccion, SECCIONES, seccionDeRuta, sinChipBorrador, usaBorrador, vistaPreviaDeRuta } from '../../../../lib/editor/secciones';
+import { hrefSeccion, seccionDeRuta, seccionesDelMenu, sinChipBorrador, usaBorrador, vistaPreviaDeRuta } from '../../../../lib/editor/secciones';
 import { CajaInfo } from '../../../componentes/CajaInfo';
 import { Encabezado } from '../../../componentes/Encabezado';
 import { MenuLateral } from '../../../componentes/MenuLateral';
@@ -44,6 +44,7 @@ export function MarcoEditor({ children }: { children: ReactNode }) {
         usuario={datos.usuario}
         variante="editor"
         enlaceInicio
+        publicar={{ href: hrefSeccion(datos.slug, 'publicar'), actual: actual.id === 'publicar' }}
         chip={
           <>
             <span className="pv-guardado" role="status">
@@ -57,13 +58,15 @@ export function MarcoEditor({ children }: { children: ReactNode }) {
       />
       <div className="pv-editor-cuerpo">
         <MenuLateral
-          items={SECCIONES.map((s) => ({
+          items={seccionesDelMenu().map(({ seccion: s, grupo }) => ({
             href: hrefSeccion(datos.slug, s.id),
             texto: s.texto,
             actual: s.id === actual.id,
             estado: usaBorrador(s.id) ? estados[s.id].estado : undefined,
+            grupo,
           }))}
           pie={NOTA_MENU}
+          credito
         />
         <main
           className={`pv-editor-main pv-editor-main--${ruta.disposicion}`}

@@ -13,7 +13,7 @@ export const MENSAJE_INVITACION_INVALIDA = 'Esta invitación ya no sirve. Pide u
 const MENSAJE_FALLO = 'No se pudo completar. Intenta de nuevo';
 export const MENSAJE_PARROQUIA_DESACTIVADA = 'Esa parroquia está desactivada. Reactívala antes de invitar.';
 export const MENSAJE_INVITACION_DESACTIVADA =
-  'Esta parroquia está desactivada por ahora. Pídele a la Pastoral de Comunicaciones que la reactive.';
+  'Esta parroquia está desactivada por ahora. Pídele a Comunicaciones Parroquia Ciudad Arce que la reactive.';
 
 /** Campo del formulario al que se refiere el error; sin `campo`, el error va solo en el resumen. */
 export type Campo = 'nombre' | 'slug' | 'correo' | 'clave' | 'lugar';
