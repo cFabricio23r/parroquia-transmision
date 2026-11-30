@@ -1,22 +1,34 @@
 /* Marco del editor de una parroquia (plan 3): encabezado con el chip del borrador, menú lateral y
-   las disposiciones del <main>. Medidas de AB/VicEdResumen.dc.html (iguales en todos los F). */
+   las disposiciones del <main>. Rediseño (2026-11-30): colores solo por variables --pv-, radios 4 / 8 / 12. */
 
 .pv-editor { display: flex; flex-direction: column; min-height: 100vh; }
 .pv-editor-cuerpo { display: flex; height: calc(100vh - 64px); min-height: 0; }
 .pv-editor-cuerpo .pv-menu { overflow-y: auto; }
 
 /* Estado del guardado (Decisión 6) y chip del borrador (Decisión 7). */
-.pv-guardado { font-size: 13px; font-weight: 600; color: var(--pv-encabezado-sub); white-space: nowrap; }
+.pv-guardado { font-size: 13px; font-weight: 500; color: var(--pv-encabezado-sub); white-space: nowrap; }
 .pv-chip-borrador {
+  display: inline-flex;
+  align-items: center;
   background: var(--pv-ambar-chip);
   color: var(--pv-ambar-chip-texto);
-  border-radius: 999px;
-  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--pv-ambar) 35%, transparent);
+  border-radius: var(--pv-radio-chico);
+  padding: 4px 10px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
-.pv-chip-borrador--verde { background: var(--pv-verde-chip); color: var(--pv-verde-chip-texto); }
+.pv-chip-borrador::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.pv-chip-borrador--verde { background: var(--pv-verde-chip); color: var(--pv-verde-chip-texto); border-color: color-mix(in srgb, var(--pv-verde) 35%, transparent); }
 
 /* ---- main y sus disposiciones ---- */
 .pv-editor-main { flex-grow: 1; min-width: 0; overflow-y: auto; }
@@ -61,9 +73,9 @@
 .pv-aviso-guardado-nota { margin: 8px 0 0; font-size: 13px; color: var(--pv-texto-suave); line-height: 1.5; }
 .pv-conflicto {
   border: 1px solid var(--pv-rojo-borde);
-  border-radius: 12px;
+  border-radius: var(--pv-radio-grande);
   padding: 14px 16px;
-  background: #fff;
+  background: var(--pv-superficie);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -86,14 +98,18 @@
 .pv-editor-main--avisos > .pv-previa { gap: 10px; }
 .pv-previa-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pv-previa-tipo { width: 240px; flex-shrink: 0; }
+/* La vista previa pinta la página real que sale al aire: NO sigue el modo claro/oscuro. Fondo fijo (el azul
+   de siempre, que se ve detrás de la capa transparente de rótulos) y color-scheme propio: si el <iframe>
+   heredara «dark» y la página de adentro es «light», Chrome le pondría un fondo opaco. */
 .pv-previa-marco {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--pv-radio-grande);
   overflow: hidden;
-  background: var(--pv-encabezado, #14223a);
+  background: #0c3562;
+  color-scheme: light;
 }
 
 /* Aviso de celular (Decisión 23): solo por debajo de 760 px. */
@@ -101,10 +117,10 @@
 
 /* ---- Título de sección ---- */
 .pv-seccion-cabeza { display: flex; flex-direction: column; gap: 6px; }
-.pv-seccion-titulo { margin: 0; font-size: 24px; font-weight: 800; }
+.pv-seccion-titulo { margin: 0; font-size: 28px; line-height: 1.15; font-family: var(--pv-letra-titulo); font-weight: 600; letter-spacing: -0.015em; }
 .pv-seccion-titulo:focus { outline: none; }
 .pv-seccion-texto { margin: 0; font-size: 14px; color: var(--pv-texto-suave); line-height: 1.5; }
-.pv-subtitulo { margin: 0; font-size: 16px; font-weight: 800; }
+.pv-subtitulo { margin: 0; font-size: 16px; font-weight: 700; }
 
 /* ---- Anchos menores ---- */
 @media (max-width: 1100px) {
@@ -143,17 +159,18 @@
    tarjeta) y el foco se dibuja en la tarjeta entera. */
 .pv-resumen-tarjeta {
   position: relative;
-  background: #fff;
+  background: var(--pv-superficie);
   border: 1px solid var(--pv-borde);
-  border-radius: 12px;
+  border-radius: var(--pv-radio-grande);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: border-color 160ms ease;
 }
 .pv-resumen-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pv-resumen-titulo { font-size: 14px; font-weight: 700; color: var(--pv-texto); text-decoration: none; }
-.pv-resumen-titulo::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.pv-resumen-titulo::after { content: ''; position: absolute; inset: 0; border-radius: var(--pv-radio-grande); }
 .pv-resumen-tarjeta:hover { border-color: var(--pv-primario); }
 .pv-resumen-tarjeta:hover .pv-resumen-titulo,
 .pv-resumen-titulo:focus-visible { text-decoration: underline; }
@@ -162,12 +179,12 @@
   .pv-resumen-titulo:focus-visible { outline: none; }
   .pv-resumen-tarjeta:has(.pv-resumen-titulo:focus-visible) { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
 }
-.pv-resumen-estado { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--pv-texto); white-space: nowrap; }
+.pv-resumen-estado { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--pv-texto-medio); white-space: nowrap; }
 .pv-resumen-frase { margin: 0; font-size: 13px; color: var(--pv-texto-suave); line-height: 1.45; }
 .pv-resumen-links {
-  background: #fff;
+  background: var(--pv-superficie);
   border: 1px solid var(--pv-borde);
-  border-radius: 14px;
+  border-radius: var(--pv-radio-grande);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -176,12 +193,13 @@
 .pv-resumen-links-lista { display: flex; flex-direction: column; gap: 10px; }
 .pv-resumen-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .pv-resumen-link-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pv-resumen-link-etiqueta { font-size: 12px; font-weight: 700; color: var(--pv-texto-suave); }
+.pv-resumen-link-etiqueta { font-size: 12px; font-weight: 600; color: var(--pv-texto-suave); }
 .pv-resumen-link-ruta { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
 .pv-resumen-copiar { flex-shrink: 0; }
 .pv-resumen-nota { margin: 0; font-size: 12px; color: var(--pv-texto-suave); line-height: 1.5; }
 .pv-resumen-botones { display: flex; gap: 10px; flex-wrap: wrap; }
-.pv-version-marco { display: block; width: 448px; max-width: 100%; height: 252px; border: 0; border-radius: 12px; background: var(--pv-encabezado); }
+/* «Ver la última versión publicada»: la página real, como .pv-previa-marco (no sigue el modo). */
+.pv-version-marco { display: block; width: 448px; max-width: 100%; height: 252px; border: 0; border-radius: var(--pv-radio-grande); background: #0c3562; color-scheme: light; }
 @media (max-width: 1100px) {
   .pv-resumen-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -194,7 +212,7 @@
 .pv-fila-campos { display: flex; gap: 12px; align-items: flex-start; }
 .pv-fila-campos > * { flex: 1 1 0; min-width: 0; }
 .pv-pastillas { display: flex; flex-wrap: wrap; gap: 8px; }
-.pv-imagen-subiendo { font-size: 14px; font-weight: 700; color: var(--pv-texto-suave); min-height: 22px; }
+.pv-imagen-subiendo { font-size: 14px; font-weight: 600; color: var(--pv-texto-suave); min-height: 22px; }
 
 /* Elegir de la galería */
 .pv-elegir-grilla { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
@@ -204,9 +222,9 @@
   flex-direction: column;
   gap: 6px;
   padding: 0 0 8px;
-  background: #fff;
+  background: var(--pv-superficie);
   border: 1px solid var(--pv-borde);
-  border-radius: 10px;
+  border-radius: var(--pv-radio-medio);
   overflow: hidden;
   cursor: pointer;
   font: inherit;
@@ -215,9 +233,11 @@
 }
 .pv-elegir-imagen:hover { border-color: var(--pv-primario); }
 .pv-elegir-imagen:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
-.pv-elegir-miniatura { display: block; aspect-ratio: 4 / 3; background: var(--pv-miniatura-fondo, #dfe6ef); }
+.pv-elegir-miniatura { display: block; aspect-ratio: 4 / 3; background: var(--pv-miniatura); }
 .pv-elegir-miniatura img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pv-elegir-nombre { padding: 0 8px; font-size: 12px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+/* Acotada a la tarjeta de la galería: la misma clase nombra a la parroquia en «¿Qué vas a editar?» (marco.css)
+   y, sin acotar, esta regla le achicaba el nombre a 12 px. */
+.pv-elegir-imagen .pv-elegir-nombre { padding: 0 8px; font-size: 12px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .pv-elegir-vacia { margin: 0; font-size: 14px; color: var(--pv-texto-suave); line-height: 1.5; }
 @media (max-width: 760px) {
   .pv-fila-campos { flex-direction: column; align-items: stretch; }
@@ -234,17 +254,20 @@
   position: relative;
   font: inherit;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 999px;
-  background: #fff;
+  border-radius: var(--pv-radio-medio);
+  background: transparent;
   color: var(--pv-texto);
-  border: 1.5px solid var(--pv-borde);
+  border: 1px solid var(--pv-borde-fuerte);
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 .pv-filtro::after { content: ''; position: absolute; inset: -2px 0; }
-.pv-filtro--activo { background: var(--pv-texto); color: #fff; border-color: var(--pv-texto); }
+.pv-filtro:hover { background: var(--pv-superficie-2); }
+.pv-filtro--activo,
+.pv-filtro--activo:hover { background: var(--pv-primario-suave); color: var(--pv-primario-texto); border-color: var(--pv-primario); box-shadow: inset 0 0 0 1px var(--pv-primario); }
 .pv-filtro:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
 .pv-galeria-grilla { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .pv-galeria-grilla > li { display: flex; }
@@ -256,21 +279,21 @@
   font: inherit;
   text-align: left;
   color: var(--pv-texto);
-  background: #fff;
+  background: var(--pv-superficie);
   border: 1px solid var(--pv-borde);
-  border-radius: 12px;
+  border-radius: var(--pv-radio-grande);
   overflow: hidden;
   cursor: pointer;
 }
 .pv-galeria-tarjeta--sin-alt { border-color: var(--pv-rojo-borde); }
 .pv-galeria-tarjeta:hover { border-color: var(--pv-primario); }
 .pv-galeria-tarjeta:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
-.pv-galeria-imagen { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: #dfe6ef; width: 100%; }
+.pv-galeria-imagen { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: var(--pv-miniatura); width: 100%; }
 .pv-galeria-imagen img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pv-galeria-sin-url { font-size: 12px; color: var(--pv-texto-suave); padding: 6px; text-align: center; }
 .pv-galeria-pie { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; }
 .pv-galeria-alt { font-size: 12px; color: var(--pv-texto-suave); line-height: 1.35; }
-.pv-galeria-sin-alt { font-size: 12px; font-weight: 700; color: var(--pv-rojo-texto, #a3231a); }
+.pv-galeria-sin-alt { font-size: 12px; font-weight: 600; color: var(--pv-rojo-texto); }
 .pv-galeria-nota { margin: 0; font-size: 13px; color: var(--pv-texto-suave); line-height: 1.5; }
 
 /* Diálogos de la galería */
@@ -282,8 +305,8 @@
   justify-content: center;
   gap: 6px;
   min-height: 110px;
-  border: 2px dashed var(--pv-borde);
-  border-radius: 12px;
+  border: 2px dashed var(--pv-borde-fuerte);
+  border-radius: var(--pv-radio-grande);
   font-size: 14px;
   color: var(--pv-texto-suave);
   cursor: pointer;
@@ -295,7 +318,7 @@
 .pv-zona-archivo-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .pv-zona-archivo-nombre { color: var(--pv-texto); }
 .pv-zona-archivo-error { margin-top: -8px; }
-.pv-editar-miniatura { width: 160px; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #dfe6ef; }
+.pv-editar-miniatura { width: 160px; aspect-ratio: 4 / 3; border-radius: var(--pv-radio-medio); overflow: hidden; background: var(--pv-miniatura); }
 .pv-editar-miniatura img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pv-dialogo-acciones--separadas { justify-content: space-between; flex-wrap: wrap; }
 .pv-dialogo-texto { margin: 0; font-size: 15px; line-height: 1.5; }
@@ -311,7 +334,7 @@
 /* ---- F10 Horarios y redes (Tarea 15, AB/VicEdDatos) ---- */
 .pv-fila-titulo { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .pv-tabla-horarios .pv-tabla-fila { padding: 10px 16px; }
-.pv-tabla-horarios .pv-tabla-cabecera { background: #f4f7fb; }
+.pv-tabla-horarios .pv-tabla-cabecera { background: var(--pv-superficie-2); }
 .pv-tabla-horarios .pv-tabla-fila > :last-child { display: flex; }
 .pv-tabla-horarios .pv-boton-fila { width: 100%; }
 .pv-horario-lugar { color: var(--pv-texto-suave); }
@@ -331,7 +354,7 @@
 
 /* ---- F11 Avisos fijos (Tarea 16, AB/VicEdAvisos) ---- */
 .pv-avisos-cabeza { grid-area: cabeza; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.pv-avisos-lista { grid-area: lista; list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--pv-borde); border-radius: 14px; overflow: visible; }
+.pv-avisos-lista { grid-area: lista; list-style: none; margin: 0; padding: 0; background: var(--pv-superficie); border: 1px solid var(--pv-borde); border-radius: var(--pv-radio-grande); overflow: visible; }
 .pv-aviso-fila {
   display: grid;
   /* Columnas fijas, iguales en todas las filas (AB/VicEdAvisos: 28px 1fr 190px 70px): la fecha queda alineada. */
@@ -341,15 +364,15 @@
   padding: 12px 16px;
   border-bottom: 1px solid var(--pv-borde);
 }
-.pv-aviso-fila:first-child { border-radius: 14px 14px 0 0; }
-.pv-aviso-fila:last-child { border-bottom: 0; border-radius: 0 0 14px 14px; }
-.pv-aviso-fila:only-child { border-radius: 14px; }
-.pv-aviso-fila--elegido { background: #f4f7fb; }
+.pv-aviso-fila:first-child { border-radius: var(--pv-radio-grande) var(--pv-radio-grande) 0 0; }
+.pv-aviso-fila:last-child { border-bottom: 0; border-radius: 0 0 var(--pv-radio-grande) var(--pv-radio-grande); }
+.pv-aviso-fila:only-child { border-radius: var(--pv-radio-grande); }
+.pv-aviso-fila--elegido { background: var(--pv-superficie-2); }
 .pv-aviso-fila--sobre { box-shadow: inset 0 3px 0 var(--pv-primario); }
 .pv-avisos-vacia { padding: 14px 16px; font-size: 14px; color: var(--pv-texto-suave); }
 .pv-tirador-caja { position: relative; display: flex; }
 /* Blanco de 44 × 44 dentro de la columna de 28 px (se come 8 px de cada lado del hueco) y el gris
-   texto-suave: 5,9:1 sobre blanco y 5,5:1 sobre la fila elegida (#f4f7fb), más de 3:1. */
+   texto-suave, que pasa de 3:1 sobre la superficie y sobre la fila elegida en los dos modos. */
 .pv-tirador {
   position: relative;
   width: 44px;
@@ -357,11 +380,11 @@
   margin: 0 -8px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pv-radio-medio);
   background: none;
   color: var(--pv-texto-suave);
   font: inherit;
-  font-weight: 900;
+  font-weight: 700;
   font-size: 14px;
   letter-spacing: -1px;
   cursor: grab;
@@ -376,9 +399,9 @@
   margin: 0;
   padding: 6px;
   min-width: 160px;
-  background: #fff;
-  border: 1px solid var(--pv-borde);
-  border-radius: 10px;
+  background: var(--pv-superficie);
+  border: 1px solid var(--pv-borde-fuerte);
+  border-radius: var(--pv-radio-medio);
   box-shadow: var(--pv-sombra-dialogo);
 }
 .pv-menu-tirador button {
@@ -387,17 +410,17 @@
   min-height: 40px;
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pv-radio-chico);
   background: none;
   font: inherit;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--pv-texto);
   text-align: left;
   cursor: pointer;
 }
 .pv-menu-tirador button:hover,
-.pv-menu-tirador button:focus { background: #e6eef8; outline: none; }
+.pv-menu-tirador button:focus { background: var(--pv-menu-activo); outline: none; }
 .pv-menu-tirador button:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: -3px; }
 .pv-menu-tirador-peligro { color: var(--pv-rojo-texto) !important; }
 .pv-aviso-editar {
@@ -412,22 +435,22 @@
   color: var(--pv-texto);
   text-align: left;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--pv-radio-chico);
 }
 .pv-aviso-editar:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
 .pv-aviso-titulo { font-size: 14px; font-weight: 700; }
 .pv-aviso-detalle { font-size: 13px; color: var(--pv-texto-suave); }
 .pv-aviso-rango { font-size: 13px; color: var(--pv-texto-suave); line-height: 1.4; }
 /* Revisar (spec, sección 8): un aviso que ya terminó lleva la fecha en ámbar, como su caja. */
-.pv-aviso-rango--vencido { color: var(--pv-ambar-oscuro); font-weight: 700; }
+.pv-aviso-rango--vencido { color: var(--pv-ambar-oscuro); font-weight: 600; }
 .pv-editor-main--avisos .pv-revisar { grid-area: revisar; }
 .pv-avisos-sin-guardar { font-size: 13px; color: var(--pv-ambar-oscuro); font-weight: 600; }
 .pv-aviso-interruptor { justify-self: end; display: flex; }
 .pv-avisos-form {
   grid-area: form;
-  background: #fff;
+  background: var(--pv-superficie);
   border: 1px solid var(--pv-borde);
-  border-radius: 14px;
+  border-radius: var(--pv-radio-grande);
   padding: 20px;
   display: flex;
   flex-direction: column;

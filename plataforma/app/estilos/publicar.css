@@ -13,9 +13,9 @@
 .pv-publicar-derecha { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 .pv-publicar-tarjeta {
-  background: #fff;
+  background: var(--pv-superficie);
   border: 1px solid var(--pv-borde);
-  border-radius: 14px;
+  border-radius: var(--pv-radio-grande);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -40,7 +40,7 @@
 .pv-publicar-revision-texto { flex-grow: 1; min-width: 0; }
 .pv-publicar-revision-texto b { font-size: 14px; }
 .pv-publicar-revision-detalle { display: block; font-size: 13px; color: var(--pv-texto-suave); }
-.pv-publicar-enlace { color: var(--pv-primario); font-weight: 700; font-size: 14px; flex-shrink: 0; }
+.pv-publicar-enlace { color: var(--pv-primario-texto); font-weight: 600; font-size: 14px; flex-shrink: 0; }
 
 /* «Qué cambia» */
 .pv-publicar-cambios { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
@@ -58,16 +58,16 @@
 
 /* Botón y estado */
 .pv-publicar-boton { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.pv-publicar-bloqueo { font-size: 13px; color: var(--pv-rojo-texto); font-weight: 700; }
+.pv-publicar-bloqueo { font-size: 13px; color: var(--pv-rojo-texto); font-weight: 600; }
 .pv-publicar-estado-fila { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pv-publicar-estado { margin: 0; font-size: 13px; color: var(--pv-texto-suave); line-height: 1.5; }
 .pv-publicar-estado:empty { display: none; }
 .pv-publicar-estado:focus { outline: none; }
 .pv-publicar-estado:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
 .pv-publicar-error {
-  border: 1.5px solid var(--pv-rojo-borde);
-  border-radius: 10px;
-  background: #fff;
+  border: 1px solid var(--pv-rojo-borde);
+  border-radius: var(--pv-radio-medio);
+  background: var(--pv-rojo-fondo);
   color: var(--pv-rojo-texto);
   padding: 12px 14px;
   font-size: 14px;
@@ -103,8 +103,8 @@
   min-height: 44px;
   margin: -10px 0;
   font: inherit;
-  color: var(--pv-primario);
-  font-weight: 700;
+  color: var(--pv-primario-texto);
+  font-weight: 600;
   font-size: 14px;
   text-decoration: underline;
   cursor: pointer;

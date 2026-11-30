@@ -1,36 +1,153 @@
-/* Variables del sistema visual de la plataforma (spec, sección 1). Valores tomados de los artboards
-   del lienzo «Vicaría · multi-parroquia». Prefijo --pv- para no chocar con otras variables globales (--oscuro, --rey…). */
-:root {
-  --pv-fondo: #f4f7fb;
-  --pv-texto: #14223a;
-  --pv-texto-suave: #56657a;
-  --pv-borde: #d5e0ee;
-  --pv-primario: #1155a4;
-  --pv-encabezado: #0c3562;
-  --pv-encabezado-sub: #b4cbe8;
-  --pv-avatar: #1f6fc4;
-  --pv-menu-activo: #e6eef8;
-  --pv-info-fondo: #e6f1fb;
-  --pv-info-texto: #0c3562;
-  --pv-miniatura: #dfe6ef;
-  --pv-campo-lectura: #eef2f7;
-  --pv-interruptor-apagado: #c3ccd8;
-  --pv-sombra-acceso: 0 12px 32px rgba(12,53,98,.08);
+/* Variables del sistema visual del editor. Prefijo --pv- para no chocar con otras variables globales.
+   Rediseño (2026-11-30): la paleta de la página de inicio, en claro y en oscuro.
+   - Sin elección guardada manda el sistema: claro por defecto, oscuro con prefers-color-scheme: dark.
+   - Con el botón de modo, <html data-st-tema="claro|oscuro"> (lib/sitio/tema.ts) gana al sistema.
+   Los dos bloques oscuros tienen que ser iguales (una regla no puede compartirse dentro y fuera de @media). */
+:root,
+html[data-st-tema="claro"] {
+  --pv-fondo: #F4FBFF;
+  --pv-superficie: #FFFFFF;
+  --pv-superficie-2: #EAF3FB;
+  --pv-texto: #0F1726;
+  --pv-texto-medio: #24344D;
+  --pv-texto-suave: #51607A;
+  --pv-borde: #D9E7F5;
+  --pv-borde-fuerte: #7E93AD;
+  --pv-primario: #0B4EA2;
+  --pv-primario-encima: #093F85;
+  --pv-sobre-primario: #FFFFFF;
+  --pv-primario-suave: #DFF4FC;
+  --pv-primario-texto: #0B4EA2;
+  --pv-info-fondo: #DFF4FC;
+  --pv-info-texto: #0B4EA2;
+  --pv-miniatura: #EAF3FB;
+  --pv-campo-lectura: #EAF3FB;
+  --pv-interruptor-apagado: #7E93AD;
+  --pv-verde: #0B6B45;
+  --pv-verde-chip: #E3F4EC;
+  --pv-verde-chip-texto: #0B6B45;
+  --pv-ambar: #8F4A06;
+  --pv-ambar-oscuro: #8F4A06;
+  --pv-ambar-chip: #FBE6CC;
+  --pv-ambar-chip-texto: #8F4A06;
+  --pv-rojo: #B3261E;
+  --pv-rojo-texto: #B3261E;
+  --pv-rojo-borde: #F3B8B3;
+  --pv-rojo-fondo: #FCE9E6;
+  --pv-gris: #7E93AD;
+  --pv-gris-chip: #EAF3FB;
+  --pv-gris-chip-texto: #24344D;
+  --pv-velo: rgba(5,23,51,.5);
+  --pv-sombra-acceso: 0 1px 2px rgba(5,23,51,.05), 0 12px 28px -14px rgba(5,23,51,.18);
+  --pv-sombra-dialogo: 0 20px 50px rgba(5,23,51,.25);
+  --pv-iso-a: #0B4EA2;
+  --pv-iso-b: #0A90D1;
+  --pv-vivo: #D92D20;
+  /* Solo mientras la franja lleve el logo blanco (PNG): su fondo. La tanda 2 lo cambia por la marca Visor. */
+  --pv-logo-fondo: #0B4EA2;
 
-  --pv-verde: #1f8a55;
-  --pv-verde-chip: #e2f6ec;
-  --pv-verde-chip-texto: #11643c;
-  --pv-ambar: #b07d00;
-  --pv-ambar-chip: #fff4d6;
-  --pv-ambar-chip-texto: #6b4f00;
-  /* Los puntos de los mensajes de acceso (A5) usan un ámbar más oscuro. */
-  --pv-ambar-oscuro: #8a6500;
-  --pv-rojo: #c0392b;
-  --pv-rojo-texto: #a3231a;
-  --pv-rojo-borde: #e3b4ae;
-  --pv-gris: #8a97a8;
-  --pv-gris-chip: #eceff3;
-  --pv-gris-chip-texto: #4a5568;
-  --pv-velo: rgba(12,30,60,.35);
-  --pv-sombra-dialogo: 0 20px 50px rgba(0,0,0,.25);
+  /* Iguales en los dos modos: se resuelven con las variables de arriba. */
+  --pv-encabezado: var(--pv-superficie);
+  --pv-encabezado-sub: var(--pv-texto-suave);
+  --pv-avatar: var(--pv-primario);
+  --pv-menu-activo: var(--pv-primario-suave);
+
+  /* Formas: chips y casillas / botones, campos y menú / tarjetas, paneles y diálogos. */
+  --pv-radio-chico: 4px;
+  --pv-radio-medio: 8px;
+  --pv-radio-grande: 12px;
+
+  /* Letras: Hanken Grotesk para todo; Newsreader solo en los títulos de página y en la marca. */
+  --pv-letra: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --pv-letra-titulo: 'Newsreader', Georgia, 'Times New Roman', serif;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-st-tema]) {
+    --pv-fondo: #061224;
+    --pv-superficie: #0C1B33;
+    --pv-superficie-2: #122543;
+    --pv-texto: #F1F6FB;
+    --pv-texto-medio: #C9D6E6;
+    --pv-texto-suave: #9DB0C8;
+    --pv-borde: #1C3155;
+    --pv-borde-fuerte: #4A6796;
+    --pv-primario: #61C2E6;
+    --pv-primario-encima: #84D1EE;
+    --pv-sobre-primario: #051733;
+    --pv-primario-suave: #0F3050;
+    --pv-primario-texto: #7CCDEC;
+    --pv-info-fondo: #0F3050;
+    --pv-info-texto: #7CCDEC;
+    --pv-miniatura: #122543;
+    --pv-campo-lectura: #122543;
+    --pv-interruptor-apagado: #4A6796;
+    --pv-verde: #4FCB97;
+    --pv-verde-chip: #0C2A2A;
+    --pv-verde-chip-texto: #4FCB97;
+    --pv-ambar: #F0A04A;
+    --pv-ambar-oscuro: #F0A04A;
+    --pv-ambar-chip: #2B2114;
+    --pv-ambar-chip-texto: #F0A04A;
+    --pv-rojo: #FF8F88;
+    --pv-rojo-texto: #FF8F88;
+    --pv-rojo-borde: #6B2A2A;
+    --pv-rojo-fondo: #33161C;
+    --pv-gris: #4A6796;
+    --pv-gris-chip: #122543;
+    --pv-gris-chip-texto: #C9D6E6;
+    --pv-velo: rgba(2,8,20,.74);
+    --pv-sombra-acceso: 0 16px 40px -12px rgba(2,8,20,.7), inset 0 1px 0 rgba(255,255,255,.05);
+    --pv-sombra-dialogo: 0 24px 60px rgba(2,8,20,.8);
+    --pv-iso-a: #F1F6FB;
+    --pv-iso-b: #F1F6FB;
+    --pv-vivo: #FF5449;
+    --pv-logo-fondo: #0F3050;
+    color-scheme: dark;
+  }
+}
+
+html[data-st-tema="oscuro"] {
+  --pv-fondo: #061224;
+  --pv-superficie: #0C1B33;
+  --pv-superficie-2: #122543;
+  --pv-texto: #F1F6FB;
+  --pv-texto-medio: #C9D6E6;
+  --pv-texto-suave: #9DB0C8;
+  --pv-borde: #1C3155;
+  --pv-borde-fuerte: #4A6796;
+  --pv-primario: #61C2E6;
+  --pv-primario-encima: #84D1EE;
+  --pv-sobre-primario: #051733;
+  --pv-primario-suave: #0F3050;
+  --pv-primario-texto: #7CCDEC;
+  --pv-info-fondo: #0F3050;
+  --pv-info-texto: #7CCDEC;
+  --pv-miniatura: #122543;
+  --pv-campo-lectura: #122543;
+  --pv-interruptor-apagado: #4A6796;
+  --pv-verde: #4FCB97;
+  --pv-verde-chip: #0C2A2A;
+  --pv-verde-chip-texto: #4FCB97;
+  --pv-ambar: #F0A04A;
+  --pv-ambar-oscuro: #F0A04A;
+  --pv-ambar-chip: #2B2114;
+  --pv-ambar-chip-texto: #F0A04A;
+  --pv-rojo: #FF8F88;
+  --pv-rojo-texto: #FF8F88;
+  --pv-rojo-borde: #6B2A2A;
+  --pv-rojo-fondo: #33161C;
+  --pv-gris: #4A6796;
+  --pv-gris-chip: #122543;
+  --pv-gris-chip-texto: #C9D6E6;
+  --pv-velo: rgba(2,8,20,.74);
+  --pv-sombra-acceso: 0 16px 40px -12px rgba(2,8,20,.7), inset 0 1px 0 rgba(255,255,255,.05);
+  --pv-sombra-dialogo: 0 24px 60px rgba(2,8,20,.8);
+  --pv-iso-a: #F1F6FB;
+  --pv-iso-b: #F1F6FB;
+  --pv-vivo: #FF5449;
+  --pv-logo-fondo: #0F3050;
+  color-scheme: dark;
 }

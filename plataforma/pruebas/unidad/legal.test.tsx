@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import Privacidad from '../../app/(legal)/privacidad/page';
 import Terminos from '../../app/(legal)/terminos/page';
 import EliminarDatos from '../../app/(legal)/eliminar-datos/page';
+import LayoutRaiz from '../../app/layout';
 import { CONTACTO, ACTUALIZADO } from '../../lib/legal';
 import { GUION_TEMA } from '../../lib/sitio/tema';
 
@@ -35,8 +36,15 @@ describe('páginas legales', () => {
     expect(h).toContain('href="/editor/entrar"');
     expect(h).toContain('href="/#que-ofrece"');
     expect(h).toContain('aria-label="Cambiar entre modo claro y oscuro"');
-    expect(h).toContain(`<script>${GUION_TEMA}</script>`);
     expect(h).not.toContain('pv-');
+  });
+
+  it.each(paginas)('%s: el modo guardado se pone antes de pintar (el guion es lo primero del <body>, una sola vez)', (_ruta, Pagina) => {
+    // El guion ya no va en el marco del sitio: lo pone el layout raíz, para todas las rutas.
+    const doc = renderToStaticMarkup(<LayoutRaiz><Pagina /></LayoutRaiz>);
+    expect(doc).toContain(`<body><script>${GUION_TEMA}</script>`);
+    expect(doc.split(GUION_TEMA)).toHaveLength(2);
+    expect(doc.indexOf(GUION_TEMA)).toBeLessThan(doc.indexOf('<header'));
   });
 
   it('el contacto es un enlace https o un mailto válido', () => {

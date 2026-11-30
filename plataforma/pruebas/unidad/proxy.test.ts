@@ -76,6 +76,13 @@ describe('proxy con Supabase sin responder', () => {
       expect(html).toContain('>Reintentar</a>');
       expect(html).toContain('lang="es"');
       expect(html).toContain('role="alert"');
+      // Rediseño: la letra y los colores del editor nuevo, en claro y en oscuro según el sistema; nada de terceros.
+      expect(html).toContain("font-family:'Hanken Grotesk'");
+      expect(html).toContain("url('/sitio/fuentes/hanken-grotesk-latin-400-normal.woff2')");
+      expect(html).not.toContain('Montserrat');
+      expect(html).toContain('--fondo:#F4FBFF');
+      expect(html).toMatch(/@media \(prefers-color-scheme:dark\)\{:root\{color-scheme:dark;--fondo:#061224/);
+      expect(html).not.toMatch(/https?:\/\//);
     });
   }
 

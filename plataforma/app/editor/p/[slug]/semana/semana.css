@@ -38,7 +38,7 @@
 }
 .sem-dia-titulo {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   margin: 0;
 }
 .sem-item {
@@ -49,8 +49,8 @@
   justify-content: space-between;
   padding: 12px 14px;
   border: 1px solid var(--pv-borde);
-  border-radius: 10px;
-  background: #fff;
+  border-radius: var(--pv-radio-grande);
+  background: var(--pv-superficie);
 }
 .sem-item--saltada {
   opacity: 0.75;
@@ -91,5 +91,5 @@
 
 /* Un grupo por rótulo (mejora 8) y el de Facebook (2026-11-27). */
 .sem-grupo { border: 0; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.sem-grupo legend { font-weight: 800; font-size: 14px; margin-bottom: 8px; padding: 0; }
+.sem-grupo legend { font-weight: 700; font-size: 14px; margin-bottom: 8px; padding: 0; }
 .sem-facebook-descripcion { padding: 10px 14px; min-height: 96px; resize: vertical; line-height: 1.4; }

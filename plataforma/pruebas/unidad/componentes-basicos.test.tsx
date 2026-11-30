@@ -84,14 +84,14 @@ describe('Chip, Tarjeta, CajaInfo y EnlaceTexto', () => {
 });
 
 describe('componentes.css', () => {
-  it('componentes.css trae los valores del artboard', () => {
-    expect(regla('.pv-boton')).toMatch(/min-height:\s*44px/);
-    expect(regla('.pv-boton')).toMatch(/border-radius:\s*10px/);
-    expect(regla('.pv-boton')).toMatch(/font-size:\s*15px/);
+  it('componentes.css trae los valores del rediseño (2026-11-30): botón de 40 px, radios 8 / 4 / 12', () => {
+    expect(regla('.pv-boton')).toMatch(/min-height:\s*40px/);
+    expect(regla('.pv-boton')).toMatch(/border-radius:\s*var\(--pv-radio-medio\)/);
+    expect(regla('.pv-boton')).toMatch(/font-size:\s*14px/);
     expect(regla('.pv-boton--compacto')).toMatch(/min-height:\s*40px/);
     expect(regla('.pv-boton--compacto::after')).toMatch(/inset:\s*-2px 0/);
-    expect(regla('.pv-chip')).toMatch(/border-radius:\s*999px/);
-    expect(regla('.pv-tarjeta')).toMatch(/border-radius:\s*14px/);
+    expect(regla('.pv-chip')).toMatch(/border-radius:\s*var\(--pv-radio-chico\)/);
+    expect(regla('.pv-tarjeta')).toMatch(/border-radius:\s*var\(--pv-radio-grande\)/);
     expect(regla('.pv-punto')).toMatch(/width:\s*9px/);
     expect(regla('.pv-info')).toMatch(/padding:\s*12px 14px/);
   });

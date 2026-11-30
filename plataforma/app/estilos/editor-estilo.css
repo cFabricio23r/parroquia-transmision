@@ -1,19 +1,22 @@
 /* Secciones de estilo del editor (plan 4): Pantallas (F4, F5), Rótulos (F6) y Tipos (F7, F8).
-   Medidas de AB/VicEd*.dc.html. */
+   Rediseño (2026-11-30): colores solo por variables --pv-. */
 
 /* ---- F4 Pantallas de OBS ---- */
 .pv-pantallas-grilla { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .pv-pantalla-tarjeta {
-  background: #fff;
+  background: var(--pv-superficie);
   border: 1px solid var(--pv-borde);
-  border-radius: 14px;
+  border-radius: var(--pv-radio-grande);
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
+/* La miniatura es la página real que sale al aire: su fondo NO sigue el modo. El granate es el de la pantalla
+   mientras carga; el gris azulado hace de cámara detrás de los rótulos en «En vivo». */
 .pv-pantalla-marco { aspect-ratio: 16 / 9; width: 100%; background: #4b0f18; }
 .pv-pantalla-marco--envivo { background: #3b4a5c; }
-.pv-pantalla-miniatura { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
+/* color-scheme propio: si el <iframe> heredara «dark», Chrome le pondría un fondo opaco a la página de adentro. */
+.pv-pantalla-miniatura { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; color-scheme: light; }
 .pv-pantalla-cuerpo { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .pv-pantalla-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pv-pantalla-nombre { margin: 0; font-size: 14px; font-weight: 700; }
@@ -26,9 +29,9 @@
 }
 
 /* ---- Migas (F5 y F8) ---- */
-.pv-migas { font-size: 13px; font-weight: 600; color: var(--pv-texto-suave); }
-.pv-migas-enlace { font-size: 14px; font-weight: 700; color: var(--pv-primario); }
-.pv-migas-enlace:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; border-radius: 4px; }
+.pv-migas { font-size: 13px; font-weight: 500; color: var(--pv-texto-suave); }
+.pv-migas-enlace { font-size: 14px; font-weight: 600; color: var(--pv-primario-texto); }
+.pv-migas-enlace:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; border-radius: var(--pv-radio-chico); }
 .pv-migas-actual { color: var(--pv-texto); }
 
 /* ---- Grupos de F5 y F6 ---- */
@@ -36,9 +39,9 @@
 
 /* Tarjeta «Qué se muestra» (F5) y «Rótulos que se ofrecen en el panel» (F8). */
 .pv-tarjeta-opciones {
-  background: #fff;
+  background: var(--pv-superficie);
   border: 1px solid var(--pv-borde);
-  border-radius: 14px;
+  border-radius: var(--pv-radio-grande);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -47,8 +50,8 @@
 .pv-tarjeta-opciones > .pv-subtitulo { margin-bottom: 4px; }
 .pv-opcion-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .pv-opcion-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pv-opcion-etiqueta { font-size: 14px; font-weight: 700; }
-.pv-opcion-ayuda { font-size: 12px; font-weight: 500; color: var(--pv-texto-suave); }
+.pv-opcion-etiqueta { font-size: 14px; font-weight: 600; }
+.pv-opcion-ayuda { font-size: 12px; font-weight: 400; color: var(--pv-texto-suave); }
 
 /* ---- F6 Rótulos y estilo ---- */
 .pv-color-select {
@@ -62,12 +65,14 @@
   cursor: pointer;
 }
 .pv-color-select:focus-visible { outline: none; }
-.pv-color-muestra--borde { box-shadow: inset 0 0 0 1px rgba(20, 34, 58, .12); }
+/* Las opciones del desplegable nativo: con fondo transparente heredado no se leerían en oscuro. */
+.pv-color-select option { background: var(--pv-superficie); color: var(--pv-texto); }
+.pv-color-muestra--borde { box-shadow: inset 0 0 0 1px var(--pv-borde-fuerte); }
 .pv-nota-acento {
   margin: 0;
   background: var(--pv-ambar-chip);
   color: var(--pv-ambar-chip-texto);
-  border-radius: 10px;
+  border-radius: var(--pv-radio-medio);
   padding: 12px 14px;
   font-size: 13px;
   line-height: 1.5;
@@ -78,7 +83,7 @@
 .pv-tipos-cabeza > :first-child { min-width: 0; }
 .pv-tipos-nuevo { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
 .pv-tabla-tipos .pv-tabla-fila { gap: 14px; padding: 12px 18px; }
-.pv-tabla-tipos .pv-tabla-cabecera { background: #f4f7fb; padding: 11px 18px; }
+.pv-tabla-tipos .pv-tabla-cabecera { background: var(--pv-superficie-2); padding: 11px 18px; }
 .pv-tabla-tipos .pv-tabla-cabecera > :last-child { text-align: right; }
 .pv-tabla-tipos [role='cell']:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pv-tabla-tipos [role='cell']:nth-child(2) { justify-self: start; }
@@ -98,8 +103,8 @@
 .pv-tipo-rotulos { margin: 0; min-width: 0; gap: 8px; }
 .pv-tipo-rotulos > legend { padding: 0; margin-bottom: 8px; float: left; width: 100%; }
 .pv-casillas { clear: both; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 16px; }
-.pv-casilla { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 0; font-size: 14px; font-weight: 600; cursor: pointer; }
-.pv-casilla > input { width: 20px; height: 20px; margin: 0; accent-color: #1155a4; flex-shrink: 0; }
+.pv-casilla { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 0; font-size: 14px; font-weight: 500; cursor: pointer; }
+.pv-casilla > input { width: 20px; height: 20px; margin: 0; accent-color: var(--pv-primario); flex-shrink: 0; }
 .pv-tipo-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 @media (max-width: 760px) {
   .pv-casillas { grid-template-columns: minmax(0, 1fr); }

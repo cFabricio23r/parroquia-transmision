@@ -2,6 +2,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import PaginaInicio, { metadata } from '../../app/page';
+import LayoutRaiz from '../../app/layout';
 import { GALERIA } from '../../lib/sitio/contenido';
 import { CONTACTO } from '../../lib/legal';
 import { GUION_TEMA } from '../../lib/sitio/tema';
@@ -81,9 +82,17 @@ describe('página de inicio', () => {
     const externos = [...h.matchAll(/(?:src|href|srcSet)="(https?:\/\/[^"]+)"/gi)].map((m) => m[1]);
     expect(externos.every((u) => u === CONTACTO.href)).toBe(true);
   });
-  it('pone el modo guardado antes de pintar', () => {
-    expect(h).toContain(`<script>${GUION_TEMA}</script>`);
-    expect(h.indexOf('<script>')).toBeLessThan(h.indexOf('<header'));
+  it('pone el modo guardado antes de pintar: el guion es lo primero del <body>, una sola vez', () => {
+    // El guion ya no va en el marco del sitio: lo pone el layout raíz, para todas las rutas (también el editor).
+    const doc = renderToStaticMarkup(<LayoutRaiz><PaginaInicio /></LayoutRaiz>);
+    expect(doc).toContain(`<body><script>${GUION_TEMA}</script>`);
+    expect(doc.split(GUION_TEMA)).toHaveLength(2);
+    expect(doc.indexOf(GUION_TEMA)).toBeLessThan(doc.indexOf('<header'));
+    expect(doc).toMatch(/^<html lang="es">/);
+  });
+  it('el layout raíz pone el guion aunque la página no sea del sitio público (rutas del editor)', () => {
+    const doc = renderToStaticMarkup(<LayoutRaiz><main className="pv-acceso">x</main></LayoutRaiz>);
+    expect(doc).toContain(`<body><script>${GUION_TEMA}</script><main class="pv-acceso">`);
   });
   it('tiene título, descripción e imagen para compartir', () => {
     expect(String(metadata.title)).toContain('Parroquia en Vivo');

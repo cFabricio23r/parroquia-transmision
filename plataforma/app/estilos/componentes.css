@@ -1,4 +1,5 @@
-/* Componentes del sistema visual (spec, sección 1). Valores de los artboards del lienzo. */
+/* Componentes del sistema visual del editor. Rediseño (2026-11-30): colores solo por variables --pv-
+   (claro y oscuro), radios 4 / 8 / 12, botones de 40 px, chips discretos con punto. */
 
 /* ---- Botón ---- */
 .pv-boton {
@@ -8,19 +9,29 @@
   justify-content: center;
   gap: 8px;
   font-family: inherit;
-  font-weight: 700;
-  font-size: 15px;
+  font-weight: 600;
+  font-size: 14px;
   line-height: 1.2;
-  border-radius: 10px;
-  min-height: 44px;
-  padding: 0 20px;
+  border-radius: var(--pv-radio-medio);
+  border: 1px solid transparent;
+  min-height: 40px;
+  padding: 0 16px;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
-.pv-boton--primario { background: var(--pv-primario); color: #fff; border: 0; }
-.pv-boton--secundario { background: #fff; color: var(--pv-texto); border: 1.5px solid var(--pv-borde); }
-.pv-boton--peligro { background: #fff; color: var(--pv-rojo-texto); border: 1.5px solid var(--pv-rojo-borde); }
+/* Pantallas angostas: 44 px de alto, la zona de toque completa. Va antes de la variante compacta, que
+   sigue en 40 px dibujados con su ::after de 44. */
+@media (max-width: 720px) {
+  .pv-boton { min-height: 44px; }
+}
+.pv-boton--primario { background: var(--pv-primario); color: var(--pv-sobre-primario); border-color: var(--pv-primario); }
+.pv-boton--primario:hover:not(:disabled):not([aria-disabled='true']) { background: var(--pv-primario-encima); border-color: var(--pv-primario-encima); }
+.pv-boton--secundario { background: transparent; color: var(--pv-texto); border: 1px solid var(--pv-borde-fuerte); }
+.pv-boton--secundario:hover:not(:disabled):not([aria-disabled='true']) { background: var(--pv-superficie-2); border-color: var(--pv-texto-medio); }
+.pv-boton--peligro { background: transparent; color: var(--pv-rojo-texto); border: 1px solid var(--pv-rojo-borde); }
+.pv-boton--peligro:hover:not(:disabled):not([aria-disabled='true']) { background: var(--pv-rojo-fondo); border-color: var(--pv-rojo); }
 .pv-boton--ancho { width: 100%; }
 .pv-boton--compacto {
   font-size: 13px;
@@ -36,26 +47,38 @@
 .pv-boton:disabled,
 .pv-boton[aria-disabled='true'] { opacity: .6; cursor: not-allowed; }
 
-/* ---- Chip ---- */
+/* ---- Chip: discreto, con un punto del color del estado ---- */
 .pv-chip {
   display: inline-flex;
   align-items: center;
   font-size: 12px;
-  font-weight: 700;
-  border-radius: 999px;
-  padding: 4px 10px;
+  font-weight: 600;
+  border-radius: var(--pv-radio-chico);
+  border: 1px solid var(--pv-borde);
+  padding: 3px 8px;
   white-space: nowrap;
   line-height: 1.3;
 }
-.pv-chip--verde { background: #e2f6ec; color: #11643c; }
-.pv-chip--ambar { background: #fff4d6; color: #6b4f00; }
-.pv-chip--gris { background: #eceff3; color: #4a5568; }
-.pv-chip--azul { background: #e6f1fb; color: #1155a4; }
+.pv-chip::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.pv-chip--verde { background: var(--pv-verde-chip); color: var(--pv-verde-chip-texto); border-color: color-mix(in srgb, var(--pv-verde) 35%, transparent); }
+.pv-chip--ambar { background: var(--pv-ambar-chip); color: var(--pv-ambar-chip-texto); border-color: color-mix(in srgb, var(--pv-ambar) 35%, transparent); }
+.pv-chip--gris { background: var(--pv-gris-chip); color: var(--pv-gris-chip-texto); border-color: var(--pv-borde); }
+.pv-chip--gris::before { background: var(--pv-gris); }
+.pv-chip--azul { background: var(--pv-primario-suave); color: var(--pv-primario-texto); border-color: color-mix(in srgb, var(--pv-primario) 35%, transparent); }
 
 /* ---- Caja de información ---- */
 .pv-info {
   background: var(--pv-info-fondo);
-  border-radius: 10px;
+  border-radius: var(--pv-radio-medio);
   padding: 12px 14px;
   font-size: 13px;
   line-height: 1.5;
@@ -67,7 +90,7 @@
   background: var(--pv-ambar-chip);
   color: var(--pv-ambar-chip-texto);
   border-left: 4px solid var(--pv-ambar);
-  border-radius: 10px;
+  border-radius: var(--pv-radio-medio);
   padding: 12px 14px;
   font-size: 13px;
   line-height: 1.5;
@@ -78,9 +101,9 @@
 
 /* ---- Tarjeta ---- */
 .pv-tarjeta {
-  background: #fff;
+  background: var(--pv-superficie);
   border: 1px solid var(--pv-borde);
-  border-radius: 14px;
+  border-radius: var(--pv-radio-grande);
 }
 .pv-tarjeta--0 { padding: 0; overflow: hidden; }
 .pv-tarjeta--22 { padding: 22px; }
@@ -103,10 +126,11 @@
 .pv-enlace {
   position: relative;
   font-family: inherit;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 14px;
-  color: var(--pv-primario);
+  color: var(--pv-primario-texto);
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 button.pv-enlace {
   background: none;
@@ -128,27 +152,28 @@ button.pv-enlace {
 
 /* ---- Campos ---- */
 .pv-campo { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.pv-campo-etiqueta { font-weight: 700; font-size: 13px; }
+.pv-campo-etiqueta { font-weight: 600; font-size: 13px; color: var(--pv-texto-medio); }
 .pv-campo-control,
 .pv-campo-select {
-  border: 1.5px solid var(--pv-borde);
-  border-radius: 10px;
+  border: 1px solid var(--pv-borde-fuerte);
+  border-radius: var(--pv-radio-medio);
   min-height: 44px;
   padding: 0 14px;
   font-size: 15px;
   color: var(--pv-texto);
-  background: #fff;
+  background: var(--pv-superficie);
   width: 100%;
 }
+.pv-campo-control::placeholder { color: var(--pv-texto-suave); opacity: 1; }
 .pv-campo-select { padding: 0 12px; }
-.pv-campo-control[readonly] { background: var(--pv-campo-lectura); }
+.pv-campo-control[readonly] { background: var(--pv-campo-lectura); border-color: var(--pv-borde); }
 /* Texto tapado sin type="password", para que Chrome no lo tome como login y no lo autocomplete
    (clave de transmisión, 2026-11-23). No es estándar; según MDN lo tienen Chrome, Edge, Safari y Firefox 114+. */
 .pv-campo-oculto { -webkit-text-security: disc; }
 .pv-campo-control[aria-invalid='true'],
 .pv-campo-select[aria-invalid='true'] { border-color: var(--pv-rojo); }
 .pv-campo-ayuda { font-size: 12px; color: var(--pv-texto-suave); line-height: 1.45; }
-.pv-campo-error { font-size: 12px; font-weight: 700; color: var(--pv-rojo-texto); }
+.pv-campo-error { font-size: 12px; font-weight: 600; color: var(--pv-rojo-texto); }
 .pv-campo--compacto { gap: 4px; }
 .pv-campo--compacto .pv-campo-etiqueta { font-size: 12px; color: var(--pv-texto-suave); }
 .pv-campo--compacto .pv-campo-control { min-height: 40px; padding: 0 12px; font-size: 14px; }
@@ -169,15 +194,15 @@ button.pv-enlace {
 
 /* ---- Requisitos de la contraseña ---- */
 .pv-requisitos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.pv-requisito { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--pv-texto-suave); }
+.pv-requisito { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--pv-texto-suave); }
 .pv-requisito--cumplido { color: var(--pv-verde-chip-texto); }
 .pv-requisito svg { flex-shrink: 0; }
 
 /* ---- Mensaje de estado (A5) ---- */
 .pv-mensaje {
-  background: #fff;
+  background: var(--pv-superficie);
   border: 1px solid var(--pv-borde);
-  border-radius: 14px;
+  border-radius: var(--pv-radio-grande);
   padding: 22px;
   display: flex;
   flex-direction: column;
@@ -190,14 +215,14 @@ button.pv-enlace {
 .pv-mensaje-punto { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .pv-mensaje-punto--rojo { background: var(--pv-rojo-texto); }
 .pv-mensaje-punto--ambar { background: var(--pv-ambar-oscuro); }
-.pv-mensaje-punto--gris { background: var(--pv-gris-chip-texto); }
+.pv-mensaje-punto--gris { background: var(--pv-gris); }
 .pv-mensaje-punto--azul { background: var(--pv-primario); }
-.pv-mensaje-titulo { margin: 0; font-size: 16px; font-weight: 800; }
+.pv-mensaje-titulo { margin: 0; font-size: 16px; font-weight: 700; }
 .pv-mensaje-texto { margin: 0; font-size: 14px; line-height: 1.5; color: var(--pv-texto-suave); }
 .pv-mensaje-accion { margin-top: auto; }
 .pv-mensaje-nota { font-size: 13px; color: var(--pv-texto-suave); }
 
-/* ---- Interruptor ---- */
+/* ---- Interruptor (redondo, como la perilla) ---- */
 .pv-interruptor {
   position: relative;
   width: 48px;
@@ -208,6 +233,7 @@ button.pv-enlace {
   padding: 0;
   background: var(--pv-interruptor-apagado);
   cursor: pointer;
+  transition: background-color 160ms ease;
 }
 .pv-interruptor[aria-checked='true'] { background: var(--pv-primario); }
 .pv-interruptor::after { content: ''; position: absolute; inset: -8px -2px; }
@@ -218,7 +244,7 @@ button.pv-enlace {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--pv-sobre-primario);
 }
 .pv-interruptor[aria-checked='true'] .pv-interruptor-perilla { left: auto; right: 3px; }
 .pv-interruptor:disabled,
@@ -226,26 +252,29 @@ button.pv-enlace {
 
 /* ---- Segmentado ---- */
 .pv-segmentado { display: flex; flex-direction: column; gap: 6px; }
-.pv-segmentado-etiqueta { font-weight: 700; font-size: 13px; }
+.pv-segmentado-etiqueta { font-weight: 600; font-size: 13px; color: var(--pv-texto-medio); }
 .pv-segmentado-fila { display: flex; flex-wrap: wrap; gap: 8px; }
 .pv-segmento {
   font-family: inherit;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13px;
   min-height: 44px;
   padding: 0 14px;
-  border-radius: 10px;
-  border: 1.5px solid var(--pv-borde);
-  background: #fff;
+  border-radius: var(--pv-radio-medio);
+  border: 1px solid var(--pv-borde-fuerte);
+  background: transparent;
   color: var(--pv-texto);
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
-.pv-segmento[aria-pressed='true'] { background: var(--pv-primario); border-color: var(--pv-primario); color: #fff; }
+.pv-segmento:hover:not(:disabled):not([aria-pressed='true']) { background: var(--pv-superficie-2); }
+.pv-segmento[aria-pressed='true'] { background: var(--pv-primario); border-color: var(--pv-primario); color: var(--pv-sobre-primario); }
 .pv-segmento:disabled { opacity: .5; cursor: not-allowed; }
 .pv-color-select:disabled { cursor: not-allowed; }
 .pv-color:has(.pv-color-select:disabled) { opacity: .5; }
 
-/* ---- Desplegable de letras (Rótulos y estilo, Pantallas) ---- */
+/* ---- Desplegable de letras (Rótulos y estilo, Pantallas). Cada opción va en su propia letra (peso 700,
+   el que traen las letras de rótulo). ---- */
 .pv-tipografias { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .pv-tipografias-caja { position: relative; }
 .pv-tipografias-boton {
@@ -256,9 +285,9 @@ button.pv-enlace {
   width: 100%;
   min-height: 44px;
   padding: 0 14px;
-  border-radius: 10px;
-  border: 1.5px solid var(--pv-borde);
-  background: #fff;
+  border-radius: var(--pv-radio-medio);
+  border: 1px solid var(--pv-borde-fuerte);
+  background: var(--pv-superficie);
   color: var(--pv-texto);
   font-weight: 700;
   font-size: 16px;
@@ -280,10 +309,10 @@ button.pv-enlace {
   margin: 0;
   padding: 4px;
   list-style: none;
-  border: 1.5px solid var(--pv-borde);
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: var(--pv-sombra-acceso);
+  border: 1px solid var(--pv-borde-fuerte);
+  border-radius: var(--pv-radio-medio);
+  background: var(--pv-superficie);
+  box-shadow: var(--pv-sombra-dialogo);
   scroll-margin: 12px;
 }
 .pv-tipografia {
@@ -293,7 +322,7 @@ button.pv-enlace {
   gap: 10px;
   min-height: 44px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: var(--pv-radio-chico);
   color: var(--pv-texto);
   font-weight: 700;
   font-size: 16px;
@@ -309,11 +338,11 @@ button.pv-enlace {
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1.5px solid var(--pv-borde);
-  border-radius: 10px;
+  border: 1px solid var(--pv-borde-fuerte);
+  border-radius: var(--pv-radio-medio);
   min-height: 44px;
   padding: 0 12px;
-  background: #fff;
+  background: var(--pv-superficie);
   position: relative;
 }
 .pv-color--error { border-color: var(--pv-rojo); }
@@ -324,14 +353,14 @@ button.pv-enlace {
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  margin: -1.5px -10px;
+  margin: -1px -10px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
   flex-shrink: 0;
 }
-.pv-color-boton:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: -4px; border-radius: 8px; }
+.pv-color-boton:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: -4px; border-radius: var(--pv-radio-medio); }
 /* El input de color del navegador: oculto, debajo de la muestra para que el selector se ancle ahí. */
 .pv-color-nativo {
   position: absolute;
@@ -345,8 +374,9 @@ button.pv-enlace {
   padding: 0;
 }
 .pv-color:focus-within { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
-.pv-color-muestra { width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0; }
-.pv-color-muestra--vacia { background: transparent; border: 1px solid var(--pv-borde); }
+/* La muestra enseña el color real (no sigue el modo); el aro solo la separa del fondo del campo. */
+.pv-color-muestra { width: 24px; height: 24px; border-radius: var(--pv-radio-chico); flex-shrink: 0; box-shadow: inset 0 0 0 1px var(--pv-borde-fuerte); }
+.pv-color-muestra--vacia { background: transparent; border: 1px dashed var(--pv-borde-fuerte); box-shadow: none; }
 .pv-color-input {
   border: 0;
   font-size: 15px;
@@ -359,16 +389,16 @@ button.pv-enlace {
 .pv-color-input:focus-visible { outline: none; }
 
 /* ---- Pastilla de contraste que impide publicar (Decisión 23) ---- */
-.pv-chip--bloquea { background: #fff; border: 1px solid var(--pv-rojo-borde); color: var(--pv-rojo-texto); }
+.pv-chip--bloquea { background: var(--pv-rojo-fondo); border-color: var(--pv-rojo-borde); color: var(--pv-rojo-texto); }
 
 /* ---- Campo de imagen ---- */
 .pv-imagen { display: flex; flex-direction: column; gap: 6px; }
-.pv-opcional { font-weight: 500; color: var(--pv-texto-suave); }
+.pv-opcional { font-weight: 400; color: var(--pv-texto-suave); }
 .pv-imagen-fila { display: flex; gap: 12px; align-items: stretch; }
 .pv-miniatura {
   width: 96px;
   height: 72px;
-  border-radius: 10px;
+  border-radius: var(--pv-radio-medio);
   background: var(--pv-miniatura);
   display: flex;
   align-items: center;
@@ -385,7 +415,7 @@ button.pv-enlace {
 .pv-imagen-acciones { display: flex; gap: 12px; }
 
 /* ---- Tabla ---- */
-.pv-tabla { background: #fff; border: 1px solid var(--pv-borde); border-radius: 14px; overflow: hidden; }
+.pv-tabla { background: var(--pv-superficie); border: 1px solid var(--pv-borde); border-radius: var(--pv-radio-grande); overflow: hidden; }
 .pv-tabla-fila {
   display: grid;
   align-items: center;
@@ -398,8 +428,9 @@ button.pv-enlace {
 .pv-tabla-cabecera {
   font-size: 12px;
   font-weight: 700;
+  letter-spacing: .06em;
   color: var(--pv-texto-suave);
-  background: var(--pv-fondo);
+  background: var(--pv-superficie-2);
   text-transform: uppercase;
 }
 
@@ -407,34 +438,35 @@ button.pv-enlace {
 .pv-dialogo {
   /* 500 de contenido + 2 × 28 de relleno: el artboard (VicAdminCoordinadores) usa content-box, aquí todo es border-box. */
   width: min(556px, 100% - 32px);
-  border: 0;
-  border-radius: 18px;
+  border: 1px solid var(--pv-borde);
+  border-radius: var(--pv-radio-grande);
   padding: 28px;
   box-shadow: var(--pv-sombra-dialogo);
+  background: var(--pv-superficie);
   color: var(--pv-texto);
 }
 .pv-dialogo[open] { display: flex; flex-direction: column; gap: 16px; }
 .pv-dialogo--520 { width: min(572px, 100% - 32px); padding: 26px; } /* 520 de contenido + 2 × 26, como el artboard */
 .pv-dialogo--520[open] { gap: 14px; }
 .pv-dialogo::backdrop { background: var(--pv-velo); }
-.pv-dialogo-titulo { margin: 0; font-size: 20px; font-weight: 800; }
+.pv-dialogo-titulo { margin: 0; font-size: 20px; font-weight: 700; }
 .pv-dialogo-acciones { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 
 /* ---- Alerta de texto (errores del servidor sin mensaje de A5) ---- */
 .pv-alerta {
   border: 1px solid var(--pv-rojo-borde);
-  border-radius: 10px;
+  border-radius: var(--pv-radio-medio);
   padding: 12px 14px;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
   color: var(--pv-rojo-texto);
-  background: #fff;
+  background: var(--pv-rojo-fondo);
 }
 .pv-alerta:focus { outline: none; }
 .pv-alerta:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
 .pv-aviso {
-  border-radius: 10px;
+  border-radius: var(--pv-radio-medio);
   padding: 12px 14px;
   font-size: 14px;
   line-height: 1.5;

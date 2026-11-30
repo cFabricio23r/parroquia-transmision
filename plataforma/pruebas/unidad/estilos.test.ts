@@ -1,4 +1,5 @@
-// Variables, fuentes y logo de la base visual (plan 2, tarea 1): valores exactos del lienzo.
+// Variables, fuentes y logo de la base visual. Rediseño del editor (2026-11-30): la paleta de la página de
+// inicio en claro y oscuro, Hanken Grotesk + Newsreader, radios 4/8/12, y ningún color fijo en las hojas pv-.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -8,51 +9,120 @@ const raiz = resolve(__dirname, '..', '..');
 const leer = (ruta: string) => readFileSync(resolve(raiz, ruta), 'utf8');
 const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const TOKENS: [string, string][] = [
-  ['--pv-fondo', '#f4f7fb'],
-  ['--pv-texto', '#14223a'],
-  ['--pv-texto-suave', '#56657a'],
-  ['--pv-borde', '#d5e0ee'],
-  ['--pv-primario', '#1155a4'],
-  ['--pv-encabezado', '#0c3562'],
-  ['--pv-encabezado-sub', '#b4cbe8'],
-  ['--pv-avatar', '#1f6fc4'],
-  ['--pv-menu-activo', '#e6eef8'],
-  ['--pv-info-fondo', '#e6f1fb'],
-  ['--pv-info-texto', '#0c3562'],
-  ['--pv-miniatura', '#dfe6ef'],
-  ['--pv-campo-lectura', '#eef2f7'],
-  ['--pv-interruptor-apagado', '#c3ccd8'],
-  ['--pv-sombra-acceso', '0 12px 32px rgba(12,53,98,.08)'],
-  ['--pv-verde', '#1f8a55'],
-  ['--pv-verde-chip', '#e2f6ec'],
-  ['--pv-verde-chip-texto', '#11643c'],
-  ['--pv-ambar', '#b07d00'],
-  ['--pv-ambar-chip', '#fff4d6'],
-  ['--pv-ambar-chip-texto', '#6b4f00'],
-  ['--pv-ambar-oscuro', '#8a6500'],
-  ['--pv-rojo', '#c0392b'],
-  ['--pv-rojo-texto', '#a3231a'],
-  ['--pv-rojo-borde', '#e3b4ae'],
-  ['--pv-gris', '#8a97a8'],
-  ['--pv-gris-chip', '#eceff3'],
-  ['--pv-gris-chip-texto', '#4a5568'],
-  ['--pv-velo', 'rgba(12,30,60,.35)'],
-  ['--pv-sombra-dialogo', '0 20px 50px rgba(0,0,0,.25)'],
+/** [variable, claro, oscuro] — tabla «Tokens (exact values)» del plan. */
+const COLORES: [string, string, string][] = [
+  ['--pv-fondo', '#F4FBFF', '#061224'],
+  ['--pv-superficie', '#FFFFFF', '#0C1B33'],
+  ['--pv-superficie-2', '#EAF3FB', '#122543'],
+  ['--pv-texto', '#0F1726', '#F1F6FB'],
+  ['--pv-texto-medio', '#24344D', '#C9D6E6'],
+  ['--pv-texto-suave', '#51607A', '#9DB0C8'],
+  ['--pv-borde', '#D9E7F5', '#1C3155'],
+  ['--pv-borde-fuerte', '#7E93AD', '#4A6796'],
+  ['--pv-primario', '#0B4EA2', '#61C2E6'],
+  ['--pv-primario-encima', '#093F85', '#84D1EE'],
+  ['--pv-sobre-primario', '#FFFFFF', '#051733'],
+  ['--pv-primario-suave', '#DFF4FC', '#0F3050'],
+  ['--pv-primario-texto', '#0B4EA2', '#7CCDEC'],
+  ['--pv-info-fondo', '#DFF4FC', '#0F3050'],
+  ['--pv-info-texto', '#0B4EA2', '#7CCDEC'],
+  ['--pv-miniatura', '#EAF3FB', '#122543'],
+  ['--pv-campo-lectura', '#EAF3FB', '#122543'],
+  ['--pv-interruptor-apagado', '#7E93AD', '#4A6796'],
+  ['--pv-verde', '#0B6B45', '#4FCB97'],
+  ['--pv-verde-chip', '#E3F4EC', '#0C2A2A'],
+  ['--pv-verde-chip-texto', '#0B6B45', '#4FCB97'],
+  ['--pv-ambar', '#8F4A06', '#F0A04A'],
+  ['--pv-ambar-oscuro', '#8F4A06', '#F0A04A'],
+  ['--pv-ambar-chip', '#FBE6CC', '#2B2114'],
+  ['--pv-ambar-chip-texto', '#8F4A06', '#F0A04A'],
+  ['--pv-rojo', '#B3261E', '#FF8F88'],
+  ['--pv-rojo-texto', '#B3261E', '#FF8F88'],
+  ['--pv-rojo-borde', '#F3B8B3', '#6B2A2A'],
+  ['--pv-rojo-fondo', '#FCE9E6', '#33161C'],
+  ['--pv-gris', '#7E93AD', '#4A6796'],
+  ['--pv-gris-chip', '#EAF3FB', '#122543'],
+  ['--pv-gris-chip-texto', '#24344D', '#C9D6E6'],
+  ['--pv-velo', 'rgba(5,23,51,.5)', 'rgba(2,8,20,.74)'],
+  ['--pv-sombra-acceso', '0 1px 2px rgba(5,23,51,.05), 0 12px 28px -14px rgba(5,23,51,.18)', '0 16px 40px -12px rgba(2,8,20,.7), inset 0 1px 0 rgba(255,255,255,.05)'],
+  ['--pv-sombra-dialogo', '0 20px 50px rgba(5,23,51,.25)', '0 24px 60px rgba(2,8,20,.8)'],
+  ['--pv-iso-a', '#0B4EA2', '#F1F6FB'],
+  ['--pv-iso-b', '#0A90D1', '#F1F6FB'],
+  ['--pv-vivo', '#D92D20', '#FF5449'],
+  // Solo de esta tanda: el fondo del logo blanco de la franja (la tanda 2 lo cambia por la marca Visor).
+  ['--pv-logo-fondo', '#0B4EA2', '#0F3050'],
 ];
 
+/** Variables que valen lo mismo en los dos modos: se declaran una sola vez, en :root. */
+const FIJAS: [string, string][] = [
+  ['--pv-encabezado', 'var(--pv-superficie)'],
+  ['--pv-encabezado-sub', 'var(--pv-texto-suave)'],
+  ['--pv-avatar', 'var(--pv-primario)'],
+  ['--pv-menu-activo', 'var(--pv-primario-suave)'],
+  ['--pv-radio-chico', '4px'],
+  ['--pv-radio-medio', '8px'],
+  ['--pv-radio-grande', '12px'],
+  ['--pv-letra', "'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif"],
+  ['--pv-letra-titulo', "'Newsreader', Georgia, 'Times New Roman', serif"],
+];
+
+/** El cuerpo `{ … }` del primer bloque cuyo selector contiene `selector` (sin bloques anidados dentro). */
+function bloque(css: string, selector: string): string {
+  const i = css.indexOf(selector);
+  if (i < 0) return '';
+  const abre = css.indexOf('{', i);
+  return css.slice(abre + 1, css.indexOf('}', abre));
+}
+const declara = (cuerpo: string, nombre: string, valor: string) =>
+  new RegExp(`${escapar(nombre)}:\\s*${escapar(valor)}\\s*;`).test(cuerpo);
+
 describe('tokens.css', () => {
-  const css = leer('app/estilos/tokens.css');
-  for (const [nombre, valor] of TOKENS) {
-    it(`${nombre}: ${valor}`, () => {
-      expect(css).toMatch(new RegExp(`${escapar(nombre)}:\\s*${escapar(valor)}\\s*;`));
+  const css = leer('app/estilos/tokens.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const claro = bloque(css, ':root');
+  const claroForzado = bloque(css, 'html[data-st-tema="claro"]');
+  const medio = css.slice(Math.max(0, css.indexOf('@media (prefers-color-scheme: dark)')));
+  const oscuroSistema = bloque(medio, 'html:not([data-st-tema])');
+  const oscuroForzado = bloque(css, 'html[data-st-tema="oscuro"]');
+
+  it('tiene los cuatro bloques: claro, claro forzado, oscuro del sistema y oscuro forzado', () => {
+    expect(claro).not.toBe('');
+    expect(claroForzado).not.toBe('');
+    expect(css).toContain('@media (prefers-color-scheme: dark)');
+    expect(oscuroSistema).not.toBe('');
+    expect(oscuroForzado).not.toBe('');
+  });
+
+  for (const [nombre, valorClaro, valorOscuro] of COLORES) {
+    it(`${nombre}: ${valorClaro} en claro, ${valorOscuro} en oscuro`, () => {
+      expect(declara(claro, nombre, valorClaro), ':root').toBe(true);
+      expect(declara(claroForzado, nombre, valorClaro), 'claro forzado').toBe(true);
+      expect(declara(oscuroSistema, nombre, valorOscuro), 'oscuro del sistema').toBe(true);
+      expect(declara(oscuroForzado, nombre, valorOscuro), 'oscuro forzado').toBe(true);
     });
   }
+
+  for (const [nombre, valor] of FIJAS) {
+    it(`${nombre}: ${valor}`, () => {
+      expect(declara(claro, nombre, valor)).toBe(true);
+    });
+  }
+
+  it('color-scheme en cada bloque, para que los controles del navegador sigan el modo', () => {
+    expect(claro).toMatch(/color-scheme:\s*light;/);
+    expect(claroForzado).toMatch(/color-scheme:\s*light;/);
+    expect(oscuroSistema).toMatch(/color-scheme:\s*dark;/);
+    expect(oscuroForzado).toMatch(/color-scheme:\s*dark;/);
+  });
+
+  it('los dos bloques oscuros son iguales', () => {
+    const limpio = (s: string) => s.replace(/\s+/g, ' ').trim();
+    expect(limpio(oscuroSistema)).toBe(limpio(oscuroForzado));
+  });
 });
 
 describe('fuentes.css', () => {
   const css = leer('app/estilos/fuentes.css');
-  it('Montserrat 500 a 900 servida desde el propio sitio', () => {
+  it('Montserrat 500 a 900 servida desde el propio sitio (la lista de letras la muestra)', () => {
     for (const peso of [500, 600, 700, 800, 900]) {
       expect(css).toContain(`url('/fuentes/montserrat-latin-${peso}-normal.woff2') format('woff2')`);
       expect(css).toMatch(new RegExp(`font-weight:\\s*${peso};`));
@@ -72,14 +142,35 @@ describe('fuentes.css', () => {
     ['Nunito', 'nunito-latin-800-normal.woff2'],
     ['Oswald', 'oswald-latin-600-normal.woff2'],
   ];
+  /** Las letras de la interfaz: [familia, estilo, peso, archivo en /sitio/fuentes]. */
+  const INTERFAZ: [string, string, number, string][] = [
+    ['Hanken Grotesk', 'normal', 400, 'hanken-grotesk-latin-400-normal.woff2'],
+    ['Hanken Grotesk', 'normal', 500, 'hanken-grotesk-latin-500-normal.woff2'],
+    ['Hanken Grotesk', 'normal', 600, 'hanken-grotesk-latin-600-normal.woff2'],
+    ['Hanken Grotesk', 'normal', 700, 'hanken-grotesk-latin-700-normal.woff2'],
+    ['Newsreader', 'normal', 600, 'newsreader-latin-600-normal.woff2'],
+    ['Newsreader', 'italic', 500, 'newsreader-latin-500-italic.woff2'],
+  ];
   it('las 8 tipografías del rótulo, desde el propio sitio y con font-display: swap', () => {
-    // 5 Montserrat + las del rótulo + Vibes (la cursiva de las pantallas, para «Letra de la frase»)
-    expect((css.match(/@font-face/g) ?? []).length).toBe(5 + ROTULO.length + 1);
-    expect((css.match(/font-display: swap/g) ?? []).length).toBe(5 + ROTULO.length + 1);
+    // 5 Montserrat + las del rótulo + Vibes (la cursiva de las pantallas) + las 6 de la interfaz
+    const total = 5 + ROTULO.length + 1 + INTERFAZ.length;
+    expect((css.match(/@font-face/g) ?? []).length).toBe(total);
+    expect((css.match(/font-display: swap/g) ?? []).length).toBe(total);
     for (const [familia, archivo] of ROTULO) {
       expect(css).toContain(`font-family: '${familia}'`);
       expect(css).toContain(`url('/fuentes/${archivo}') format('woff2')`);
       expect(() => readFileSync(resolve(raiz, '..', 'vicaria', 'fuentes', archivo))).not.toThrow();
+    }
+  });
+  it('Hanken Grotesk 400 a 700 y Newsreader 600 + 500 cursiva, desde /sitio/fuentes', () => {
+    const caras = css.split('@font-face').slice(1);
+    for (const [familia, estilo, peso, archivo] of INTERFAZ) {
+      const cara = caras.find((c) => c.includes(`url('/sitio/fuentes/${archivo}') format('woff2')`));
+      expect(cara, archivo).toBeDefined();
+      expect(cara).toContain(`font-family: '${familia}'`);
+      expect(cara).toMatch(new RegExp(`font-style:\\s*${estilo};`));
+      expect(cara).toMatch(new RegExp(`font-weight:\\s*${peso};`));
+      expect(() => readFileSync(resolve(raiz, 'estaticos', 'sitio', 'fuentes', archivo)), archivo).not.toThrow();
     }
   });
   it('Vibes (Great Vibes), para la lista «Letra de la frase» de Pantallas', () => {
@@ -98,9 +189,14 @@ describe('base.css', () => {
   const css = leer('app/estilos/base.css');
   it('fondo, texto, fuente, foco visible y solo-lectores', () => {
     expect(css).toMatch(/background:\s*var\(--pv-fondo\)/);
-    expect(css).toMatch(/font-family:\s*'Montserrat',\s*sans-serif/);
+    expect(css).toMatch(/body\s*\{[^}]*font-family:\s*var\(--pv-letra\)/);
+    expect(css).not.toContain('Montserrat');
     expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--pv-primario\)/);
+    expect(css).toMatch(/:focus-visible\s*\{[^}]*outline-offset:\s*2px/);
     expect(css).toMatch(/\.pv-solo-lectores\s*\{[^}]*clip-path:\s*inset\(50%\)/);
+  });
+  it('respeta prefers-reduced-motion', () => {
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
   });
 });
 
@@ -128,5 +224,138 @@ describe('zona de toque de 44 px en enlaces y «Mostrar contraseña» (plan 2, r
     expect(regla('.pv-mostrar-clave')).toMatch(/margin-top:\s*-6px/);
     expect(regla('.pv-mostrar-clave')).toMatch(/min-height:\s*44px/);
     expect(regla('.pv-campo-clave')).toMatch(/gap:\s*6px/);
+  });
+});
+
+// ---- Rediseño: ningún color fijo fuera de tokens.css ----
+
+/** Las hojas con clases del editor (todo lo que importan app/editor y app/componentes), menos tokens y fuentes. */
+const HOJAS = [
+  'app/estilos/base.css',
+  'app/estilos/componentes.css',
+  'app/estilos/marco.css',
+  'app/estilos/editor-marco.css',
+  'app/estilos/editor-estilo.css',
+  'app/estilos/facebook.css',
+  'app/estilos/publicar.css',
+  'app/estilos/admin.css',
+  'app/editor/p/[slug]/semana/semana.css',
+];
+
+/**
+ * Colores fijos permitidos, cada uno con su razón. Son colores de lo que sale al aire: el fondo que se ve
+ * detrás de una vista previa o miniatura (una página real, con su propio aspecto) mientras carga o donde es
+ * transparente. No siguen el modo claro/oscuro a propósito.
+ */
+const PERMITIDOS: Record<string, string> = {
+  '#0c3562': 'fondo fijo detrás de las vistas previas (página real al aire, capa de rótulos transparente): el azul de siempre',
+  '#4b0f18': 'fondo de la miniatura de una pantalla al aire mientras carga (el oscuro de la parroquia de ejemplo)',
+  '#3b4a5c': 'fondo de la miniatura «En vivo»: hace de cámara detrás de los rótulos',
+};
+
+const RE_COLOR = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/g;
+const sinComentarios = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+describe('hojas pv-: sin colores fijos', () => {
+  for (const hoja of HOJAS) {
+    it(`${hoja}: todo color sale de una variable --pv-`, () => {
+      const fijos = (sinComentarios(leer(hoja)).match(RE_COLOR) ?? []).map((c) => c.toLowerCase()).filter((c) => !(c in PERMITIDOS));
+      expect(fijos).toEqual([]);
+    });
+    it(`${hoja}: sin nombres de color (white, black) ni Montserrat como letra de la interfaz`, () => {
+      const css = sinComentarios(leer(hoja));
+      expect(css).not.toMatch(/:\s*(white|black)\b/);
+      expect(css).not.toContain('Montserrat');
+    });
+  }
+  it('cada color permitido se usa de verdad (la lista no guarda sobrantes)', () => {
+    const todo = HOJAS.map((h) => sinComentarios(leer(h)).toLowerCase()).join('\n');
+    for (const color of Object.keys(PERMITIDOS)) expect(todo, color).toContain(color);
+  });
+  it('la lista cubre todas las hojas que importa el editor', () => {
+    const importadas = [
+      leer('app/editor/layout.tsx'),
+      leer('app/editor/admin/layout.tsx'),
+      leer('app/editor/p/[slug]/publicar/page.tsx'),
+    ].join('\n');
+    const nombres = [...importadas.matchAll(/estilos\/([a-z-]+\.css)/g)].map((m) => m[1]).filter((n) => n !== 'tokens.css' && n !== 'fuentes.css');
+    for (const n of nombres) expect(HOJAS).toContain(`app/estilos/${n}`);
+    expect(nombres.length).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe('formas del rediseño', () => {
+  const css = leer('app/estilos/componentes.css');
+  const reglaDe = (hoja: string, selector: string) =>
+    hoja.match(new RegExp(String.raw`(?:^|\n)${escapar(selector)}\s*\{([^}]*)\}`))?.[1] ?? '';
+  const regla = (selector: string) => reglaDe(css, selector);
+  it('botones de 40 px (44 en pantallas angostas), radio medio; primario con su texto y su hover', () => {
+    expect(regla('.pv-boton')).toMatch(/min-height:\s*40px/);
+    expect(regla('.pv-boton')).toMatch(/border-radius:\s*var\(--pv-radio-medio\)/);
+    expect(css).toMatch(/@media \(max-width: 720px\)\s*\{\s*\.pv-boton\s*\{[^}]*min-height:\s*44px/);
+    expect(regla('.pv-boton--primario')).toMatch(/background:\s*var\(--pv-primario\)/);
+    expect(regla('.pv-boton--primario')).toMatch(/color:\s*var\(--pv-sobre-primario\)/);
+    expect(css).toMatch(/\.pv-boton--primario:hover[^{]*\{[^}]*background:\s*var\(--pv-primario-encima\)/);
+    expect(regla('.pv-boton--secundario')).toMatch(/background:\s*transparent/);
+    expect(regla('.pv-boton--secundario')).toMatch(/border:\s*1px solid var\(--pv-borde-fuerte\)/);
+  });
+  it('campos de 44 px con borde fuerte y fondo de superficie', () => {
+    const campo = css.match(/\.pv-campo-control,\s*\.pv-campo-select\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(campo).toMatch(/min-height:\s*44px/);
+    expect(campo).toMatch(/border:\s*1px solid var\(--pv-borde-fuerte\)/);
+    expect(campo).toMatch(/background:\s*var\(--pv-superficie\)/);
+    expect(campo).toMatch(/border-radius:\s*var\(--pv-radio-medio\)/);
+  });
+  it('chips discretos: radio chico, borde de 1 px y un punto del color del estado', () => {
+    expect(regla('.pv-chip')).toMatch(/border-radius:\s*var\(--pv-radio-chico\)/);
+    expect(regla('.pv-chip')).toMatch(/border:\s*1px solid/);
+    expect(regla('.pv-chip::before')).toMatch(/border-radius:\s*50%/);
+    expect(regla('.pv-chip::before')).toMatch(/background:\s*currentColor/);
+  });
+  it('tarjetas y diálogos con radio grande y fondo de superficie; cabecera de tabla en superficie-2', () => {
+    expect(regla('.pv-tarjeta')).toMatch(/border-radius:\s*var\(--pv-radio-grande\)/);
+    expect(regla('.pv-tarjeta')).toMatch(/background:\s*var\(--pv-superficie\)/);
+    expect(regla('.pv-dialogo')).toMatch(/border-radius:\s*var\(--pv-radio-grande\)/);
+    expect(regla('.pv-dialogo')).toMatch(/background:\s*var\(--pv-superficie\)/);
+    expect(regla('.pv-tabla-cabecera')).toMatch(/background:\s*var\(--pv-superficie-2\)/);
+  });
+  it('los títulos de página van en Newsreader 600', () => {
+    const titulos: [string, string][] = [
+      ['app/estilos/marco.css', '.pv-titulo-acceso'],
+      ['app/estilos/marco.css', '.pv-cuenta-titulo'],
+      ['app/estilos/marco.css', '.pv-elegir-titulo'],
+      ['app/estilos/marco.css', '.pv-muestrario-titulo'],
+      ['app/estilos/editor-marco.css', '.pv-seccion-titulo'],
+      ['app/estilos/facebook.css', '.pv-fb-titulo'],
+      ['app/estilos/facebook.css', '.pv-fbt-titulo'],
+      ['app/estilos/admin.css', '.pv-admin-titulo'],
+    ];
+    for (const [hoja, selector] of titulos) {
+      const r = reglaDe(leer(hoja), selector);
+      expect(r, selector).toMatch(/font-family:\s*var\(--pv-letra-titulo\)/);
+      expect(r, selector).toMatch(/font-weight:\s*600/);
+      expect(r, selector).toMatch(/letter-spacing:\s*-0?\.015em/);
+    }
+  });
+  it('ningún peso 800 o 900 queda en las hojas (los fuertes son 700)', () => {
+    for (const hoja of HOJAS) expect(leer(hoja), hoja).not.toMatch(/font-weight:\s*[89]00/);
+  });
+  it('la franja ya no pinta texto blanco fijo: usa las variables', () => {
+    const marco = leer('app/estilos/marco.css');
+    const r = reglaDe(marco, '.pv-encabezado');
+    expect(r).toMatch(/background:\s*var\(--pv-encabezado\)/);
+    expect(r).toMatch(/color:\s*var\(--pv-texto\)/);
+    expect(r).toMatch(/border-bottom:\s*1px solid var\(--pv-borde\)/);
+    expect(reglaDe(marco, '.pv-avatar')).toMatch(/color:\s*var\(--pv-sobre-primario\)/);
+    // El logo es un PNG blanco: sobre la superficie clara necesita su fondo.
+    expect(reglaDe(marco, '.pv-encabezado-logo')).toMatch(/background:\s*var\(--pv-logo-fondo\)/);
+  });
+  it('las vistas previas no siguen el modo: fondo fijo y color-scheme propio (si no, Chrome les pone fondo opaco)', () => {
+    const marco = leer('app/estilos/editor-marco.css');
+    expect(reglaDe(marco, '.pv-previa-marco')).toMatch(/background:\s*#0c3562/);
+    expect(reglaDe(marco, '.pv-previa-marco')).toMatch(/color-scheme:\s*light/);
+    expect(reglaDe(marco, '.pv-version-marco')).toMatch(/background:\s*#0c3562/);
+    expect(reglaDe(marco, '.pv-version-marco')).toMatch(/color-scheme:\s*light/);
+    expect(reglaDe(leer('app/estilos/editor-estilo.css'), '.pv-pantalla-miniatura')).toMatch(/color-scheme:\s*light/);
   });
 });

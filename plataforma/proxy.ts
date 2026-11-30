@@ -17,7 +17,9 @@ export { esFalloDeConexion }; // vive en lib/conexion.ts (también lo usa lib/se
 /**
  * La página que se muestra (con 503) en lugar de mandar a entrar cuando Supabase no responde:
  * la tarjeta «Sin conexión» de A5 bajo la franja del encabezado. HTML suelto con estilos en línea
- * (el proxy no pasa por los layouts); Montserrat sale de /fuentes, sin red de terceros.
+ * (el proxy no pasa por los layouts); las letras salen de /sitio/fuentes, sin red de terceros.
+ * Rediseño (2026-11-30): los colores del editor en claro y en oscuro. Aquí no se puede leer el modo
+ * guardado antes de pintar sin un guion, así que sigue al sistema (prefers-color-scheme).
  */
 function paginaSinConexion(): NextResponse {
   const m = MENSAJES_ACCESO['sin-conexion'];
@@ -25,20 +27,23 @@ function paginaSinConexion(): NextResponse {
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${m.titulo} · Parroquia en Vivo</title>
 <style>
-@font-face{font-family:'Montserrat';font-weight:600;font-display:swap;src:url('/fuentes/montserrat-latin-600-normal.woff2') format('woff2')}
-@font-face{font-family:'Montserrat';font-weight:700;font-display:swap;src:url('/fuentes/montserrat-latin-700-normal.woff2') format('woff2')}
-@font-face{font-family:'Montserrat';font-weight:800;font-display:swap;src:url('/fuentes/montserrat-latin-800-normal.woff2') format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-weight:400;font-display:swap;src:url('/sitio/fuentes/hanken-grotesk-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-weight:600;font-display:swap;src:url('/sitio/fuentes/hanken-grotesk-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-weight:700;font-display:swap;src:url('/sitio/fuentes/hanken-grotesk-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Newsreader';font-weight:600;font-display:swap;src:url('/sitio/fuentes/newsreader-latin-600-normal.woff2') format('woff2')}
+:root{color-scheme:light;--fondo:#F4FBFF;--superficie:#FFFFFF;--texto:#0F1726;--suave:#51607A;--borde:#D9E7F5;--borde-fuerte:#7E93AD;--primario:#0B4EA2}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#061224;--superficie:#0C1B33;--texto:#F1F6FB;--suave:#9DB0C8;--borde:#1C3155;--borde-fuerte:#4A6796;--primario:#61C2E6}}
 *{box-sizing:border-box}
-body{margin:0;background:#f4f7fb;color:#14223a;font-family:'Montserrat',sans-serif}
-header{height:64px;background:#0c3562;color:#fff;display:flex;align-items:center;padding:0 28px;font-weight:800;font-size:16px}
+body{margin:0;background:var(--fondo);color:var(--texto);font-family:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+header{height:64px;background:var(--superficie);border-bottom:1px solid var(--borde);display:flex;align-items:center;padding:0 28px;font-family:'Newsreader',Georgia,'Times New Roman',serif;font-weight:600;font-size:19px;letter-spacing:-.015em}
 main{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 64px);padding:24px 16px}
-.tarjeta{width:min(440px,100%);background:#fff;border:1px solid #d5e0ee;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.tarjeta{width:min(440px,100%);background:var(--superficie);border:1px solid var(--borde);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:10px}
 .cabeza{display:flex;align-items:center;gap:10px}
-.punto{width:10px;height:10px;border-radius:50%;background:#1155a4;flex-shrink:0}
-h1{margin:0;font-size:16px;font-weight:800}
-p{margin:0;font-size:14px;line-height:1.5;color:#56657a}
-a{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1.5px solid #d5e0ee;border-radius:10px;background:#fff;color:#14223a;font-weight:700;font-size:15px;text-decoration:none}
-a:focus-visible{outline:3px solid #1155a4;outline-offset:2px}
+.punto{width:10px;height:10px;border-radius:50%;background:var(--primario);flex-shrink:0}
+h1{margin:0;font-size:16px;font-weight:700}
+p{margin:0;font-size:14px;line-height:1.5;color:var(--suave)}
+a{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--borde-fuerte);border-radius:8px;background:transparent;color:var(--texto);font-weight:600;font-size:14px;text-decoration:none}
+a:focus-visible{outline:3px solid var(--primario);outline-offset:2px}
 </style></head>
 <body><header>Parroquia en Vivo</header><main><div class="tarjeta"><div class="cabeza"><span class="punto" aria-hidden="true"></span><h1>${m.titulo}</h1></div><p role="alert">${m.texto}</p><a href="">Reintentar</a></div></main></body>
 </html>`;
