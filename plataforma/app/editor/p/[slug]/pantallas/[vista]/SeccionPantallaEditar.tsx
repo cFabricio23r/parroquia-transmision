@@ -42,10 +42,12 @@ import { hrefSeccion } from '../../../../../../lib/editor/secciones';
 import { Boton } from '../../../../../componentes/Boton';
 import { CajaRevisar } from '../../../../../componentes/CajaRevisar';
 import { CampoColor } from '../../../../../componentes/CampoColor';
+import { Chip } from '../../../../../componentes/Chip';
 import { CampoSelect } from '../../../../../componentes/CampoSelect';
 import { CampoTextoDePantalla } from './CampoTextoDePantalla';
 import { DeslizadoresFoto } from '../../../../../componentes/DeslizadoresFoto';
 import { Dialogo } from '../../../../../componentes/Dialogo';
+import { Grupo } from '../../../../../componentes/Grupo';
 import { Interruptor } from '../../../../../componentes/Interruptor';
 import { ListaTipografias } from '../../../../../componentes/ListaTipografias';
 import { Segmentado } from '../../../../../componentes/Segmentado';
@@ -172,17 +174,23 @@ export function SeccionPantallaEditar({ vista }: { vista: string }) {
   const fotoActual = texto(fondo.imagen);
   const imagenActual = texto(p.imagen);
   const opcionesImagen = opcionesImagenFija(borrador, imagenActual);
+  const tamanos = TAMANOS_DE_VISTA[vista] ?? [];
+  const letras = LETRAS_DE_VISTA[vista] ?? [];
 
   return (
     <section className="pv-seccion-form" aria-labelledby="pv-titulo-pantalla">
       <Migas items={[{ texto: 'Pantallas', href: hrefPantallas }, { texto: v.nombre }]} />
-      <h1 id="pv-titulo-pantalla" className="pv-seccion-titulo">
-        {v.titulo}
-      </h1>
+      <div className="pv-seccion-titulo-fila">
+        <h1 id="pv-titulo-pantalla" className="pv-seccion-titulo">
+          {v.titulo}
+        </h1>
+        {/* El mismo estado que muestra la lista de pantallas. */}
+        {p.modo === 'personalizada' ? <Chip tono="azul">Personalizada</Chip> : <Chip tono="gris">Como viene</Chip>}
+      </div>
 
       {v.conFondoEImagen && (
-        <>
-          <div className="pv-estilo-grupo">
+        <Grupo id="pv-pantalla-fondo" titulo="Fondo e imagen">
+          <div className="pv-estilo-grupo pv-grupo-parte">
             <Segmentado etiqueta="Fondo" opciones={OPCIONES_FONDO} valor={opcionFondo(p)} onCambiar={elegirFondo} />
             {opcionFondo(p) === 'galeria' && (
               <CampoSelect
@@ -221,7 +229,7 @@ export function SeccionPantallaEditar({ vista }: { vista: string }) {
               </p>
             )}
           </div>
-          <div className="pv-estilo-grupo">
+          <div className="pv-estilo-grupo pv-grupo-parte">
             <Segmentado etiqueta="Imagen grande" opciones={OPCIONES_IMAGEN} valor={opcionImagen(p)} onCambiar={elegirImagen} />
             {opcionImagen(p) === 'fija' && (
               <CampoSelect id="pantalla-imagen" etiqueta="¿Cuál imagen?" value={imagenActual} onChange={(e) => poner({ imagen: e.target.value })}>
@@ -236,13 +244,15 @@ export function SeccionPantallaEditar({ vista }: { vista: string }) {
             {deslizadores('imagen', 'Mover la foto')}
             <CajaRevisar problemas={avisosDePantallas(borrador, vista)} />
           </div>
-          <Segmentado
-            etiqueta="Distribución"
-            opciones={OPCIONES_DISTRIBUCION}
-            valor={texto(p.distribucion) || 'izquierda'}
-            onCambiar={(d) => poner({ distribucion: d })}
-          />
-        </>
+          <div className="pv-grupo-parte">
+            <Segmentado
+              etiqueta="Distribución"
+              opciones={OPCIONES_DISTRIBUCION}
+              valor={texto(p.distribucion) || 'izquierda'}
+              onCambiar={(d) => poner({ distribucion: d })}
+            />
+          </div>
+        </Grupo>
       )}
 
       <section className="pv-tarjeta-opciones" aria-labelledby="pv-que-se-muestra">
@@ -271,45 +281,53 @@ export function SeccionPantallaEditar({ vista }: { vista: string }) {
         ))}
       </section>
 
-      {(TAMANOS_DE_VISTA[vista] ?? []).map((t) => (
-        <Segmentado
-          key={t.cual}
-          etiqueta={t.etiqueta}
-          opciones={OPCIONES_TAMANO_TEXTO}
-          valor={tamanoDe(p, t.cual)}
-          onCambiar={(valor) => poner({ tamanos: conTamano(p, t.cual, valor).tamanos })}
-        />
-      ))}
+      {tamanos.length + letras.length > 0 && (
+        <Grupo id="pv-pantalla-letra" titulo="Letra y tamaño">
+          {tamanos.map((t) => (
+            <Segmentado
+              key={t.cual}
+              etiqueta={t.etiqueta}
+              opciones={OPCIONES_TAMANO_TEXTO}
+              valor={tamanoDe(p, t.cual)}
+              onCambiar={(valor) => poner({ tamanos: conTamano(p, t.cual, valor).tamanos })}
+            />
+          ))}
 
-      {(LETRAS_DE_VISTA[vista] ?? []).map((cual) => {
-        // Producción no sigue el estilo de todas las pantallas: su letra de siempre es Montserrat.
-        const enProduccion = vista === 'produccion';
-        const deSiempre = enProduccion ? 'montserrat' : '';
-        const titulo = cual === 'titulo';
-        return (
-          <ListaTipografias
-            key={cual}
-            etiqueta={enProduccion ? 'Letra del nombre' : titulo ? 'Letra del título' : 'Letra de la frase'}
-            nombre={`pantalla-letra-${cual}`}
-            opciones={enProduccion ? OPCIONES_TIPOGRAFIA : titulo ? OPCIONES_LETRA_TITULO_VISTA : OPCIONES_LETRA_FRASE_VISTA}
-            familias={titulo ? FAMILIA_TIPOGRAFIA : FAMILIA_LETRA_FRASE}
-            valor={letraDe(p, cual, deSiempre)}
-            onCambiar={(valor) => poner({ letras: conLetra(p, cual, valor, deSiempre).letras })}
-          />
-        );
-      })}
+          {letras.map((cual) => {
+            // Producción no sigue el estilo de todas las pantallas: su letra de siempre es Montserrat.
+            const enProduccion = vista === 'produccion';
+            const deSiempre = enProduccion ? 'montserrat' : '';
+            const titulo = cual === 'titulo';
+            return (
+              <ListaTipografias
+                key={cual}
+                etiqueta={enProduccion ? 'Letra del nombre' : titulo ? 'Letra del título' : 'Letra de la frase'}
+                nombre={`pantalla-letra-${cual}`}
+                opciones={enProduccion ? OPCIONES_TIPOGRAFIA : titulo ? OPCIONES_LETRA_TITULO_VISTA : OPCIONES_LETRA_FRASE_VISTA}
+                familias={titulo ? FAMILIA_TIPOGRAFIA : FAMILIA_LETRA_FRASE}
+                valor={letraDe(p, cual, deSiempre)}
+                onCambiar={(valor) => poner({ letras: conLetra(p, cual, valor, deSiempre).letras })}
+              />
+            );
+          })}
+        </Grupo>
+      )}
 
-      {v.textos.map((t) => (
-        <CampoTextoDePantalla
-          key={t.clave}
-          campo={t}
-          valor={textos[t.clave] ?? texto(objeto(p.textos)[t.clave])}
-          onCambiar={(valor) => escribir(t.clave, valor)}
-        />
-      ))}
+      {v.textos.length > 0 && (
+        <Grupo id="pv-pantalla-textos" titulo="Textos">
+          {v.textos.map((t) => (
+            <CampoTextoDePantalla
+              key={t.clave}
+              campo={t}
+              valor={textos[t.clave] ?? texto(objeto(p.textos)[t.clave])}
+              onCambiar={(valor) => escribir(t.clave, valor)}
+            />
+          ))}
+        </Grupo>
+      )}
 
       {existe && (
-        <div>
+        <div className="pv-seccion-pie">
           <Boton variante="secundario" onClick={() => setConfirmar(true)}>
             Volver a como venía
           </Boton>

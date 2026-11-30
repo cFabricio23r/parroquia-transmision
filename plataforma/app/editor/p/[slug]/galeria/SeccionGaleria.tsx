@@ -12,6 +12,8 @@ import { DialogoSubir } from './DialogoSubir';
 export const TEXTO_GALERIA = 'Las imágenes que usan las pantallas y los tipos de transmisión.';
 export const NOTA_CUSTODIA = 'La custodia común de la Pastoral está siempre disponible, aunque no subas una propia.';
 export const TEXTO_VACIA = 'Todavía no hay imágenes. Sube la primera con «+ Subir imagen».';
+/** Cuántas imágenes hay del tope, al lado del título: «4 de 30». */
+export const textoConteoGaleria = (cuantas: number) => `${cuantas} de ${MAX_GALERIA}`;
 
 const FILTROS: { valor: string | null; texto: string }[] = [{ valor: null, texto: 'Todas' }, ...ETIQUETAS_GALERIA];
 
@@ -28,7 +30,10 @@ export function SeccionGaleria() {
     <>
       <div className="pv-galeria-cabeza">
         <div className="pv-seccion-cabeza">
-          <h1 className="pv-seccion-titulo">Galería</h1>
+          <div className="pv-seccion-titulo-fila">
+            <h1 className="pv-seccion-titulo">Galería</h1>
+            <span className="pv-conteo">{textoConteoGaleria(imagenes.length)}</span>
+          </div>
           <p className="pv-seccion-texto">{TEXTO_GALERIA}</p>
         </div>
         <div className="pv-galeria-subir">
@@ -81,7 +86,7 @@ export function SeccionGaleria() {
           })}
         </ul>
       )}
-      {imagenes.length === 0 && <p className="pv-galeria-nota">{TEXTO_VACIA}</p>}
+      {imagenes.length === 0 && <p className="pv-galeria-nota pv-vacio">{TEXTO_VACIA}</p>}
       <p className="pv-galeria-nota">{NOTA_CUSTODIA}</p>
       <DialogoSubir abierto={subir} onCerrar={() => setSubir(false)} />
       <DialogoEditarImagen imagen={editar} onCerrar={() => setEditar(null)} />

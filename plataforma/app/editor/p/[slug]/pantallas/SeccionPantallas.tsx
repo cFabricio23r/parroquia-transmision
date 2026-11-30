@@ -13,6 +13,7 @@ import { FAMILIA_TIPOGRAFIA, OPCIONES_TIPOGRAFIA } from '../../../../../lib/edit
 import { Boton } from '../../../../componentes/Boton';
 import { CajaRevisar } from '../../../../componentes/CajaRevisar';
 import { Chip } from '../../../../componentes/Chip';
+import { Grupo } from '../../../../componentes/Grupo';
 import { ListaTipografias } from '../../../../componentes/ListaTipografias';
 import { Segmentado } from '../../../../componentes/Segmentado';
 import { CabezaSeccion } from '../CabezaSeccion';
@@ -35,29 +36,28 @@ export function SeccionPantallas() {
     <>
       <CabezaSeccion titulo="Pantallas de OBS" texto={TEXTO_PANTALLAS} />
       <CajaRevisar problemas={estados.pantallas.avisos} />
-      <section className="pv-tarjeta-opciones pv-estilo-pantallas" aria-labelledby="pv-estilo-pantallas">
-        <h2 id="pv-estilo-pantallas" className="pv-subtitulo">
-          Estilo de todas las pantallas
-        </h2>
-        <ListaTipografias
-          etiqueta="Letra del título"
-          nombre="pantallas-letra-titulo"
-          opciones={OPCIONES_TIPOGRAFIA}
-          familias={FAMILIA_TIPOGRAFIA}
-          valor={valorEstilo('letraTitulo', 'montserrat')}
-          onCambiar={ponerEstilo('letraTitulo')}
-        />
-        <ListaTipografias
-          etiqueta="Letra de la frase"
-          nombre="pantallas-letra-frase"
-          opciones={OPCIONES_LETRA_FRASE}
-          familias={FAMILIA_LETRA_FRASE}
-          valor={valorEstilo('letraFrase', 'vibes')}
-          onCambiar={ponerEstilo('letraFrase')}
-        />
-        <Segmentado etiqueta="Tamaño del logo" opciones={OPCIONES_TAMANO} valor={valorEstilo('logo', 'normal')} onCambiar={ponerEstilo('logo')} />
+      <Grupo id="pv-estilo-pantallas" titulo="Estilo de todas las pantallas" className="pv-estilo-pantallas">
+        <div className="pv-estilo-pantallas-campos">
+          <ListaTipografias
+            etiqueta="Letra del título"
+            nombre="pantallas-letra-titulo"
+            opciones={OPCIONES_TIPOGRAFIA}
+            familias={FAMILIA_TIPOGRAFIA}
+            valor={valorEstilo('letraTitulo', 'montserrat')}
+            onCambiar={ponerEstilo('letraTitulo')}
+          />
+          <ListaTipografias
+            etiqueta="Letra de la frase"
+            nombre="pantallas-letra-frase"
+            opciones={OPCIONES_LETRA_FRASE}
+            familias={FAMILIA_LETRA_FRASE}
+            valor={valorEstilo('letraFrase', 'vibes')}
+            onCambiar={ponerEstilo('letraFrase')}
+          />
+          <Segmentado etiqueta="Tamaño del logo" opciones={OPCIONES_TAMANO} valor={valorEstilo('logo', 'normal')} onCambiar={ponerEstilo('logo')} />
+        </div>
         <p className="pv-nota-campo">{ALCANCE_ESTILO}</p>
-      </section>
+      </Grupo>
       <div className="pv-pantallas-grilla">
         {VISTAS_PANTALLA.map((v) => {
           const personalizada = objeto(pantallas[v.vista]).modo === 'personalizada';

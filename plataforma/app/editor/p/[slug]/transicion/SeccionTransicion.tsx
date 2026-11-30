@@ -14,6 +14,7 @@ import {
   type VersionTransicion,
 } from '../../../../../lib/editor/transicion';
 import { Boton } from '../../../../componentes/Boton';
+import { Grupo } from '../../../../componentes/Grupo';
 import { CabezaSeccion } from '../CabezaSeccion';
 import { useBorrador } from '../ProveedorBorrador';
 import { OpcionesTransicion, PasosObs } from './OpcionesTransicion';
@@ -99,31 +100,35 @@ export function SeccionTransicion() {
   return (
     <section className="pv-seccion-form" aria-labelledby="pv-titulo-transicion">
       <CabezaSeccion titulo={<span id="pv-titulo-transicion">Transición</span>} texto={TEXTO_TRANSICION} />
-      <OpcionesTransicion borrador={borrador} onCambiar={(t) => cambiar('transicion', t)} deshabilitado={armando} />
-      <div className="pv-transicion-descarga">
-        <Boton
-          onClick={descargar}
-          disabled={puede === false || armando || undefined}
-          aria-describedby={puede === false ? 'pv-transicion-sin-navegador' : undefined}
-        >
-          {armando ? 'Armando el video…' : 'Descargar transición'}
-        </Boton>
-        {puede === false && (
-          <p id="pv-transicion-sin-navegador" className="pv-campo-ayuda">
-            {NOTA_SIN_NAVEGADOR}
-          </p>
-        )}
-        {error && (
-          <p className="pv-campo-error" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-      <div className="pv-transicion-obs">
-        <h2 className="pv-subtitulo">Cómo cargarla en OBS</h2>
-        <PasosObs duracion={duracion} />
-        <p className="pv-campo-ayuda">{NOTA_DESCARGAR_DE_NUEVO}</p>
-      </div>
+      <Grupo id="pv-transicion-opciones" titulo="Cómo se ve">
+        <OpcionesTransicion borrador={borrador} onCambiar={(t) => cambiar('transicion', t)} deshabilitado={armando} />
+      </Grupo>
+      <Grupo id="pv-transicion-video" titulo="Video para OBS">
+        <div className="pv-transicion-descarga">
+          <Boton
+            onClick={descargar}
+            disabled={puede === false || armando || undefined}
+            aria-describedby={puede === false ? 'pv-transicion-sin-navegador' : undefined}
+          >
+            {armando ? 'Armando el video…' : 'Descargar transición'}
+          </Boton>
+          {puede === false && (
+            <p id="pv-transicion-sin-navegador" className="pv-campo-ayuda">
+              {NOTA_SIN_NAVEGADOR}
+            </p>
+          )}
+          {error && (
+            <p className="pv-campo-error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+        <div className="pv-transicion-obs">
+          <h3 className="pv-subtitulo">Cómo cargarla en OBS</h3>
+          <PasosObs duracion={duracion} />
+          <p className="pv-campo-ayuda">{NOTA_DESCARGAR_DE_NUEVO}</p>
+        </div>
+      </Grupo>
     </section>
   );
 }
