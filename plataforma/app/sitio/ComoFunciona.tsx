@@ -16,6 +16,7 @@ export function ComoFunciona() {
             Tres momentos, del escritorio al altar.
           </h2>
           <p className="lede">El editor y la app comparten los mismos datos. Lo que publicas en la semana llega al celular el domingo.</p>
+          <p className="st-ilustracion">Los dibujos de esta sección son ilustraciones: la app y el editor pueden verse distinto.</p>
         </div>
         <ol className="st-pasos">
           {PASOS.map((p, i) => (

@@ -2,12 +2,10 @@
 import type { Metadata } from 'next';
 import './estilos/sitio.css';
 import { IMG } from '../lib/sitio/contenido';
-import { GUION_TEMA } from '../lib/sitio/tema';
 import { ComoFunciona } from './sitio/ComoFunciona';
-import { EncabezadoSitio } from './sitio/Encabezado';
 import { Horario } from './sitio/Horario';
 import { Invitacion } from './sitio/Invitacion';
-import { Pie } from './sitio/Pie';
+import { MarcoSitio } from './sitio/MarcoSitio';
 import { Portada } from './sitio/Portada';
 import { QueOfrece } from './sitio/QueOfrece';
 import { Vicaria } from './sitio/Vicaria';
@@ -30,10 +28,7 @@ export const metadata: Metadata = {
 
 export default function PaginaInicio() {
   return (
-    <div className="sitio">
-      {/* Antes de pintar: pone el modo guardado para que la página no parpadee. */}
-      <script dangerouslySetInnerHTML={{ __html: GUION_TEMA }} />
-      <EncabezadoSitio />
+    <MarcoSitio enInicio>
       <main>
         <Portada />
         <Horario />
@@ -42,7 +37,6 @@ export default function PaginaInicio() {
         <Vicaria />
         <Invitacion />
       </main>
-      <Pie />
-    </div>
+    </MarcoSitio>
   );
 }

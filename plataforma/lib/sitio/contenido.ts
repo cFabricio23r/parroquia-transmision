@@ -1,5 +1,7 @@
 // Textos y datos de la página de inicio (/). Es un ejemplo fijo con los datos de Ciudad Arce: nada de
-// aquí lleva fechas, cifras de audiencia ni dice que hay una transmisión al aire ahora.
+// aquí lleva fechas, cifras de audiencia ni dice que hay una transmisión al aire ahora. Las capturas de
+// estaticos/sitio/img se hicieron sin la fecha del día ni la cuenta de días; solo muestran la fiesta
+// patronal (8 de diciembre), que se repite cada año.
 
 export const RUTA_ENTRAR = '/editor/entrar';
 
@@ -47,7 +49,7 @@ export const GALERIA = [
     alt: 'Pantalla de Inicio: «En breve comenzamos», con la imagen de la Inmaculada y el templo de fondo',
     etiqueta: 'Pantalla · Inicio',
     titulo: 'Antes de empezar',
-    texto: 'La pantalla de espera, con la imagen de tu patrono, tu templo de fondo y la cuenta de días para la fiesta patronal.',
+    texto: 'La pantalla de espera, con la imagen de tu patrono y tu templo de fondo.',
   },
   {
     img: 'misa-evangelio-chica.jpg',

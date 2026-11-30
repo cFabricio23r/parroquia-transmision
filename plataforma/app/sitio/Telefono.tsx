@@ -5,8 +5,8 @@ import { Icono } from './Iconos';
 import { Visor } from './Marcas';
 
 const ROTULO = {
-  vivo: 'Ilustración de la app al aire: la cámara con el rótulo del Evangelio y la lista de rótulos para tocar',
-  previa: 'Ilustración de la app antes de empezar: vista previa de la cámara, la página de Facebook y el botón para iniciar',
+  vivo: 'Dibujo ilustrativo de la app al aire: la cámara con el rótulo del Evangelio y la lista de rótulos para tocar',
+  previa: 'Dibujo ilustrativo de la app antes de empezar: vista previa de la cámara, la página de Facebook y el botón para iniciar',
 } as const;
 
 export function Telefono({ variante, compacto = false }: { variante: 'vivo' | 'previa'; compacto?: boolean }) {

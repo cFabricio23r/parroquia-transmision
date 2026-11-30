@@ -6,6 +6,7 @@ import Privacidad from '../../app/(legal)/privacidad/page';
 import Terminos from '../../app/(legal)/terminos/page';
 import EliminarDatos from '../../app/(legal)/eliminar-datos/page';
 import { CONTACTO, ACTUALIZADO } from '../../lib/legal';
+import { GUION_TEMA } from '../../lib/sitio/tema';
 
 const paginas = [
   ['privacidad', Privacidad, 'Política de privacidad'],
@@ -22,6 +23,20 @@ describe('páginas legales', () => {
     expect(h).toContain(`href="${CONTACTO.href}"`);
     expect(h).toContain('<main');
     for (const [otra] of paginas) if (otra !== ruta) expect(h).toContain(`href="/${otra}"`);
+  });
+
+  it.each(paginas)('%s: usa el aspecto del sitio público, con su encabezado, su pie y el crédito', (_ruta, Pagina) => {
+    const h = renderToStaticMarkup(<Pagina />);
+    expect(h.match(/<div class="sitio">/g)).toHaveLength(1);
+    expect(h).toContain('<main class="st-legal">');
+    expect(h.match(/<header[\s>]/g)).toHaveLength(1);
+    expect(h.match(/<footer[\s>]/g)).toHaveLength(1);
+    expect(h.match(/aria-label="Hecho por Comunicaciones Parroquia Ciudad Arce"/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(h).toContain('href="/editor/entrar"');
+    expect(h).toContain('href="/#que-ofrece"');
+    expect(h).toContain('aria-label="Cambiar entre modo claro y oscuro"');
+    expect(h).toContain(`<script>${GUION_TEMA}</script>`);
+    expect(h).not.toContain('pv-');
   });
 
   it('el contacto es un enlace https o un mailto válido', () => {

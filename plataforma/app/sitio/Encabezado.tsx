@@ -3,7 +3,8 @@ import { NAVEGACION, RUTA_ENTRAR } from '../../lib/sitio/contenido';
 import { BotonTema } from './BotonTema';
 import { Credito, MarcaPalabra, Visor } from './Marcas';
 
-export function EncabezadoSitio() {
+/** `enInicio`: los enlaces van a secciones de esta misma página; en las demás páginas, a las de `/`. */
+export function EncabezadoSitio({ enInicio = false }: { enInicio?: boolean }) {
   return (
     <header className="lp-nav">
       <div className="lp-wrap st-nav">
@@ -17,7 +18,7 @@ export function EncabezadoSitio() {
         </span>
         <nav className="links st-solo-ancho" aria-label="Secciones">
           {NAVEGACION.map((n) => (
-            <a key={n.href} href={n.href}>
+            <a key={n.href} href={(enInicio ? '' : '/') + n.href}>
               {n.texto}
             </a>
           ))}

@@ -9,7 +9,7 @@ import { Portada } from '../../app/sitio/Portada';
 const html = (e: ReactElement) => renderToStaticMarkup(e);
 const h = html(
   <>
-    <EncabezadoSitio />
+    <EncabezadoSitio enInicio />
     <Portada />
     <Horario />
   </>,
@@ -32,6 +32,13 @@ describe('parte de arriba del sitio', () => {
   });
   it('da el crédito en el encabezado y en la portada', () => {
     expect(h.match(/aria-label="Hecho por Comunicaciones Parroquia Ciudad Arce"/g)!.length).toBeGreaterThanOrEqual(2);
+  });
+  it('fuera de la página de inicio, el encabezado lleva a las secciones de /', () => {
+    const otra = html(<EncabezadoSitio />);
+    for (const n of ['#que-ofrece', '#como-funciona', '#vicaria']) expect(otra).toContain(`href="/${n}"`);
+  });
+  it('la portada avisa a la vista que es un ejemplo y no una transmisión en directo', () => {
+    expect(h).toMatch(/<b>Ejemplo<\/b> Así se ve una transmisión\. No es en directo\./);
   });
   it('la imagen de la portada es la misa con el rótulo real, y dice que es un ejemplo', () => {
     expect(h).toContain('src="/sitio/img/misa-evangelio.jpg"');

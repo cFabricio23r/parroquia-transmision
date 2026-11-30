@@ -4,7 +4,7 @@ Fuentes de la página de inicio (`/`). Se copiaron solo los archivos latinos de 
 
 | Archivos | Fuente | Paquete npm (versión exacta) | Licencia |
 |---|---|---|---|
-| `newsreader-latin-500-normal.woff2`, `newsreader-latin-600-normal.woff2`, `newsreader-latin-500-italic.woff2` | Newsreader | `@fontsource/newsreader@5.3.0` | SIL Open Font License 1.1 (`OFL-1.1`) |
+| `newsreader-latin-600-normal.woff2`, `newsreader-latin-500-italic.woff2` | Newsreader | `@fontsource/newsreader@5.3.0` | SIL Open Font License 1.1 (`OFL-1.1`) |
 | `hanken-grotesk-latin-400-normal.woff2`, `-500-`, `-600-`, `-700-normal.woff2` | Hanken Grotesk | `@fontsource/hanken-grotesk@5.3.0` | SIL Open Font License 1.1 (`OFL-1.1`) |
 
 Abajo, el texto del archivo `LICENSE` de cada paquete, tal como viene.

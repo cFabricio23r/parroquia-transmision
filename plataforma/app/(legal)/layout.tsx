@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
-import '../estilos/fuentes.css';
-import '../estilos/tokens.css';
-import '../estilos/base.css';
-import '../estilos/marco.css';
-import '../estilos/legal.css';
+// Las páginas legales usan el aspecto del sitio público (el de la página de inicio).
+import '../estilos/sitio.css';
 
 export default function LegalLayout({ children }: { children: ReactNode }) {
   return <>{children}</>;

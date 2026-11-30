@@ -9,6 +9,8 @@ import { GUION_TEMA } from '../../lib/sitio/tema';
 const h = renderToStaticMarkup(<PaginaInicio />);
 // Solo el texto que se lee: sin guiones, sin etiquetas ni atributos.
 const texto = h.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
+// Lo que oye un lector de pantalla y no se ve: textos alternativos y nombres.
+const atributos = [...h.matchAll(/\b(?:alt|aria-label|title)="([^"]*)"/g)].map((m) => m[1]).join(' | ');
 
 describe('página de inicio', () => {
   it('tiene un h1, un main, un header y un footer', () => {
@@ -61,7 +63,14 @@ describe('página de inicio', () => {
       ' 128',
     ]) {
       expect(texto, mal).not.toContain(mal);
+      expect(atributos, mal).not.toContain(mal);
     }
+    expect(atributos.length).toBeGreaterThan(400);
+  });
+  it('quien no tiene invitación tiene un enlace para pedir acceso, y las ilustraciones se anuncian como tales', () => {
+    expect(h).toMatch(new RegExp(`<a class="st-banda-contacto" href="${CONTACTO.href}"[^>]*>Escríbenos por Facebook para pedir acceso</a>`));
+    expect(texto).toContain('Los dibujos de esta sección son ilustraciones');
+    expect(atributos.match(/Dibujo ilustrativo/g)!.length).toBeGreaterThanOrEqual(4);
   });
   it('todas las imágenes tienen alt y están las seis pantallas de la galería', () => {
     expect(h.match(/<img\b/g)!.length).toBe(h.match(/<img\b[^>]*\balt="/g)!.length);

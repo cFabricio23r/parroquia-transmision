@@ -6,7 +6,7 @@ export function TarjetaEditor() {
     <div
       className="browser"
       role="img"
-      aria-label="Ilustración del editor web: los rótulos de la misa dominical, con un aviso de que falta la respuesta del salmo, y el botón Publicar"
+      aria-label="Dibujo ilustrativo del editor web: los rótulos de la misa dominical, con un aviso de que falta la respuesta del salmo, y el botón Publicar"
     >
       <div aria-hidden="true">
         <div className="bar">
