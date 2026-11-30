@@ -25,7 +25,9 @@ export function EncabezadoSitio() {
         <div className="row st-acciones">
           <BotonTema />
           <a className="btn btn-primary st-entrar" href={RUTA_ENTRAR}>
-            Iniciar sesión
+            {/* En celulares angostos no cabe el texto completo: se muestra uno u otro (CSS), nunca los dos. */}
+            <span className="st-largo">Iniciar sesión</span>
+            <span className="st-corto">Entrar</span>
           </a>
         </div>
       </div>

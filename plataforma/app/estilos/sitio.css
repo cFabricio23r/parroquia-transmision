@@ -321,6 +321,7 @@ html[data-st-tema="claro"]:has(.sitio), html[data-st-tema="claro"]:has(.sitio) b
 .sitio .st-acciones { gap: 8px; margin-left: 8px; }
 .sitio .st-entrar { min-height: 40px; }
 .sitio .st-credito-movil { display: none; }
+.sitio .st-corto { display: none; }
 
 /* Portada */
 .sitio .st-portada { display: grid; grid-template-columns: 488px minmax(0, 1fr); gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 80px; }
@@ -390,7 +391,7 @@ html[data-st-tema="claro"]:has(.sitio), html[data-st-tema="claro"]:has(.sitio) b
 .sitio .st-ed-parroquia { font-size: 11px; line-height: 14px; color: var(--st-tinta-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sitio .st-ed-titulo { font-size: 17px; line-height: 22px; margin-bottom: 6px; }
 .sitio .st-ed-falta { margin-left: auto; color: var(--st-aviso); font-size: 11px; padding: 1px 7px; }
-.sitio .st-ed-pie { gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--st-linea); }
+.sitio .st-ed-pie { flex-wrap: wrap; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--st-linea); }
 .sitio .st-ed-pie > span:first-child { font-size: 11px; line-height: 14px; color: var(--st-tinta-suave); white-space: nowrap; }
 .sitio .st-ed-publicar { margin-left: auto; min-height: 26px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
 .sitio .browser .bar span { margin-left: 8px; overflow: hidden; text-overflow: ellipsis; }
@@ -421,9 +422,17 @@ html[data-st-tema="claro"]:has(.sitio), html[data-st-tema="claro"]:has(.sitio) b
 .sitio .st-pie-enlaces { gap: 12px; align-items: flex-end; }
 .sitio .st-pie-enlaces nav { display: flex; gap: 24px; flex-wrap: wrap; }
 
+.sitio .chip-ok::before, .sitio .chip-warn::before { content: ""; width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--st-bien); }
+.sitio .chip-warn::before { background: var(--st-aviso); }
+.sitio .st-warn { background: var(--st-aviso); }
+
 /* ---------- Ancho medio: la portada y las secciones de dos columnas se apilan ---------- */
 @media (max-width: 1100px) {
-  .sitio .st-nav .links { display: none; }
+  .sitio .lp-nav .st-solo-ancho { display: none; }
+  .sitio .lp-nav { height: auto; flex-direction: column; align-items: stretch; }
+  .sitio .st-nav { height: 72px; }
+  .sitio .st-credito-movil { display: flex; align-items: center; min-height: 40px; padding: 8px 40px; border-top: 1px solid var(--st-linea); background: var(--st-superficie); }
+  .sitio .st-credito-movil .credito .n { white-space: normal; }
   .sitio .st-acciones { margin-left: auto; }
   .sitio .st-portada { grid-template-columns: minmax(0, 1fr); gap: 56px; }
   .sitio .st-portada-aire { max-width: 640px; }
@@ -440,10 +449,8 @@ html[data-st-tema="claro"]:has(.sitio), html[data-st-tema="claro"]:has(.sitio) b
 /* ---------- Celular (maqueta L-landing-movil, 390 px) ---------- */
 @media (max-width: 720px) {
   .sitio .lp-wrap { padding-left: 20px; padding-right: 20px; }
-  .sitio .lp-nav { height: auto; flex-direction: column; align-items: stretch; }
   .sitio .st-nav { height: 64px; gap: 12px; }
-  .sitio .st-solo-ancho { display: none; }
-  .sitio .st-credito-movil { display: flex; align-items: center; min-height: 40px; padding: 0 20px; border-top: 1px solid var(--st-linea); background: var(--st-superficie); }
+  .sitio .st-credito-movil { padding: 8px 20px; }
   .sitio .st-entrar { min-height: 36px; padding: 0 12px; font-size: 13px; }
   .sitio .hero-h { font-size: 40px; line-height: 44px; }
   .sitio .lede { font-size: 16px; line-height: 26px; }
@@ -483,4 +490,16 @@ html[data-st-tema="claro"]:has(.sitio), html[data-st-tema="claro"]:has(.sitio) b
   .sitio .st-pie-credito .credito .rule { display: none; }
   .sitio .st-pie-credito .credito .n { white-space: normal; }
   .sitio .st-pie-enlaces { align-items: flex-start; }
+}
+
+/* ---------- Celulares angostos (320–380 px): el encabezado se aprieta para no desbordar ---------- */
+@media (max-width: 380px) {
+  .sitio .st-largo { display: none; }
+  .sitio .st-corto { display: inline; }
+  .sitio .st-nav { gap: 8px; }
+  .sitio .st-marca { gap: 8px; }
+  .sitio .st-marca svg { width: 28px; height: 28px; }
+  .sitio .st-marca .serif { font-size: 16px !important; }
+  .sitio .hero-h { font-size: 36px; line-height: 40px; }
+  .sitio .st-ed-menu { width: 96px; }
 }
