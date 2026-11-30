@@ -7,8 +7,8 @@
      última línea por `export default SEMANA;`).
    - La app usa una copia byte a byte, app/src/generado/semana.js, que se actualiza con
      `npm --prefix app run copiar-vicaria`.
-   - Las páginas de vicaria/ NO lo cargan: el panel tiene su propio faltas(), y una prueba de
-     navegador comprueba que cuentan lo mismo.
+   - El panel lo carga para la lista de la semana (semana-panel.js); las demás páginas no. En En vivo
+     el panel usa su propio faltas(), y una prueba de navegador comprueba que cuentan lo mismo.
 
    Los nombres de nivel superior llevan el prefijo _sem para no chocar con los de las páginas; lo
    público vive solo dentro de SEMANA. Las fechas son 'AAAA-MM-DD' con aritmética en UTC: no dependen

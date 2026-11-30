@@ -42,7 +42,7 @@ let _syncParroquiaId = null;   // de la sesión actual; se olvida al salir
 let _syncEnCurso = null;
 let _syncOtraVez = false;
 let _syncTimer = null;
-let _syncOpciones = { alEstado() {}, alCambiarLista() {}, enVivo: () => false };
+let _syncOpciones = { alEstado() {}, alCambiarLista() {}, alSincronizar() {}, alSalir() {}, enVivo: () => false };
 
 function _syncModoApp() {
   try { return !!(document.documentElement && document.documentElement.classList.contains('modo-app')); } catch (e) { return false; }
@@ -283,6 +283,7 @@ async function _syncCorrerConSesion() {
       try { _syncOpciones.alCambiarLista(); } catch (e) {}
     }
     _syncAvisar('ok', subidas ? textoMigracion(subidas) : undefined);
+    _syncGancho('alSincronizar', pid);
     return 'ok';
   } finally {
     _syncSoltarCandado();
@@ -291,6 +292,11 @@ async function _syncCorrerConSesion() {
 
 function _syncAvisar(estado, texto) {
   try { _syncOpciones.alEstado(estado, texto || TEXTO_SYNC[estado] || ''); } catch (e) {}
+}
+
+/* Avisa a quien se colgó de la sincronización (la semana). No se espera y un error suyo no cambia nada. */
+function _syncGancho(nombre, dato) {
+  try { Promise.resolve(_syncOpciones[nombre](dato)).catch(() => {}); } catch (e) {}
 }
 
 /* Corre una sincronización. Si ya hay una en curso en este panel, devuelve esa misma y, al terminar, corre
@@ -367,12 +373,14 @@ function salirGuardadas() {
   salirNube();
   _syncOlvidarCierre();
   _syncParroquiaId = null;
+  _syncGancho('alSalir');
   _syncAvisar('sin-sesion');
 }
 
 function haySesionGuardadas() { return !_syncModoApp() && !!leerSesionNube(); }
 
-/* El panel lo llama una vez al cargar. opciones: { alEstado(estado, texto), alCambiarLista(), enVivo() }.
+/* El panel lo llama una vez al cargar. opciones: { alEstado(estado, texto), alCambiarLista(),
+   alSincronizar(parroquiaId) tras cada una que sale bien, alSalir(), enVivo() }.
    Con sesión sincroniza ya; después, cada 120 s (salvo con En vivo abierta) y al volver la conexión. */
 function iniciarSincronizacionGuardadas(opciones) {
   _syncOpciones = Object.assign({}, _syncOpciones, opciones || {});
