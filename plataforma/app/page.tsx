@@ -3,9 +3,14 @@ import type { Metadata } from 'next';
 import './estilos/sitio.css';
 import { IMG } from '../lib/sitio/contenido';
 import { GUION_TEMA } from '../lib/sitio/tema';
+import { ComoFunciona } from './sitio/ComoFunciona';
 import { EncabezadoSitio } from './sitio/Encabezado';
 import { Horario } from './sitio/Horario';
+import { Invitacion } from './sitio/Invitacion';
+import { Pie } from './sitio/Pie';
 import { Portada } from './sitio/Portada';
+import { QueOfrece } from './sitio/QueOfrece';
+import { Vicaria } from './sitio/Vicaria';
 
 const DESCRIPCION =
   'Una app para transmitir y un editor web para prepararlo todo: los rótulos, las pantallas, los avisos y la imagen de tu parroquia. Sin computadora en la iglesia.';
@@ -32,7 +37,12 @@ export default function PaginaInicio() {
       <main>
         <Portada />
         <Horario />
+        <QueOfrece />
+        <ComoFunciona />
+        <Vicaria />
+        <Invitacion />
       </main>
+      <Pie />
     </div>
   );
 }

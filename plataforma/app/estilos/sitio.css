@@ -303,7 +303,7 @@ html[data-st-tema="oscuro"] .sitio {
 }
 /* ---------- Disposición de la página (escritorio primero; celular abajo) ---------- */
 .sitio h1, .sitio h2, .sitio h3, .sitio p, .sitio ul, .sitio figure { margin: 0; }
-.sitio ul { padding: 0; list-style: none; }
+.sitio ul, .sitio ol { margin: 0; padding: 0; list-style: none; }
 .sitio img { display: block; height: auto; }
 .sitio .aire img, .sitio .scr img, .sitio .ph-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .sitio .links a:hover, .sitio .foot a:hover { color: var(--st-tinta); text-decoration: underline; text-underline-offset: 4px; }
