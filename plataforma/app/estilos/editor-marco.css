@@ -98,8 +98,13 @@
   .pv-editor-main--dos-columnas > .pv-previa--fija { position: sticky; top: 0; align-self: start; }
 }
 .pv-editor-main--avisos > .pv-previa { gap: 10px; }
-.pv-previa-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.pv-previa-tipo { width: 240px; flex-shrink: 0; }
+/* La cabeza es un rótulo chico en mayúsculas («VISTA PREVIA · AVISOS») con el tamaño del escenario a la derecha;
+   alta como la primera línea del título de la sección, para que la pantalla no quede pegada arriba. */
+.pv-previa-cabeza { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; min-height: 32px; }
+.pv-previa-cabeza .pv-subtitulo { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-texto-suave); }
+.pv-previa-medida { font-size: 12px; font-weight: 500; color: var(--pv-texto-suave); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pv-previa-tipo { width: 100%; }
+.pv-previa .pv-info { background: transparent; padding: 0 2px; color: var(--pv-texto-suave); }
 /* La vista previa pinta la página real que sale al aire: NO sigue el modo claro/oscuro. Fondo fijo (el azul
    de siempre, que se ve detrás de la capa transparente de rótulos) y color-scheme propio: si el <iframe>
    heredara «dark» y la página de adentro es «light», Chrome le pondría un fondo opaco. */
@@ -112,17 +117,21 @@
   overflow: hidden;
   background: #0c3562;
   color-scheme: light;
+  /* El aro la separa del fondo de la página en los dos modos (no tapa la pantalla: va por fuera). */
+  box-shadow: 0 0 0 1px var(--pv-borde);
 }
 
 /* Aviso de celular (Decisión 23): solo por debajo de 760 px. */
 .pv-editor-celular { display: none; grid-column: 1 / -1; }
 
 /* ---- Título de sección ---- */
-.pv-seccion-cabeza { display: flex; flex-direction: column; gap: 6px; }
+.pv-seccion-cabeza { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
 .pv-seccion-titulo { margin: 0; font-size: 28px; line-height: 1.15; font-family: var(--pv-letra-titulo); font-weight: 600; letter-spacing: -0.015em; }
 .pv-seccion-titulo:focus { outline: none; }
-.pv-seccion-texto { margin: 0; font-size: 14px; color: var(--pv-texto-suave); line-height: 1.5; }
+.pv-seccion-texto { margin: 0; font-size: 14px; color: var(--pv-texto-suave); line-height: 1.5; max-width: 68ch; }
 .pv-subtitulo { margin: 0; font-size: 16px; font-weight: 700; }
+/* El título con su chip de estado al lado («Personalizada» / «Como viene»). */
+.pv-seccion-titulo-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 
 /* ---- Anchos menores ---- */
 @media (max-width: 1100px) {
@@ -215,7 +224,7 @@
 }
 
 /* ---- Formularios de sección (Tareas 12–16) ---- */
-.pv-seccion-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pv-seccion-form { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .pv-fila-campos { display: flex; gap: 12px; align-items: flex-start; }
 .pv-fila-campos > * { flex: 1 1 0; min-width: 0; }
 .pv-pastillas { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -470,3 +479,97 @@
   .pv-avisos-cabeza { flex-direction: column; align-items: stretch; }
 }
 .pv-avisos-acciones { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* ==== Rediseño, tanda 3: el pulido de las secciones (Identidad … Pantallas) ==== */
+
+/* El conteo al lado del título («3 de 10», «4 de 30»): un dato, no un estado (sin punto). */
+.pv-conteo {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--pv-texto-medio);
+  border: 1px solid var(--pv-borde-fuerte);
+  border-radius: var(--pv-radio-chico);
+  padding: 3px 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* Lista vacía: un recuadro punteado con el texto al centro. */
+.pv-vacio {
+  border: 1px dashed var(--pv-borde-fuerte);
+  border-radius: var(--pv-radio-grande);
+  padding: 36px 20px;
+  text-align: center;
+}
+
+/* Identidad: las pastillas de contraste van pegadas a los colores que miden. */
+.pv-pastillas:empty { display: none; }
+.pv-grupo .pv-pastillas { margin-top: -4px; }
+
+/* Horarios: la tabla va dentro de su grupo, con el borde propio y el radio de los campos. */
+.pv-grupo .pv-tabla { border-radius: var(--pv-radio-medio); }
+.pv-tabla-horarios .pv-tabla-fila { min-height: 52px; }
+.pv-tabla-horarios .pv-tabla-cabecera { min-height: 0; }
+.pv-tabla-horarios .pv-tabla-fila > [role='cell'] { min-width: 0; overflow-wrap: anywhere; }
+
+/* Avisos: la fila elegida lleva la raya de la acción a la izquierda, además del fondo. */
+.pv-aviso-fila { transition: background-color 160ms ease; }
+.pv-aviso-fila--elegido { box-shadow: inset 3px 0 0 var(--pv-primario); }
+.pv-aviso-fila--elegido.pv-aviso-fila--sobre { box-shadow: inset 3px 0 0 var(--pv-primario), inset 0 3px 0 var(--pv-primario); }
+.pv-aviso-editar { padding: 4px 0; }
+.pv-aviso-editar:hover .pv-aviso-titulo { text-decoration: underline; text-underline-offset: 3px; }
+.pv-avisos-vacia { padding: 28px 20px; text-align: center; }
+.pv-avisos-form { padding: 20px 22px 22px; gap: 14px; }
+.pv-avisos-acciones { margin-top: 2px; }
+
+/* Galería: los filtros van juntos en una pista, como el segmentado. */
+.pv-filtros {
+  display: inline-flex;
+  align-self: flex-start;
+  max-width: 100%;
+  gap: 4px;
+  padding: 4px;
+  background: var(--pv-superficie-2);
+  border: 1px solid var(--pv-borde);
+  border-radius: var(--pv-radio-medio);
+}
+.pv-filtro {
+  min-height: 36px;
+  border-color: transparent;
+  border-radius: calc(var(--pv-radio-medio) - 2px);
+  color: var(--pv-texto-medio);
+}
+.pv-filtro::after { inset: -4px 0; }
+.pv-filtro:hover { background: color-mix(in srgb, var(--pv-superficie) 65%, transparent); color: var(--pv-texto); }
+.pv-filtro--activo,
+.pv-filtro--activo:hover { background: var(--pv-superficie); color: var(--pv-primario-texto); border-color: var(--pv-primario); box-shadow: none; font-weight: 700; }
+.pv-galeria-tarjeta { transition: border-color 160ms ease; }
+.pv-galeria-imagen { border-bottom: 1px solid var(--pv-borde); }
+.pv-galeria-pie { flex: 1 1 auto; gap: 8px; padding: 12px; }
+.pv-galeria-alt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.pv-galeria-sin-alt { display: inline-flex; align-items: center; gap: 6px; }
+.pv-galeria-sin-alt::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+/* Diálogos de la galería: la zona de archivo sobre la superficie hundida y la miniatura con su aro. */
+.pv-zona-archivo { background: var(--pv-superficie-2); transition: border-color 160ms ease; }
+.pv-zona-archivo:hover { border-color: var(--pv-primario); }
+.pv-editar-miniatura { border: 1px solid var(--pv-borde); }
+
+/* Transición: el botón de descarga y los pasos, dentro de su grupo. */
+.pv-grupo .pv-transicion-descarga { margin-top: 0; }
+.pv-grupo .pv-transicion-obs { margin-top: 0; border-top: 1px solid var(--pv-borde); padding-top: 16px; }
+.pv-transicion-obs .pv-subtitulo { font-size: 14px; }
+.pv-transicion-obs ol { font-size: 14px; color: var(--pv-texto-medio); }
+
+/* Pantallas: el grupo de estilo separado de la grilla. */
+.pv-estilo-pantallas { margin-bottom: 8px; }
+
+/* Diálogos: el título con aire debajo y las acciones separadas del último campo. */
+.pv-dialogo-titulo { line-height: 1.25; }
+.pv-dialogo-acciones { margin-top: 4px; }
+.pv-dialogo-acciones .pv-dialogo-acciones { margin-top: 0; }
+
+@media (max-width: 760px) {
+  .pv-filtros { display: flex; flex-wrap: wrap; }
+}

@@ -109,6 +109,36 @@
 .pv-tarjeta--22 { padding: 22px; }
 .pv-tarjeta--26 { padding: 26px; }
 
+/* ---- Grupo de campos (rediseño, tanda 3): tarjeta con título, ayuda y acción opcional ---- */
+.pv-grupo {
+  background: var(--pv-superficie);
+  border: 1px solid var(--pv-borde);
+  border-radius: var(--pv-radio-grande);
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.pv-grupo-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.pv-grupo-encabezado { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pv-grupo-titulo { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.pv-grupo-texto { margin: 0; font-size: 13px; color: var(--pv-texto-suave); line-height: 1.5; }
+.pv-grupo-accion { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+/* Una parte dentro de un grupo, separada de la anterior con una línea. */
+.pv-grupo-parte { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pv-grupo-parte + .pv-grupo-parte { border-top: 1px solid var(--pv-borde); padding-top: 16px; }
+/* Los grupos de una sección de una sola columna no se estiran a todo el ancho. */
+.pv-grupo--medio { max-width: 880px; }
+/* El pie de un formulario: «Volver a como venía» y la nota del guardado. */
+.pv-seccion-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+.pv-seccion-pie-nota { margin: 0; font-size: 13px; color: var(--pv-texto-suave); }
+@media (max-width: 760px) {
+  .pv-grupo { padding: 16px; }
+  .pv-grupo-cabeza { flex-direction: column; align-items: stretch; }
+  .pv-grupo-accion { align-items: flex-start; }
+}
+
 /* ---- Punto de estado ---- */
 .pv-punto {
   display: inline-block;
@@ -166,6 +196,8 @@ button.pv-enlace {
 }
 .pv-campo-control::placeholder { color: var(--pv-texto-suave); opacity: 1; }
 .pv-campo-select { padding: 0 12px; }
+/* Las cajas de varias líneas (la oración de Comunión): aire arriba y abajo, y solo se estiran a lo alto. */
+textarea.pv-campo-control { padding: 10px 14px; line-height: 1.5; resize: vertical; }
 .pv-campo-control[readonly] { background: var(--pv-campo-lectura); border-color: var(--pv-borde); }
 /* Texto tapado sin type="password", para que Chrome no lo tome como login y no lo autocomplete
    (clave de transmisión, 2026-11-23). No es estándar; según MDN lo tienen Chrome, Edge, Safari y Firefox 114+. */
@@ -253,22 +285,42 @@ button.pv-enlace {
 /* ---- Segmentado ---- */
 .pv-segmentado { display: flex; flex-direction: column; gap: 6px; }
 .pv-segmentado-etiqueta { font-weight: 600; font-size: 13px; color: var(--pv-texto-medio); }
-.pv-segmentado-fila { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Las opciones van juntas en una pista; la elegida se levanta sobre la pista con el borde y el texto de la
+   acción (además de aria-pressed). Si no caben en una fila, la pista crece hacia abajo. */
+.pv-segmentado-fila {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 4px;
+  background: var(--pv-superficie-2);
+  border: 1px solid var(--pv-borde);
+  border-radius: var(--pv-radio-medio);
+}
 .pv-segmento {
+  position: relative;
   font-family: inherit;
   font-weight: 600;
   font-size: 13px;
-  min-height: 44px;
+  min-height: 36px;
   padding: 0 14px;
-  border-radius: var(--pv-radio-medio);
-  border: 1px solid var(--pv-borde-fuerte);
+  border-radius: calc(var(--pv-radio-medio) - 2px);
+  border: 1px solid transparent;
   background: transparent;
-  color: var(--pv-texto);
+  color: var(--pv-texto-medio);
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
-.pv-segmento:hover:not(:disabled):not([aria-pressed='true']) { background: var(--pv-superficie-2); }
-.pv-segmento[aria-pressed='true'] { background: var(--pv-primario); border-color: var(--pv-primario); color: var(--pv-sobre-primario); }
+/* 36 px dibujados, 44 px de zona de toque (la pista ya suma 4 px de cada lado). */
+.pv-segmento::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+.pv-segmento:hover:not(:disabled):not([aria-pressed='true']) { background: color-mix(in srgb, var(--pv-superficie) 65%, transparent); color: var(--pv-texto); }
+.pv-segmento[aria-pressed='true'] { background: var(--pv-superficie); border-color: var(--pv-primario); color: var(--pv-primario-texto); font-weight: 700; }
+.pv-segmento:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; z-index: 1; }
 .pv-segmento:disabled { opacity: .5; cursor: not-allowed; }
 .pv-color-select:disabled { cursor: not-allowed; }
 .pv-color:has(.pv-color-select:disabled) { opacity: .5; }
@@ -394,11 +446,12 @@ button.pv-enlace {
 /* ---- Campo de imagen ---- */
 .pv-imagen { display: flex; flex-direction: column; gap: 6px; }
 .pv-opcional { font-weight: 400; color: var(--pv-texto-suave); }
-.pv-imagen-fila { display: flex; gap: 12px; align-items: stretch; }
+.pv-imagen-fila { display: flex; gap: 14px; align-items: flex-start; }
 .pv-miniatura {
   width: 96px;
   height: 72px;
   border-radius: var(--pv-radio-medio);
+  border: 1px solid var(--pv-borde);
   background: var(--pv-miniatura);
   display: flex;
   align-items: center;
@@ -411,8 +464,13 @@ button.pv-enlace {
   overflow: hidden;
 }
 .pv-miniatura img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.pv-imagen-columna { flex-grow: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.pv-imagen-acciones { display: flex; gap: 12px; }
+.pv-imagen-columna { flex-grow: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pv-imagen-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Varias imágenes en un mismo grupo (los dos logos): una línea entre una y otra. */
+.pv-grupo > .pv-imagen ~ .pv-imagen { border-top: 1px solid var(--pv-borde); padding-top: 16px; }
+@media (max-width: 520px) {
+  .pv-imagen-fila { flex-direction: column; }
+}
 
 /* ---- Tabla ---- */
 .pv-tabla { background: var(--pv-superficie); border: 1px solid var(--pv-borde); border-radius: var(--pv-radio-grande); overflow: hidden; }
@@ -479,12 +537,31 @@ button.pv-enlace {
 .pv-aviso:focus { outline: none; }
 
 /* Pantallas más opciones: el bloque de estilo de la lista y los deslizadores de la foto. */
-.pv-estilo-pantallas { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
-.pv-deslizadores { border: 0; margin: 8px 0 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.pv-deslizadores > legend { padding: 0; margin-bottom: 6px; }
+.pv-estilo-pantallas-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; align-items: start; }
+@media (max-width: 1100px) {
+  .pv-estilo-pantallas-campos { grid-template-columns: minmax(0, 1fr); }
+}
+/* Los deslizadores de una foto van en un recuadro hundido, debajo de la opción que la elige. */
+.pv-deslizadores {
+  border: 1px solid var(--pv-borde);
+  border-radius: var(--pv-radio-medio);
+  background: var(--pv-superficie-2);
+  margin: 0;
+  padding: 12px 14px 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* El <legend> flota para quedar dentro del recuadro (si no, se monta sobre el borde). */
+.pv-deslizadores > legend { float: left; width: 100%; padding: 0; margin-bottom: 2px; }
+.pv-deslizadores > legend + * { clear: both; }
 .pv-deslizador { display: grid; grid-template-columns: 140px 1fr; align-items: center; gap: 12px; }
-.pv-deslizador-etiqueta { font-size: 14px; }
+.pv-deslizador-etiqueta { font-size: 13px; font-weight: 500; color: var(--pv-texto-medio); }
 .pv-deslizador input[type='range'] { width: 100%; min-height: 24px; accent-color: var(--pv-primario); }
+@media (max-width: 520px) {
+  .pv-deslizador { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
 
 /* Transición (pantallas más opciones, #3): el botón de descarga y cómo cargarla en OBS. */
 .pv-transicion-descarga { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 20px; }

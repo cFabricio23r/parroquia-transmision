@@ -1,8 +1,10 @@
 'use client';
+import { clasesBoton } from './Boton';
 import { CampoTexto } from './CampoTexto';
 
 /**
- * Imagen con su miniatura (96×72), el alt obligatorio y los botones «Cambiar» y «Elegir de la galería».
+ * Imagen con su miniatura (96×72), el alt obligatorio y los botones «Cambiar» y «Elegir de la galería»
+ * (botones secundarios compactos desde el rediseño; antes eran enlaces).
  * La etiqueta nombra al grupo: dentro hay varios controles.
  */
 export function CampoImagen({
@@ -60,11 +62,11 @@ export function CampoImagen({
             </span>
           ) : (
             <span className="pv-imagen-acciones">
-              <button type="button" className="pv-enlace" onClick={onCambiar}>
+              <button type="button" className={clasesBoton('secundario', true)} onClick={onCambiar}>
                 Cambiar
               </button>
               {onElegir && (
-                <button type="button" className="pv-enlace" onClick={onElegir}>
+                <button type="button" className={clasesBoton('secundario', true)} onClick={onElegir}>
                   Elegir de la galería
                 </button>
               )}

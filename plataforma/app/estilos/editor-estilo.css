@@ -17,10 +17,15 @@
 .pv-pantalla-marco--envivo { background: #3b4a5c; }
 /* color-scheme propio: si el <iframe> heredara «dark», Chrome le pondría un fondo opaco a la página de adentro. */
 .pv-pantalla-miniatura { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; color-scheme: light; }
-.pv-pantalla-cuerpo { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-.pv-pantalla-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pv-pantalla-nombre { margin: 0; font-size: 14px; font-weight: 700; }
-.pv-pantalla-descripcion { margin: 0; font-size: 12px; color: var(--pv-texto-suave); line-height: 1.4; }
+.pv-pantalla-tarjeta { transition: border-color 160ms ease; }
+.pv-pantalla-tarjeta:hover { border-color: var(--pv-borde-fuerte); }
+.pv-pantalla-marco { border-bottom: 1px solid var(--pv-borde); }
+/* El cuerpo llena la tarjeta y el botón «Editar» queda abajo, a la misma altura en toda la fila. */
+.pv-pantalla-cuerpo { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; }
+.pv-pantalla-cuerpo > .pv-boton { margin-top: auto; }
+.pv-pantalla-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pv-pantalla-nombre { margin: 0; font-size: 15px; font-weight: 700; }
+.pv-pantalla-descripcion { margin: 0 0 4px; font-size: 13px; color: var(--pv-texto-suave); line-height: 1.45; }
 @media (max-width: 1100px) {
   .pv-pantallas-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -29,29 +34,34 @@
 }
 
 /* ---- Migas (F5 y F8) ---- */
-.pv-migas { font-size: 13px; font-weight: 500; color: var(--pv-texto-suave); }
-.pv-migas-enlace { font-size: 14px; font-weight: 600; color: var(--pv-primario-texto); }
+.pv-migas { font-size: 13px; font-weight: 500; color: var(--pv-texto-suave); margin-bottom: -6px; }
+.pv-migas-enlace { font-size: 13px; font-weight: 600; color: var(--pv-primario-texto); text-underline-offset: 3px; }
 .pv-migas-enlace:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; border-radius: var(--pv-radio-chico); }
 .pv-migas-actual { color: var(--pv-texto); }
 
 /* ---- Grupos de F5 y F6 ---- */
-.pv-estilo-grupo { display: flex; flex-direction: column; gap: 10px; }
+.pv-estilo-grupo { display: flex; flex-direction: column; gap: 12px; }
 
-/* Tarjeta «Qué se muestra» (F5) y «Rótulos que se ofrecen en el panel» (F8). */
+/* Tarjeta «Qué se muestra» (F5) y «Rótulos que se ofrecen en el panel» (F8): el mismo aspecto que .pv-grupo. */
 .pv-tarjeta-opciones {
   background: var(--pv-superficie);
   border: 1px solid var(--pv-borde);
   border-radius: var(--pv-radio-grande);
-  padding: 16px;
+  padding: 20px 22px 14px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0;
 }
-.pv-tarjeta-opciones > .pv-subtitulo { margin-bottom: 4px; }
-.pv-opcion-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.pv-tarjeta-opciones > .pv-subtitulo { margin-bottom: 8px; }
+/* Una fila por interruptor, con una línea entre una y otra. */
+.pv-opcion-fila { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 6px 0; }
+.pv-opcion-fila + .pv-opcion-fila { border-top: 1px solid var(--pv-borde); }
 .pv-opcion-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pv-opcion-etiqueta { font-size: 14px; font-weight: 600; }
-.pv-opcion-ayuda { font-size: 12px; font-weight: 400; color: var(--pv-texto-suave); }
+.pv-opcion-ayuda { font-size: 12px; font-weight: 400; color: var(--pv-texto-suave); line-height: 1.4; }
+@media (max-width: 760px) {
+  .pv-tarjeta-opciones { padding: 16px 16px 10px; }
+}
 
 /* ---- F6 Rótulos y estilo ---- */
 .pv-color-select {

@@ -101,22 +101,8 @@ export function PanelVistaPrevia() {
         <h2 id="pv-previa-titulo" className="pv-subtitulo">
           {vp.titulo}
         </h2>
-        {vp.conSelectorTipo && tipos.length > 0 && (
-          <div className="pv-previa-tipo">
-            <CampoSelect
-              id="pv-previa-tipo"
-              etiqueta="Ver con el tipo"
-              value={tipo ?? ''}
-              onChange={(e) => elegirTipoVistaPrevia(e.target.value)}
-            >
-              {tipos.map((t) => (
-                <option key={t.clave} value={t.clave}>
-                  {t.nombre}
-                </option>
-              ))}
-            </CampoSelect>
-          </div>
-        )}
+        {/* El tamaño del escenario de todas las páginas que salen al aire. */}
+        <span className="pv-previa-medida">1920 × 1080</span>
       </div>
       <iframe
         ref={(el) => {
@@ -131,6 +117,23 @@ export function PanelVistaPrevia() {
           enviar();
         }}
       />
+      {/* «Ver con el tipo» va debajo de la pantalla (rediseño): lo que cambia queda justo encima. */}
+      {vp.conSelectorTipo && tipos.length > 0 && (
+        <div className="pv-previa-tipo">
+          <CampoSelect
+            id="pv-previa-tipo"
+            etiqueta="Ver con el tipo"
+            value={tipo ?? ''}
+            onChange={(e) => elegirTipoVistaPrevia(e.target.value)}
+          >
+            {tipos.map((t) => (
+              <option key={t.clave} value={t.clave}>
+                {t.nombre}
+              </option>
+            ))}
+          </CampoSelect>
+        </div>
+      )}
       {visible && notaVistaPrevia ? <CajaInfo>{notaVistaPrevia}</CajaInfo> : null}
     </section>
   );

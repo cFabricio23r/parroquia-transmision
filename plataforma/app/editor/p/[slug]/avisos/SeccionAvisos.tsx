@@ -27,6 +27,8 @@ import { Interruptor } from '../../../../componentes/Interruptor';
 import { useBorrador, useNotaVistaPrevia } from '../ProveedorBorrador';
 
 export const TEXTO_AVISOS = 'Salen en la pantalla de Avisos, en este orden. Se apagan solos al pasar la fecha.';
+/** Cuántos avisos hay del tope, al lado del título: «3 de 10». */
+export const textoConteoAvisos = (cuantos: number) => `${cuantos} de ${MAX_AVISOS}`;
 
 type Seleccion = number | 'nuevo' | null;
 type Formulario = { texto: string; detalle: string; desde: string; hasta: string };
@@ -333,7 +335,10 @@ export function SeccionAvisos() {
     <>
       <div className="pv-avisos-cabeza">
         <div className="pv-seccion-cabeza">
-          <h1 className="pv-seccion-titulo">Avisos fijos</h1>
+          <div className="pv-seccion-titulo-fila">
+            <h1 className="pv-seccion-titulo">Avisos fijos</h1>
+            <span className="pv-conteo">{textoConteoAvisos(lista.length)}</span>
+          </div>
           <p className="pv-seccion-texto">{TEXTO_AVISOS}</p>
         </div>
         <div className="pv-galeria-subir">

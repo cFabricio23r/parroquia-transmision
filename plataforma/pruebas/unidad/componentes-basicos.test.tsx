@@ -8,6 +8,7 @@ import { Boton } from '../../app/componentes/Boton';
 import { CajaInfo } from '../../app/componentes/CajaInfo';
 import { Chip } from '../../app/componentes/Chip';
 import { EnlaceTexto } from '../../app/componentes/EnlaceTexto';
+import { Grupo } from '../../app/componentes/Grupo';
 import { PuntoEstado, TEXTO_ESTADO } from '../../app/componentes/PuntoEstado';
 import { Tarjeta } from '../../app/componentes/Tarjeta';
 
@@ -94,5 +95,39 @@ describe('componentes.css', () => {
     expect(regla('.pv-tarjeta')).toMatch(/border-radius:\s*var\(--pv-radio-grande\)/);
     expect(regla('.pv-punto')).toMatch(/width:\s*9px/);
     expect(regla('.pv-info')).toMatch(/padding:\s*12px 14px/);
+  });
+});
+
+describe('Grupo (rediseño, tanda 3)', () => {
+  it('es una sección nombrada por su título h2, con el texto de ayuda y la acción en la cabeza', () => {
+    const h = html(
+      <Grupo id="g-logos" titulo="Logos" texto="Van en la esquina." accion={<button type="button">Agregar</button>}>
+        <p>dentro</p>
+      </Grupo>,
+    );
+    expect(h).toContain('<section class="pv-grupo" aria-labelledby="g-logos">');
+    expect(h).toContain('<h2 id="g-logos" class="pv-grupo-titulo">Logos</h2>');
+    expect(h).toContain('<p class="pv-grupo-texto">Van en la esquina.</p>');
+    expect(h).toContain('<div class="pv-grupo-accion"><button type="button">Agregar</button></div>');
+    expect(h).toContain('<p>dentro</p>');
+  });
+  it('sin texto ni acción no deja huecos, y acepta una clase más', () => {
+    const h = html(
+      <Grupo id="g" titulo="Colores" className="pv-grupo--ancho">
+        x
+      </Grupo>,
+    );
+    expect(h).toContain('class="pv-grupo pv-grupo--ancho"');
+    expect(h).not.toContain('pv-grupo-texto');
+    expect(h).not.toContain('pv-grupo-accion');
+  });
+  it('el grupo es una tarjeta: superficie, borde y radio grande; el segmentado va en una pista', () => {
+    expect(regla('.pv-grupo')).toMatch(/background:\s*var\(--pv-superficie\)/);
+    expect(regla('.pv-grupo')).toMatch(/border-radius:\s*var\(--pv-radio-grande\)/);
+    expect(regla('.pv-grupo-titulo')).toMatch(/font-size:\s*16px/);
+    expect(regla('.pv-segmentado-fila')).toMatch(/background:\s*var\(--pv-superficie-2\)/);
+    // 36 px dibujados y 44 de zona de toque.
+    expect(regla('.pv-segmento')).toMatch(/min-height:\s*36px/);
+    expect(regla('.pv-segmento::after')).toMatch(/inset:\s*-4px 0/);
   });
 });

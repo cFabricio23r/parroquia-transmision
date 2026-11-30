@@ -6,6 +6,7 @@ import { cambiarMes, CUENTA_POR_DEFECTO, diasDelMes, opcionesCuenta } from '../.
 import { MESES } from '../../../../../lib/fecha';
 import { CampoSelect } from '../../../../componentes/CampoSelect';
 import { CampoTexto } from '../../../../componentes/CampoTexto';
+import { Grupo } from '../../../../componentes/Grupo';
 import { CabezaSeccion } from '../CabezaSeccion';
 import { CampoImagenBorrador, type ValorImagen } from '../CampoImagenBorrador';
 import { useBorrador, useNotaVistaPrevia } from '../ProveedorBorrador';
@@ -51,66 +52,70 @@ export function SeccionPatrono() {
   return (
     <section className="pv-seccion-form" aria-labelledby="pv-titulo-patrono">
       <CabezaSeccion titulo={<span id="pv-titulo-patrono">Patrono y fiesta</span>} texto={TEXTO_PATRONO} />
-      <div className="pv-fila-campos">
-        <CampoTexto id="patrono-nombre" etiqueta="Nombre del patrono" error={faltaCampo('patrono.nombre', patrono.nombre)} value={texto(patrono.nombre)} onChange={(e) => ponerPatrono({ nombre: e.target.value })} />
-        <CampoTexto id="patrono-corto" etiqueta="Título corto" error={faltaCampo('patrono.corto', patrono.corto)} value={texto(patrono.corto)} onChange={(e) => ponerPatrono({ corto: e.target.value })} />
-      </div>
-      <div className="pv-patrono-imagen">
-        <CampoImagenBorrador
-          id="patrono-imagen"
-          etiqueta="Imagen principal del patrono"
-          campo="patrono"
-          valor={typeof patrono.imagen?.src === 'string' ? { src: patrono.imagen.src, alt: texto(patrono.imagen.alt) } : undefined}
-          textoVacio="patrono"
-          onCambiar={(v) => ponerPatrono({ imagen: v })}
+      <Grupo id="pv-patrono-patrono" titulo="Patrono">
+        <div className="pv-fila-campos">
+          <CampoTexto id="patrono-nombre" etiqueta="Nombre del patrono" error={faltaCampo('patrono.nombre', patrono.nombre)} value={texto(patrono.nombre)} onChange={(e) => ponerPatrono({ nombre: e.target.value })} />
+          <CampoTexto id="patrono-corto" etiqueta="Título corto" error={faltaCampo('patrono.corto', patrono.corto)} value={texto(patrono.corto)} onChange={(e) => ponerPatrono({ corto: e.target.value })} />
+        </div>
+        <div className="pv-patrono-imagen">
+          <CampoImagenBorrador
+            id="patrono-imagen"
+            etiqueta="Imagen principal del patrono"
+            campo="patrono"
+            valor={typeof patrono.imagen?.src === 'string' ? { src: patrono.imagen.src, alt: texto(patrono.imagen.alt) } : undefined}
+            textoVacio="patrono"
+            onCambiar={(v) => ponerPatrono({ imagen: v })}
+          />
+          <p className="pv-nota-campo">{NOTA_GALERIA_PATRONO}</p>
+        </div>
+      </Grupo>
+      <Grupo id="pv-patrono-fiesta" titulo="Fiesta patronal">
+        <div className="pv-fila-campos">
+          <CampoSelect
+            id="fiesta-dia"
+            etiqueta="Día de la fiesta"
+            error={faltaCampo('fiesta.dia', dia)}
+            value={dia ?? ''}
+            onChange={(e) => ponerFiesta({ ...actual(), dia: Number(e.target.value) })}
+          >
+            {dia === undefined && <option value="">Elige</option>}
+            {Array.from({ length: maxDia }, (_, i) => i + 1).map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+            {dia !== undefined && dia > maxDia && <option value={dia}>{dia}</option>}
+          </CampoSelect>
+          <CampoSelect id="fiesta-mes" etiqueta="Mes" error={faltaCampo('fiesta.mes', mes)} value={mes ?? ''} onChange={(e) => ponerFiesta(cambiarMes(actual(), Number(e.target.value)))}>
+            {mes === undefined && <option value="">Elige</option>}
+            {MESES.map((m, i) => (
+              <option key={m} value={i + 1}>
+                {m}
+              </option>
+            ))}
+          </CampoSelect>
+        </div>
+        <CampoTexto
+          id="fiesta-lema"
+          etiqueta="Lema de la fiesta"
+          ayuda={AYUDA_LEMA}
+          value={texto(fiesta.lema)}
+          onChange={(e) => ponerFiesta({ ...actual(), lema: e.target.value === '' ? undefined : e.target.value })}
         />
-        <p className="pv-nota-campo">{NOTA_GALERIA_PATRONO}</p>
-      </div>
-      <div className="pv-fila-campos">
         <CampoSelect
-          id="fiesta-dia"
-          etiqueta="Día de la fiesta"
-          error={faltaCampo('fiesta.dia', dia)}
-          value={dia ?? ''}
-          onChange={(e) => ponerFiesta({ ...actual(), dia: Number(e.target.value) })}
+          id="fiesta-cuenta"
+          etiqueta="Cuenta regresiva"
+          ayuda={AYUDA_CUENTA}
+          value={cuenta ?? CUENTA_POR_DEFECTO}
+          onChange={(e) => ponerFiesta({ ...actual(), cuentaDesdeDias: Number(e.target.value) })}
         >
-          {dia === undefined && <option value="">Elige</option>}
-          {Array.from({ length: maxDia }, (_, i) => i + 1).map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-          {dia !== undefined && dia > maxDia && <option value={dia}>{dia}</option>}
-        </CampoSelect>
-        <CampoSelect id="fiesta-mes" etiqueta="Mes" error={faltaCampo('fiesta.mes', mes)} value={mes ?? ''} onChange={(e) => ponerFiesta(cambiarMes(actual(), Number(e.target.value)))}>
-          {mes === undefined && <option value="">Elige</option>}
-          {MESES.map((m, i) => (
-            <option key={m} value={i + 1}>
-              {m}
+          {opcionesCuenta(cuenta).map((o) => (
+            <option key={o.valor} value={o.valor}>
+              {o.texto}
             </option>
           ))}
         </CampoSelect>
-      </div>
-      <CampoTexto
-        id="fiesta-lema"
-        etiqueta="Lema de la fiesta"
-        ayuda={AYUDA_LEMA}
-        value={texto(fiesta.lema)}
-        onChange={(e) => ponerFiesta({ ...actual(), lema: e.target.value === '' ? undefined : e.target.value })}
-      />
-      <CampoSelect
-        id="fiesta-cuenta"
-        etiqueta="Cuenta regresiva"
-        ayuda={AYUDA_CUENTA}
-        value={cuenta ?? CUENTA_POR_DEFECTO}
-        onChange={(e) => ponerFiesta({ ...actual(), cuentaDesdeDias: Number(e.target.value) })}
-      >
-        {opcionesCuenta(cuenta).map((o) => (
-          <option key={o.valor} value={o.valor}>
-            {o.texto}
-          </option>
-        ))}
-      </CampoSelect>
+      </Grupo>
     </section>
   );
 }

@@ -6,6 +6,7 @@ import { aFormaNueva, MAX_HORARIOS, textoHoras } from '../../../../../lib/editor
 import { CAMPOS_REDES, normalizarRed, ponerRed, type EntradaRed, type Red } from '../../../../../lib/editor/redes';
 import { Boton } from '../../../../componentes/Boton';
 import { CampoTexto } from '../../../../componentes/CampoTexto';
+import { Grupo } from '../../../../componentes/Grupo';
 import { Tabla } from '../../../../componentes/Tabla';
 import { CabezaSeccion } from '../CabezaSeccion';
 import { useBorrador } from '../ProveedorBorrador';
@@ -73,42 +74,48 @@ export function SeccionHorariosRedes() {
   return (
     <>
       <CabezaSeccion titulo="Horarios y redes" texto={TEXTO_HORARIOS} />
-      <div className="pv-fila-titulo">
-        <h2 className="pv-subtitulo">Horarios de misa</h2>
-        <div className="pv-galeria-subir">
-          <Boton
-            variante="secundario"
-            ocupado={lleno}
-            aria-describedby={lleno ? 'pv-horarios-lleno' : undefined}
-            onClick={() => !lleno && setDialogo({ abierto: true, indice: null })}
-          >
-            + Agregar horario
-          </Boton>
-          {lleno && (
-            <span id="pv-horarios-lleno" className="pv-nota-campo">
-              Hasta 12 horarios.
-            </span>
-          )}
+      <Grupo
+        id="pv-horarios-titulo"
+        titulo="Horarios de misa"
+        className="pv-grupo--medio"
+        accion={
+          <>
+            <Boton
+              variante="secundario"
+              ocupado={lleno}
+              aria-describedby={lleno ? 'pv-horarios-lleno' : undefined}
+              onClick={() => !lleno && setDialogo({ abierto: true, indice: null })}
+            >
+              + Agregar horario
+            </Boton>
+            {lleno && (
+              <span id="pv-horarios-lleno" className="pv-nota-campo">
+                Hasta 12 horarios.
+              </span>
+            )}
+          </>
+        }
+      >
+        <div className="pv-tabla-horarios">
+          <Tabla
+            etiqueta="Horarios de misa"
+            columnas={[
+              { titulo: 'Día', ancho: '160px' },
+              { titulo: 'Horas', ancho: '1fr' },
+              { titulo: 'Lugar', ancho: '1fr' },
+              { titulo: '', ancho: '90px' },
+            ]}
+            filas={filas}
+          />
         </div>
-      </div>
-      <div className="pv-tabla-horarios">
-        <Tabla
-          etiqueta="Horarios de misa"
-          columnas={[
-            { titulo: 'Día', ancho: '160px' },
-            { titulo: 'Horas', ancho: '1fr' },
-            { titulo: 'Lugar', ancho: '1fr' },
-            { titulo: '', ancho: '90px' },
-          ]}
-          filas={filas}
-        />
-      </div>
-      <h2 className="pv-subtitulo">Redes y contacto</h2>
-      <div className="pv-redes">
-        {CAMPOS_REDES.map((c) => (
-          <CampoRed key={c.red} red={c.red} etiqueta={c.etiqueta} ayuda={c.ayuda} />
-        ))}
-      </div>
+      </Grupo>
+      <Grupo id="pv-redes-titulo" titulo="Redes y contacto" className="pv-grupo--medio">
+        <div className="pv-redes">
+          {CAMPOS_REDES.map((c) => (
+            <CampoRed key={c.red} red={c.red} etiqueta={c.etiqueta} ayuda={c.ayuda} />
+          ))}
+        </div>
+      </Grupo>
       <DialogoHorario abierto={dialogo.abierto} indice={dialogo.indice} onCerrar={() => setDialogo({ abierto: false, indice: dialogo.indice })} />
     </>
   );
