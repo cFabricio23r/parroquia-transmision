@@ -114,9 +114,12 @@ if (vista === 'avisos' || vista === 'horarios') { document.body.classList.add(vi
 if (vista === 'gracias') $('envivo').style.display = 'none';
 
 /* Vista que se pinta de verdad: la portada solo existe para los tipos que la traen en tipos.js
-   (portada: 'fiesta' | 'evento'); los demás pintan en ella la vista de Inicio. La URL no cambia. */
+   (portada: 'fiesta' | 'evento'), y la de la fiesta, solo con la cuenta regresiva (enFiesta); si no, en ella se pinta
+   la vista de Inicio. La URL no cambia. Sin configuración todavía (neutra) no se sabe: queda la portada, vacía, para
+   que al cargar no se vea Inicio un instante. */
 function vistaDe(s) {
-  return vista === 'portada' && !tipoDe(s).portada ? 'inicio' : vista;
+  const portada = tipoDe(s).portada;
+  return vista === 'portada' && (!portada || (portada === 'fiesta' && ESTADO_CONFIG.origen !== 'neutra' && !enFiesta(s))) ? 'inicio' : vista;
 }
 
 /* La imagen se pide una sola vez: si no carga (custodia.png, patrono…) cae a la fachada de la parroquia y no
@@ -392,8 +395,9 @@ function pintar(s) {
       $('p-sub').textContent = '';
       $('p-sub').hidden = true;
     } else {
-      $('p-ceja').textContent = T('portada_ceja');
-      $('p-cursiva').textContent = T('portada_cursiva');
+      const toca = enFiesta(s);
+      $('p-ceja').textContent = toca ? T('portada_ceja') : '';
+      $('p-cursiva').textContent = toca ? T('portada_cursiva') : '';
       $('p-titulo').textContent = T('portada_titulo');
       const caja = cajaFiesta();             // { num, mes } o null si la parroquia no tiene fiesta
       const fecha = T('portada_fecha');
@@ -403,7 +407,7 @@ function pintar(s) {
       $('p-fecha').hidden = !fecha;
       $('p-fecha').textContent = fecha;
       $('p-sub').hidden = false;
-      $('p-sub').textContent = T('portada_sub');
+      $('p-sub').textContent = toca ? T('portada_sub') : '';
     }
     encajarTitulos($('v-portada'));
     reencajar = () => encajarTitulos($('v-portada'));

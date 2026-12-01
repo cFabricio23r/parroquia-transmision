@@ -1,6 +1,6 @@
 // Patrono y fiesta (plan 3, Tarea 13).
 import { describe, expect, it } from 'vitest';
-import { cambiarMes, CUENTA_POR_DEFECTO, diasDelMes, diasParaFiesta, OPCIONES_CUENTA, opcionesCuenta, textoCuenta } from '../../lib/editor/fiesta';
+import { cambiarMes, CUENTA_POR_DEFECTO, diasDelMes, diasParaFiesta, OPCIONES_CUENTA, notaPortadaFiesta, opcionesCuenta, textoCuenta } from '../../lib/editor/fiesta';
 
 describe('fiesta', () => {
   it('diasDelMes: febrero 29 (como vicaria), abril 30', () => {
@@ -25,6 +25,14 @@ describe('fiesta', () => {
     expect(textoCuenta(8, 12, 9, '2026-12-07')).toBe('La pantalla de Inicio cuenta los días hasta el 8 de diciembre. Hoy falta 1 día.');
     expect(textoCuenta(8, 12, 9, '2026-12-08')).toBe('Hoy, 8 de diciembre, es la fiesta.');
     expect(textoCuenta(8, 12, 9, '2026-11-01')).toBe('La pantalla de Inicio empieza a contar 9 días antes del 8 de diciembre. Hoy faltan 37.');
+  });
+  it('notaPortadaFiesta: desde cuándo sale la portada', () => {
+    expect(notaPortadaFiesta({ dia: 4, mes: 8 }, '2026-12-01')).toBe(
+      'Así se verá en tu fiesta. Hoy todavía no sale: aparece 60 días antes del 4 de agosto (faltan 246). Hasta entonces, en su lugar se ve Inicio sin nada de la fiesta.',
+    );
+    expect(notaPortadaFiesta({ dia: 4, mes: 8, cuentaDesdeDias: 9 }, '2026-07-26')).toBe('Ya puede salir: la fiesta está dentro de tu cuenta regresiva.');
+    expect(notaPortadaFiesta({ dia: 8, mes: 12 }, '2026-12-08')).toMatch(/^Ya puede salir/);
+    expect(notaPortadaFiesta(undefined, '2026-12-01')).toMatch(/pon la fecha de la fiesta/);
   });
   it('cambiarMes baja el día si se pasa y no muta', () => {
     const f = { dia: 31, mes: 1, lema: 'x' };

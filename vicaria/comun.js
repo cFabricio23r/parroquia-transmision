@@ -208,7 +208,7 @@ function fechaLocal(texto) {
 
 /* Esquina del cintillo: número grande + texto debajo. */
 function esquinaDe(s, hoy = new Date()) {
-  const tipo = tipoDe(s);
+  const tipo = _tipoSegunFiesta(s, hoy);
   const modo = s.esquina || tipo.esquina;
   if (modo === 'fiesta') {
     const f = PARROQUIA.fiesta;
@@ -269,22 +269,32 @@ function titulosCamara(s, propios) {
   });
 }
 
-/* ¿Ya se acerca la fiesta de la parroquia? (los días de la cuenta, hasta 90: «Siempre visible» es solo para la cuenta; el día de la fiesta cuenta, el siguiente no) */
-function fiestaCerca(hoy = new Date()) {
-  const hasta = fiestaMMDD();
-  return hasta !== '' && diasHasta(hasta, hoy) <= Math.min((PARROQUIA.fiesta && PARROQUIA.fiesta.cuentaDesdeDias) || 60, 90);
+/* ¿Toca hablar de la fiesta? Lo mismo que la cuenta regresiva de la parroquia (fiesta.cuentaDesdeDias, 60 por defecto):
+   ni el conteo, ni la fecha, ni sus frases, ni su portada salen antes. El día de la fiesta cuenta. Los tipos de la fiesta
+   (los de portada 'fiesta') valen además 15 días después, por una celebración trasladada.
+   `fiestaPrueba` es solo del editor: su vista previa de la portada la muestra aunque falte. */
+const DIAS_DESPUES_FIESTA = 15;
+function enFiesta(s, hoy = new Date()) {
+  const f = fiestaMMDD();
+  if (!f) return false;
+  if (typeof VISTA_PREVIA !== 'undefined' && VISTA_PREVIA && s && s.fiestaPrueba === true) return true;
+  if (diasHasta(f, hoy) <= ((PARROQUIA.fiesta && PARROQUIA.fiesta.cuentaDesdeDias) || 60)) return true;
+  if (tipoDe(s).portada !== 'fiesta') return false;
+  const antes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - DIAS_DESPUES_FIESTA);
+  return diasHasta(f, antes) <= DIAS_DESPUES_FIESTA;
 }
 
-/* El tipo con sus textos sin fiesta cuando todavía está lejos (los tipos que se eligen para la fiesta no cambian). */
-function _tipoSegunFiesta(tipo, hoy) {
-  return tipo.lejosDeFiesta && !fiestaCerca(hoy) ? Object.assign({}, tipo, tipo.lejosDeFiesta) : tipo;
+/* El tipo de la transmisión, con sus valores sin fiesta mientras no toque. */
+function _tipoSegunFiesta(s, hoy) {
+  const tipo = tipoDe(s);
+  return tipo.lejosDeFiesta && !enFiesta(s, hoy) ? Object.assign({}, tipo, tipo.lejosDeFiesta) : tipo;
 }
 
 /* ---------- Textos editables
    Cada texto tiene un valor automático (según la celebración). Si en el panel
    se escribe algo, eso reemplaza al automático. Salto de línea = Enter. */
 function textosBase(s, hoy = new Date()) {
-  const tipo = _tipoSegunFiesta(tipoDe(s), hoy);
+  const tipo = _tipoSegunFiesta(s, hoy);
   const nombre = PARROQUIA.nombre || '';
   const patrono = PARROQUIA.patrono && PARROQUIA.patrono.nombre ? PARROQUIA.patrono.nombre : '';
   const mesFiesta = PARROQUIA.fiesta ? _MESES[PARROQUIA.fiesta.mes - 1] : '';

@@ -16,6 +16,8 @@ import {
 import { CajaInfo } from '../../../componentes/CajaInfo';
 import { CampoSelect } from '../../../componentes/CampoSelect';
 import { transicionDeBorrador } from '../../../../lib/editor/transicion';
+import { notaPortadaFiesta } from '../../../../lib/editor/fiesta';
+import { hoyIso } from '../../../../lib/fecha';
 import { cabeFija, fijaSegunAncho } from '../../../../lib/editor/vista-fija';
 import { useBorrador } from './ProveedorBorrador';
 
@@ -134,6 +136,9 @@ export function PanelVistaPrevia() {
           </CampoSelect>
         </div>
       )}
+      {visible && vp.estado?.fiestaPrueba === true ? (
+        <CajaInfo>{notaPortadaFiesta((borrador as Record<string, unknown>).fiesta, hoyIso())}</CajaInfo>
+      ) : null}
       {visible && notaVistaPrevia ? <CajaInfo>{notaVistaPrevia}</CajaInfo> : null}
     </section>
   );

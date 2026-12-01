@@ -71,6 +71,9 @@ export interface VistaPreviaSeccion {
   estado?: Record<string, unknown>;
 }
 
+/** La portada de la fiesta se ve en el editor aunque al aire todavía no toque (comun.js, enFiesta). */
+export const FIESTA_PRUEBA: Record<string, unknown> = { fiestaPrueba: true };
+
 export type Disposicion = 'una-columna' | 'dos-columnas' | 'avisos';
 
 export interface Seccion {
@@ -124,6 +127,7 @@ const SECCIONES_BASE: readonly Omit<Seccion, 'grupo'>[] = [
       titulo: 'Vista previa · Portada',
       conSelectorTipo: false,
       tipoFijo: 'patronal',
+      estado: FIESTA_PRUEBA,
     },
     disposicion: 'dos-columnas',
   },
@@ -250,7 +254,7 @@ function vistaPreviaDePantalla(vista: string): VistaPreviaSeccion | null {
     case 'horarios':
       return { pagina: 'pantalla', vista: 'horarios', titulo, conSelectorTipo: false };
     case 'portada':
-      return { pagina: 'pantalla', vista: 'portada', titulo, conSelectorTipo: false, tipoFijo: 'patronal' };
+      return { pagina: 'pantalla', vista: 'portada', titulo, conSelectorTipo: false, tipoFijo: 'patronal', estado: FIESTA_PRUEBA };
     case 'evento':
       return { pagina: 'pantalla', vista: 'portada', titulo, conSelectorTipo: false, tipoFijo: 'evento' };
     case 'produccion':

@@ -136,6 +136,7 @@ try {
     .waitFor({ timeout: 10_000 })
     .then(() => true, () => false);
   revisar(conPortada, 'con «patronal» apagado, la vista previa de la portada muestra la portada patronal');
+  revisar(await p2.locator('.pv-previa').getByText(/Así se verá en tu fiesta|Ya puede salir/).isVisible(), 'y debajo dice desde cuándo sale');
   igual(JSON.stringify((await leerConfig(Q.id)).tipos), JSON.stringify({ apagados: ['patronal'] }), 'y la base sigue con «patronal» apagado');
 } finally {
   await navegador.close();

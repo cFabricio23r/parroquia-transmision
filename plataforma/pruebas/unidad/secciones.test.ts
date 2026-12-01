@@ -142,7 +142,7 @@ describe('vistaPreviaDeRuta (plan 4, Tarea 1)', () => {
     expect(g.vistaPrevia).toMatchObject({ pagina: 'pantalla', vista: 'gracias', conSelectorTipo: true });
     expect(g).toMatchObject({ disposicion: 'dos-columnas', anchoFormulario: 520 });
     expect(r('/pantallas/evento').vistaPrevia).toMatchObject({ vista: 'portada', tipoFijo: 'evento', conSelectorTipo: false });
-    expect(r('/pantallas/portada').vistaPrevia).toMatchObject({ vista: 'portada', tipoFijo: 'patronal' });
+    expect(r('/pantallas/portada').vistaPrevia).toMatchObject({ vista: 'portada', tipoFijo: 'patronal', estado: { fiestaPrueba: true } });
     expect(r('/pantallas/produccion').vistaPrevia).toMatchObject({ pagina: 'produccion' });
     const ev = r('/pantallas/envivo').vistaPrevia;
     expect(ev?.pagina).toBe('rotulos');

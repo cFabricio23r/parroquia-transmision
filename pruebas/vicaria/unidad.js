@@ -146,11 +146,9 @@ grupo('tipos', () => {
     assert.equal(TIPOS.procesion.tituloInicio, 'En breve\nsalimos');
     assert.equal(TIPOS.procesion.salida, true);
     assert.equal(TIPOS.dominical.cuenta.desdeDias, 60);
-    assert.equal(TIPOS.otros.cuenta.hasta, '12-08');
-    assert.equal(TIPOS.otros.cuenta.desdeDias, 60);   // también solo cerca de la fiesta
-    for (const k of ['prenovena', 'novena']) {
+    for (const k of ['otros', 'prenovena', 'novena']) {
       assert.equal(TIPOS[k].cuenta.hasta, '12-08');
-      assert.ok(!('desdeDias' in TIPOS[k].cuenta), k);
+      assert.equal(TIPOS[k].cuenta.desdeDias, 60, k);   // también solo desde la cuenta regresiva
     }
   });
   prueba('todo tipo define todos los campos', () => {
@@ -260,13 +258,29 @@ grupo('tipos', () => {
     assert.equal(t.inicio_ceja, CONFIG_CIUDAD_ARCE.nombre.toUpperCase());
     assert.equal(t.inicio_cursiva, 'Celebremos juntos\nel Día del Señor');
     assert.equal(t.barra_y, CONFIG_CIUDAD_ARCE.nombre);
-    // La prenovena, la novena y la patronal se eligen a propósito: siguen hablando de la fiesta.
-    for (const tipo of ['prenovena', 'novena', 'patronal']) assert.match(c4.textosBase({ tipo }, dia(2026, 12, 1)).inicio_ceja, /FIESTA|SOLEMNIDAD/);
-    // «Siempre visible» (366) es para la cuenta: las frases siguen esperando a los 90 días.
+    // La prenovena, la novena y la patronal también esperan; después de la fiesta valen 15 días más (una celebración trasladada).
+    for (const tipo of ['prenovena', 'novena', 'patronal']) {
+      const en = (hoy) => [habla(c4, tipo, hoy), c4.enFiesta({ tipo }, hoy), c4.esquinaDe({ tipo }, hoy).txt === 'DE\nAGOSTO' && c4.esquinaDe({ tipo }, hoy).num === '4'].join();
+      assert.equal(en(dia(2026, 12, 1)), 'false,false,false', tipo);
+      assert.equal(en(dia(2026, 6, 4)), 'false,false,false', tipo);
+      assert.equal(en(dia(2026, 6, 5)), 'true,true,true', tipo);
+      assert.equal(c4.enFiesta({ tipo }, dia(2026, 8, 19)), true, tipo);
+      assert.equal(c4.enFiesta({ tipo }, dia(2026, 8, 20)), false, tipo);
+      assert.equal(c4.cuentaVisible({ tipo }, dia(2026, 12, 1)), false, tipo);
+      assert.equal(con(sinFiesta).enFiesta({ tipo }, dia(2026, 12, 1)), false, tipo);
+    }
+    // Lo elegido a mano en el panel manda: la esquina de la fiesta y la cuenta «Sí».
+    assert.equal(c4.esquinaDe({ tipo: 'novena', esquina: 'fiesta' }, dia(2026, 12, 1)).num, '4');
+    assert.equal(c4.cuentaVisible({ tipo: 'novena', cuenta: true }, dia(2026, 12, 1)), true);
+    // Un propio con portada de fiesta: su esquina automática también espera; la suya, no.
+    const pr = con(Object.assign({}, agosto, { tipos: { propios: [{ clave: 'triduo', nombre: 'Triduo', portada: 'fiesta' }, { clave: 'otro', nombre: 'Otro', portada: 'fiesta', esquina: 'fiesta' }] } }));
+    assert.notEqual(pr.esquinaDe({ tipo: 'triduo' }, dia(2026, 12, 1)).num, '4');
+    assert.equal(pr.esquinaDe({ tipo: 'triduo' }, dia(2026, 8, 1)).num, '4');
+    assert.equal(pr.esquinaDe({ tipo: 'otro' }, dia(2026, 12, 1)).num, '4');
+    // «Siempre visible» (366): la parroquia pidió la cuenta todo el año; las frases van con ella.
     const siempre = con(Object.assign({}, agosto, { fiesta: { dia: 4, mes: 8, cuentaDesdeDias: 366 } }));
     assert.equal(siempre.cuentaVisible({ tipo: 'dominical' }, dia(2026, 12, 1)), true);
-    assert.equal(siempre.textosBase({ tipo: 'dominical' }, dia(2026, 12, 1)).barra_y, CONFIG_CIUDAD_ARCE.nombre);
-    assert.match(siempre.textosBase({ tipo: 'dominical' }, dia(2026, 5, 6)).barra_y, /Camino al/);
+    assert.match(siempre.textosBase({ tipo: 'dominical' }, dia(2026, 12, 1)).barra_y, /Camino al/);
     // Una copia ajustada del tipo también.
     const aj = con(Object.assign({}, agosto, { tipos: { ajustes: { dominical: { nombrePanel: 'Domingo' } } } }));
     assert.equal(habla(aj, 'dominical', dia(2026, 12, 1)), false);
@@ -434,7 +448,7 @@ grupo('estado', () => {
       { num: '4', txt: 'MIÉRCOLES\nNOVIEMBRE' });
   });
   prueba('esquinaDe: fiesta es el 8 de diciembre', () => {
-    assert.deepEqual(Object.assign({}, c.esquinaDe({ tipo: 'novena' })), { num: '8', txt: 'DE\nDICIEMBRE' });
+    assert.deepEqual(Object.assign({}, c.esquinaDe({ tipo: 'novena' }, new Date(2026, 11, 1))), { num: '8', txt: 'DE\nDICIEMBRE' });
   });
   prueba('esquinaDe: texto usa esquinaTexto del estado o el del tipo, con los datos rellenados', () => {
     assert.deepEqual(Object.assign({}, c.esquinaDe({ tipo: 'horasanta' })), { num: '', txt: 'JUEVES\nEUCARÍSTICO' });
@@ -472,7 +486,7 @@ grupo('estado', () => {
     assert.equal(c.cuentaVisible({ tipo: 'patronalsector' }), false);
     assert.equal(c.cuentaVisible({ tipo: 'dominical', diasManual: '' }, new Date(2026, 10, 8)), true);
     assert.equal(c.cuentaVisible({ tipo: 'dominical', diasManual: '' }, new Date(2026, 6, 1)), false);
-    assert.equal(c.cuentaVisible({ tipo: 'novena', diasManual: '' }, new Date(2026, 6, 1)), true);
+    assert.equal(c.cuentaVisible({ tipo: 'novena', diasManual: '' }, new Date(2026, 6, 1)), false);   // también desde la cuenta regresiva
     assert.equal(c.cuentaVisible({ tipo: 'novena', cuenta: false, diasManual: '' }, new Date(2026, 10, 8)), false);
     assert.equal(c.cuentaVisible({ tipo: 'semana', cuenta: true, diasManual: '' }, new Date(2026, 10, 8)), true);
     assert.equal(c.cuentaVisible({ tipo: 'novena', diasManual: '' }, new Date(2026, 11, 8)), false);
@@ -774,7 +788,7 @@ grupo('comun por parroquia', () => {
   prueba('fiesta: esquinaDe fiesta con 19/3 -> 19 DE MARZO', () => {
     const c = cargarCon(COMUN, {}, CONFIG_SAN_JOSE);
     assert.deepEqual(Object.assign({}, c.esquinaDe({ esquina: 'fiesta' })), { num: '19', txt: 'DE\nMARZO' });
-    assert.deepEqual(Object.assign({}, c.esquinaDe({ tipo: 'novena' })), { num: '19', txt: 'DE\nMARZO' });
+    assert.deepEqual(Object.assign({}, c.esquinaDe({ tipo: 'novena' }, new Date(2027, 2, 1))), { num: '19', txt: 'DE\nMARZO' });
   });
 
   prueba('textos: con San José, portada_titulo dice San José y los textos de comun.js no nombran a otra parroquia', () => {

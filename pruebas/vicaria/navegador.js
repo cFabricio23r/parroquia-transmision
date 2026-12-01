@@ -55,7 +55,22 @@ async function abrir(ctx, ruta, ancho = 1920, alto = 1080, antes) {
   return p;
 }
 
-const nuevoContexto = () => browser.newContext();
+/* Las parroquias de prueba con la cuenta regresiva «siempre visible»: así las pantallas de la fiesta se prueban en
+   cualquier fecha. Con { fiestaReal: true } queda su configuración de verdad. Una prueba con su propia ruta gana. */
+const nuevoContexto = async (o) => {
+  const ctx = await browser.newContext();
+  if (!(o && o.fiestaReal)) {
+    await ctx.route('**/config.json', async (r) => {
+      const a = new URL(r.request().url()).pathname.slice(1).replace(/\/config\.json$/, '');
+      const c = CONFIG[a];
+      if (!c || !c.fiesta) return r.fallback();
+      const copia = JSON.parse(JSON.stringify(c));
+      copia.fiesta.cuentaDesdeDias = 366;
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(copia) });
+    });
+  }
+  return ctx;
+};
 let browser;
 
 /* Elige un tipo desde Preparar, como lo haría el voluntario. */
@@ -1033,6 +1048,33 @@ async function casoVistaPrevia() {
 
   igual(pedidosConfig.length, 0, 'no hubo pedido a config.json (' + pedidosConfig.join(', ') + ')');
   await ctx.close();
+}
+
+/* Nada de la fiesta antes de la cuenta regresiva: una parroquia con fiesta el 4 de agosto, en diciembre y en julio. */
+async function casoFiestaLejos() {
+  console.log('Fiesta: conteo, fecha, frases y portada salen con la cuenta regresiva y no antes');
+  const cfg = JSON.parse(JSON.stringify(CONFIG[SJ]));
+  cfg.fiesta = { dia: 4, mes: 8, lema: 'LEMA' };
+  delete cfg.pantallas;
+  for (const [fecha, en] of [['2026-12-01T10:00:00', false], ['2027-07-20T10:00:00', true]]) {
+    for (const tipo of ['dominical', 'otros', 'prenovena', 'novena', 'patronal']) {
+      for (const pagina of ['pantalla.html?tipo=inicio', 'pantalla.html?tipo=portada', 'pantalla.html?tipo=gracias', 'rotulos.html']) {
+        const ctx = await nuevoContexto({ fiestaReal: true });
+        await ctx.route(rutaConfig, servirConfig(cfg));
+        const p = await abrir(ctx, `/${SJ}/${pagina}`, 1920, 1080, async (pg) => {
+          await pg.clock.setFixedTime(new Date(fecha));
+          await pg.addInitScript(([k, v]) => localStorage.setItem(k, v), [`pev_${SJ}_estado_v1`, JSON.stringify({ tipo, santo: 'San Juan', rotulo: 'ninguno', mostrarBarra: true })]);
+        });
+        await p.waitForTimeout(700);
+        const t = await p.innerText('body');
+        const habla = /fiesta|camino a|se acerca|agosto|\bAGO\b|días para/i.test(t);
+        const n = `${fecha.slice(0, 10)} · ${tipo} · ${pagina}`;
+        if (!en) revisar(!habla, n + ': no habla de la fiesta (' + t.replace(/\s+/g, ' ').slice(0, 120) + ')');
+        else if (pagina !== 'rotulos.html' || tipo !== 'dominical') revisar(habla, n + ': sí habla de la fiesta');
+        await ctx.close();
+      }
+    }
+  }
 }
 
 async function casoSanJoseCompleto() {
@@ -3863,7 +3905,7 @@ async function casoDiseno2() {
   // --solo=casoX corre solo ese caso (para trabajar en él); la corrida completa es sin la marca
   const solo = (process.argv.find((a) => a.startsWith('--solo=')) || '').slice(7);
   if (solo) {
-    const casos = { casoClasicoIgual, casoPantallasIgual, casoEstiloPantallas, casoEncuadre, casoRotulosDisenos, casoRotulosLugares, casoTipografiasNuevas, casoRevisionFinal, casoPantallasRediseno, casoLineaBase, casoDisenoDatos, casoDisenoFondo, casoDisenoColores, casoDisenoRotulo, casoDisenoProduccion, casoFaltasIguales, casoCuentaPanel, casoSemanaPanel, casoTransicion, casoLetraPorPantalla, casoModoAppSinAnimaciones, casoTitulosCamara, casoFieles, casoDiseno2 };
+    const casos = { casoClasicoIgual, casoPantallasIgual, casoEstiloPantallas, casoEncuadre, casoRotulosDisenos, casoRotulosLugares, casoTipografiasNuevas, casoRevisionFinal, casoPantallasRediseno, casoLineaBase, casoDisenoDatos, casoDisenoFondo, casoDisenoColores, casoDisenoRotulo, casoDisenoProduccion, casoFaltasIguales, casoCuentaPanel, casoSemanaPanel, casoTransicion, casoLetraPorPantalla, casoModoAppSinAnimaciones, casoTitulosCamara, casoFieles, casoDiseno2, casoFiestaLejos, casoSanJoseCompleto };
     try { await casos[solo](); } catch (e) { console.log('  ✘ la prueba se interrumpió: ' + (e && e.stack || e)); fallos++; }
     await browser.close(); servidor.close();
     console.log('\n(solo ' + solo + ') ' + (fallos + errores.length ? (fallos + errores.length) + ' fallo(s): ' + errores.join(' / ') : 'bien'));
@@ -3890,6 +3932,7 @@ async function casoDiseno2() {
     await casoTiposPropios();
     await casoPanelNeutroConservaPropio();
     await casoPlaceholdersTextos();
+    await casoFiestaLejos();
     await casoSanJoseCompleto();
     await casoVistaPrevia();
     await casoPantallasRediseno();

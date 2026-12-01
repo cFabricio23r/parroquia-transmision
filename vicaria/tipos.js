@@ -42,17 +42,15 @@ const _MISA_COMPLETA = [
 const _MISA_CON_ROSARIO = [..._MISA_COMPLETA, { id: 'rosario', base: 'rosario', nombre: 'Santo Rosario' }];
 
 /* `hasta` es un getter: la configuración de la parroquia llega después de cargar este archivo. */
-const _CUENTA_FIESTA = { get hasta() { return fiestaMMDD(); }, texto: 'para nuestra\nFiesta Patronal' };
-/* La misma, pero solo cuando la fiesta de la parroquia está cerca. */
-const _CUENTA_CERCA = {
+const _CUENTA_FIESTA = {
   get hasta() { return fiestaMMDD(); },
   texto: 'para nuestra\nFiesta Patronal',
   get desdeDias() { return (PARROQUIA.fiesta && PARROQUIA.fiesta.cuentaDesdeDias) || 60; }
 };
-/* Los textos que hablan de la fiesta (ceja, cursiva, graciasPie, barra) valen solo cuando está cerca; lejos, o sin
-   fiesta configurada, textosBase usa los de `lejosDeFiesta`. */
+/* Lo que habla de la fiesta (textos, esquina y portada) sale con la cuenta regresiva y no antes: hasta entonces, o sin
+   fiesta configurada, valen estos (`lejosDeFiesta`; comun.js, enFiesta). */
 function _lejosDeFiesta(cursiva) {
-  return { ceja: '{parroquia}', cursiva, graciasPie: '{parroquia}', barra: '{parroquia}' };
+  return { ceja: '{parroquia}', cursiva, graciasPie: '{parroquia}', barra: '{parroquia}', esquina: 'hoy' };
 }
 const _FRANJA = '«{lema}»';
 const _GRACIAS_CURSIVA = 'Nos vemos en la próxima\ntransmisión';
@@ -73,7 +71,7 @@ const TIPOS = {
     imagen: 'patrono',
     esquina: 'hoy',
     esquinaTexto: '',
-    cuenta: _CUENTA_CERCA,
+    cuenta: _CUENTA_FIESTA,
     lejosDeFiesta: _lejosDeFiesta('Celebremos juntos\nel Día del Señor'),
     rotulos: _MISA_COMPLETA,
     datos: []
@@ -214,7 +212,7 @@ const TIPOS = {
     imagen: 'santo',
     esquina: 'hoy',
     esquinaTexto: '',
-    cuenta: _CUENTA_CERCA,
+    cuenta: _CUENTA_FIESTA,
     lejosDeFiesta: _lejosDeFiesta('Celebremos juntos\nnuestra fe'),
     rotulos: _MISA_COMPLETA,
     datos: ['santo']
@@ -235,6 +233,7 @@ const TIPOS = {
     esquina: 'fiesta',
     esquinaTexto: '',
     cuenta: _CUENTA_FIESTA,
+    lejosDeFiesta: _lejosDeFiesta('Celebremos juntos\nnuestra fe'),
     portada: 'fiesta',
     rotulos: _MISA_CON_ROSARIO,
     datos: ['dia']
@@ -255,6 +254,7 @@ const TIPOS = {
     esquina: 'fiesta',
     esquinaTexto: '',
     cuenta: _CUENTA_FIESTA,
+    lejosDeFiesta: _lejosDeFiesta('Celebremos juntos\nnuestra fe'),
     portada: 'fiesta',
     rotulos: _MISA_CON_ROSARIO,
     datos: ['dia']
@@ -275,6 +275,7 @@ const TIPOS = {
     esquina: 'fiesta',
     esquinaTexto: '',
     cuenta: false,
+    lejosDeFiesta: _lejosDeFiesta('Celebremos juntos\nnuestra fe'),
     portada: 'fiesta',
     rotulos: _MISA_CON_ROSARIO,
     datos: []
@@ -414,6 +415,7 @@ function _tipoPropio(p) {
     t.portada = TIPOS.novena.portada;
     t.cuenta = TIPOS.novena.cuenta;
     t.esquina = texto(p.esquina, TIPOS.novena.esquina);
+    if (!texto(p.esquina, '')) t.lejosDeFiesta = { esquina: 'hoy' };
   } else if (p.portada === 'evento') {
     t.portada = TIPOS.evento.portada;
     t.portadaCeja = TIPOS.evento.portadaCeja;

@@ -40,6 +40,20 @@ export function textoCuenta(dia: number, mes: number, cuenta: number, hoy: strin
   return `La pantalla de Inicio cuenta los días hasta el ${fecha}. ${cola}`;
 }
 
+/** Debajo de la vista previa de la portada: desde cuándo sale al aire. La misma regla que `enFiesta` de vicaria/comun.js. */
+export function notaPortadaFiesta(fiesta: unknown, hoy: string): string {
+  const f = (fiesta ?? {}) as { dia?: unknown; mes?: unknown; cuentaDesdeDias?: unknown };
+  if (!Number.isInteger(f.dia) || !Number.isInteger(f.mes) || (f.mes as number) < 1 || (f.mes as number) > 12) {
+    return 'Así se verá en tu fiesta. Para que salga, pon la fecha de la fiesta en «Patrono y fiesta».';
+  }
+  const dia = f.dia as number;
+  const mes = f.mes as number;
+  const cuenta = Number.isInteger(f.cuentaDesdeDias) && (f.cuentaDesdeDias as number) >= 1 ? (f.cuentaDesdeDias as number) : CUENTA_POR_DEFECTO;
+  const faltan = diasParaFiesta(dia, mes, hoy);
+  if (faltan <= cuenta) return 'Ya puede salir: la fiesta está dentro de tu cuenta regresiva.';
+  return `Así se verá en tu fiesta. Hoy todavía no sale: aparece ${cuenta} días antes del ${dia} de ${MESES[mes - 1]} (faltan ${faltan}). Hasta entonces, en su lugar se ve Inicio sin nada de la fiesta.`;
+}
+
 /** Pone el mes y baja el día al último del mes si se pasa (31 de enero → abril: 30). No muta. */
 export function cambiarMes<T extends object>(fiesta: T, mes: number): T & { mes: number } {
   const f = { ...fiesta, mes } as T & { mes: number; dia?: unknown };

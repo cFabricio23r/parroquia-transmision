@@ -1366,7 +1366,7 @@ function refrescar() {
   document.querySelector('[data-imagen=""] .sub').textContent = nombreImagen(tipo.imagen);
   $('esquina').querySelector('option[value="fiesta"]').textContent = rellenar('{fiesta}') || 'Fiesta patronal';
   const opAuto = $('esquina').querySelector('option[value=""]');
-  opAuto.textContent = 'Automática · ' + (tipo.esquina === 'texto' ? rellenar(tipo.esquinaTexto, s).replace(/\n/g, ' ') : modoEsquina(tipo.esquina));
+  opAuto.textContent = 'Automática · ' + (tipo.esquina === 'texto' ? rellenar(tipo.esquinaTexto, s).replace(/\n/g, ' ') : modoEsquina(_tipoSegunFiesta(s, new Date()).esquina));
   if (document.activeElement !== $('esquina')) $('esquina').value = s.esquina || '';
   $('caja-esquinaTexto').hidden = (s.esquina || tipo.esquina) !== 'texto';
   $('esquinaTexto').placeholder = rellenar(tipo.esquinaTexto, s);
