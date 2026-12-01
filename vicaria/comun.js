@@ -17,7 +17,7 @@ const CLAVE = claveDe('estado_v1');
 const CLAVE_LATIDO = claveDe('latido_v1');
 
 const PREDETERMINADO = {
-  tipo: 'novena',            // una clave de TIPOS (obs/tipos.js)
+  tipo: 'dominical',          // una clave de TIPOS (obs/tipos.js)
   prenovenaDia: 1,
   novenaDia: 1,
   santo: '',

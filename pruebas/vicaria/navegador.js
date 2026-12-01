@@ -163,7 +163,7 @@ async function casoNoSeCruzan() {
   revisar(despuesSJ !== antesSJ, 'la pantalla de San José sí cambia («' + antesSJ + '» → «' + despuesSJ + '»)');
   revisar(/PATRONAL/i.test(despuesSJ), 'la pantalla de San José dice fiesta patronal');
 
-  await elegirTipo(panelCA, 'dominical');
+  await elegirTipo(panelCA, 'horasanta');
   await pantCA.waitForTimeout(900);
   igual(await texto(pantSJ, '#i-pildora'), despuesSJ, 'y al revés: el panel de Ciudad Arce no mueve a San José');
   revisar((await texto(pantCA, '#i-pildora')) !== antesCA, 'la pantalla de Ciudad Arce sí cambia');
@@ -174,7 +174,7 @@ async function casoNoSeCruzan() {
   revisar(ks.includes(`pev_${CA}_estado_v1`) && ks.includes(`pev_${SJ}_estado_v1`), 'cada parroquia guarda su propio estado');
   const estadoCA = await panelCA.evaluate((k) => JSON.parse(localStorage.getItem(k)).tipo, `pev_${CA}_estado_v1`);
   const estadoSJ = await panelCA.evaluate((k) => JSON.parse(localStorage.getItem(k)).tipo, `pev_${SJ}_estado_v1`);
-  revisar(estadoCA === 'dominical' && estadoSJ === 'patronal', 'estados guardados por separado (' + estadoCA + ' / ' + estadoSJ + ')');
+  revisar(estadoCA === 'horasanta' && estadoSJ === 'patronal', 'estados guardados por separado (' + estadoCA + ' / ' + estadoSJ + ')');
   const copias = ks.filter((k) => k.endsWith('_config_v1'));
   revisar(copias.length === 2, 'una copia de configuración por parroquia (' + copias.join(', ') + ')');
   await ctx.close();

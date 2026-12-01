@@ -2727,7 +2727,7 @@ grupo('vista previa', () => {
       v.enviar(conEstado(v.ventana, { tipo: 'horasanta' }));
       v.enviar(conEstado(v.ventana, estado));
       assert.equal(vivo(v.c, 'ESTADO_VISTA_PREVIA'), null, JSON.stringify(estado));
-      assert.equal(v.c.leerEstado().tipo, 'novena', JSON.stringify(estado));
+      assert.equal(v.c.leerEstado().tipo, 'dominical', JSON.stringify(estado));
       assert.equal(vivo(v.c, 'PARROQUIA').nombre, 'Parroquia de Prueba', 'la configuración sí se aplica');
     }
   });
@@ -2735,7 +2735,7 @@ grupo('vista previa', () => {
     const v = cargarVistaComun(false);
     assert.equal(v.c.VISTA_PREVIA, false);
     vm.runInContext("ESTADO_VISTA_PREVIA = { tipo: 'horasanta' }", v.c);
-    assert.equal(v.c.leerEstado().tipo, 'novena');
+    assert.equal(v.c.leerEstado().tipo, 'dominical');
   });
   prueba('vista previa: el estado mandado no se guarda en el almacenamiento', () => {
     const v = cargarVistaComun(true);
