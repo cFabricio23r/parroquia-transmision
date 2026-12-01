@@ -4,7 +4,7 @@
 
 export const REMITENTE = 'Parroquia en vivo <no-responder@avisos.parroquiaciudadarce.org>';
 
-/** El logo blanco de la Pastoral de Comunicaciones (225×141), publicado con las páginas de OBS. */
+/** El logo blanco de Comunicaciones Parroquia Ciudad Arce (225×141), publicado con las páginas de OBS. */
 export const LOGO_CORREO = 'https://obs.parroquiaciudadarce.org/img/logo-blanco.png';
 
 /** A dónde se escribe para pedir ayuda: los correos salen de una dirección que no recibe. */
@@ -56,10 +56,10 @@ export function envolverCorreo(d) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden">
 <tr><td style="background:${C.azulOscuro};padding:28px 32px" align="left">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td valign="middle" style="padding-right:16px"><img src="${LOGO_CORREO}" width="72" height="45" alt="Logo de la Pastoral de Comunicaciones" style="display:block;border:0"></td>
+<td valign="middle" style="padding-right:16px"><img src="${LOGO_CORREO}" width="72" height="45" alt="Logo de Comunicaciones Parroquia Ciudad Arce" style="display:block;border:0"></td>
 <td valign="middle">
 <div style="font-family:${FUENTE_TITULO};font-size:20px;font-weight:800;color:#ffffff;letter-spacing:.3px">Parroquia en vivo</div>
-<div style="font-size:12px;color:${C.celesteClaro};letter-spacing:1.2px;text-transform:uppercase;padding-top:4px">Pastoral de Comunicaciones · Ciudad Arce</div>
+<div style="font-size:12px;color:${C.celesteClaro};letter-spacing:1.2px;text-transform:uppercase;padding-top:4px">Comunicaciones Parroquia Ciudad Arce</div>
 </td>
 </tr></table>
 </td></tr>
@@ -76,7 +76,7 @@ ${parrafos}
 <p style="margin:0;font-size:13px;line-height:1.5;color:${C.gris}">Si el botón no funciona, copia esta dirección en tu navegador:<br><span style="color:${C.azulRey};word-break:break-all">${e}</span></p>
 </td></tr>
 <tr><td style="background:#f4f6f9;padding:20px 32px;border-top:1px solid #e3e8ee">
-<p style="margin:0;font-size:12px;line-height:1.6;color:${C.gris}">Parroquia en vivo es de la Pastoral de Comunicaciones de la Parroquia Inmaculada Concepción de María, Ciudad Arce.<br>Este correo no recibe respuestas. Para ayuda escribe a <a href="mailto:${CORREO_AYUDA}" style="color:${C.azulRey}">${CORREO_AYUDA}</a>.</p>
+<p style="margin:0;font-size:12px;line-height:1.6;color:${C.gris}">Parroquia en vivo es de Comunicaciones de la Parroquia Inmaculada Concepción de María, Ciudad Arce.<br>Este correo no recibe respuestas. Para ayuda escribe a <a href="mailto:${CORREO_AYUDA}" style="color:${C.azulRey}">${CORREO_AYUDA}</a>.</p>
 </td></tr>
 </table>
 </td></tr>

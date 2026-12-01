@@ -20,7 +20,7 @@ export interface VersionPublicada {
   numero: number;
   /** `cuandoVersion(publicada_en)`: «hoy 18:42», «ayer 20:05», «2 nov». */
   fecha: string;
-  /** `autorDeVersion(…)`: «Pastoral (admin)», el nombre o el correo, o «—». */
+  /** `autorDeVersion(…)`: «Comunicaciones (admin)», el nombre o el correo, o «—». */
   quien: string;
   origen: number | null;
 }

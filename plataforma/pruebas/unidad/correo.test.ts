@@ -25,9 +25,9 @@ describe('correos', () => {
       correoRecuperar({ enlace: 'https://e.org/r?token_hash=b' }),
     ]) {
       expect(c.html).toContain(`src="${LOGO_CORREO}"`);
-      expect(c.html).toContain('alt="Logo de la Pastoral de Comunicaciones"');
+      expect(c.html).toContain('alt="Logo de Comunicaciones Parroquia Ciudad Arce"');
       expect(c.html).toContain('Parroquia en vivo');
-      expect(c.html).toContain('Pastoral de Comunicaciones · Ciudad Arce');
+      expect(c.html).toContain('Comunicaciones Parroquia Ciudad Arce');
       expect(c.html).toContain('mailto:admin@parroquiaciudadarce.org');
       expect(c.html).toContain('<html lang="es">');
     }

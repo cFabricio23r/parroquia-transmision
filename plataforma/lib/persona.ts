@@ -34,11 +34,11 @@ export function etiquetaUsuario(u: { nombre: string | null; correo: string; esAd
 }
 
 /**
- * Quién publicó una versión (Decisión 24 del plan 5): «Pastoral (admin)» si hoy es administrador; si
+ * Quién publicó una versión (Decisión 24 del plan 5): «Comunicaciones (admin)» si hoy es administrador; si
  * no, su nombre o su correo; «—» si la cuenta ya no existe.
  */
 export function autorDeVersion(p: { esAdmin: boolean; nombre: string | null; correo: string | null } | null): string {
   if (!p) return '—';
-  if (p.esAdmin) return 'Pastoral (admin)';
+  if (p.esAdmin) return 'Comunicaciones (admin)';
   return limpio(p.nombre) || (p.correo ?? '').trim() || '—';
 }
