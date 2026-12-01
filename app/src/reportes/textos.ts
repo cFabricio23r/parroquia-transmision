@@ -15,13 +15,13 @@ const MESES = [
 ];
 const dos = (n: number) => String(n).padStart(2, '0');
 
-/** «1:12:40», o «12:40» si no llega a una hora. */
+/** «1:12:40», «0:42:10». */
 export function textoDuracion(seg: number): string {
   if (!Number.isFinite(seg) || seg < 0) return '—';
   const s = Math.floor(seg);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  return h > 0 ? `${h}:${dos(m)}:${dos(s % 60)}` : `${m}:${dos(s % 60)}`;
+  return `${h}:${dos(m)}:${dos(s % 60)}`;
 }
 
 /** Si cambió de transmisión pueden salir más que los de la primera: ahí «8 de 6» no dice nada. */

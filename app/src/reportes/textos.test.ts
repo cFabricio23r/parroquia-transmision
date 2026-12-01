@@ -4,8 +4,8 @@ import type { Reporte } from './tipos';
 describe('textos del resumen', () => {
   it('duración', () => {
     expect(textoDuracion(4360)).toBe('1:12:40');
-    expect(textoDuracion(760)).toBe('12:40');
-    expect(textoDuracion(5)).toBe('0:05');
+    expect(textoDuracion(760)).toBe('0:12:40');
+    expect(textoDuracion(5)).toBe('0:00:05');
     expect(textoDuracion(NaN)).toBe('—');
   });
 

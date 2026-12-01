@@ -255,6 +255,7 @@ const HOJAS = [
   'app/estilos/fiel-semana.css',
   'app/estilos/fiel-general.css',
   'app/estilos/facebook.css',
+  'app/estilos/reportes.css',
   'app/estilos/publicar.css',
   'app/estilos/admin.css',
 ];

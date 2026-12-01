@@ -98,7 +98,7 @@ describe('textos', () => {
   });
   it('duración y hora de El Salvador', () => {
     expect(textoDuracion(4360)).toBe('1:12:40');
-    expect(textoDuracion(760)).toBe('12:40');
+    expect(textoDuracion(760)).toBe('0:12:40');
     expect(textoDuracion(null)).toBe('—');
     expect(horaConSegundos('2026-11-29T15:04:31Z')).toBe('9:04:31 a. m.');
     expect(horaConSegundos('2026-11-29T06:00:05Z')).toBe('12:00:05 a. m.');

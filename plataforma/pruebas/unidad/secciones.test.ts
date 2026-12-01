@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BLOQUES, GRUPOS_MENU, SECCIONES, seccionesDelMenu, VISTAS_EDITOR, hrefSeccion, seccion, seccionDeBloque, seccionDeRuta, SECCIONES_FUERA_DEL_BORRADOR, usaBorrador, vistaPreviaDeRuta } from '../../lib/editor/secciones';
+import { BLOQUES, GRUPOS_MENU, SECCIONES, seccionesDelMenu, VISTAS_EDITOR, hrefSeccion, seccion, seccionDeBloque, seccionDeRuta, SECCIONES_FUERA_DEL_BORRADOR, sinChipBorrador, usaBorrador, vistaPreviaDeRuta } from '../../lib/editor/secciones';
 import { bloqueDeError, limpiarMensaje } from '../../lib/editor/errores';
 
 describe('catálogo de secciones', () => {
-  it('tiene las 14 secciones del menú en orden', () => {
+  it('tiene las 15 secciones del menú en orden', () => {
     expect(SECCIONES.map((s) => s.texto)).toEqual([
       'Resumen', 'Identidad', 'Patrono y fiesta', 'Pantallas', 'Rótulos y estilo', 'Títulos en cámara', 'Transición', 'Tipos de transmisión',
-      'Galería', 'Horarios y redes', 'Avisos fijos', 'Semana', 'App y transmisión', 'Publicar',
+      'Galería', 'Horarios y redes', 'Avisos fijos', 'Semana', 'App y transmisión', 'Reportes', 'Publicar',
     ]);
   });
 
@@ -15,11 +15,11 @@ describe('catálogo de secciones', () => {
     expect(GRUPOS_MENU.map((g) => g.secciones.map((id) => seccion(id).texto))).toEqual([
       ['Identidad', 'Patrono y fiesta', 'Horarios y redes', 'Avisos fijos'],
       ['Pantallas', 'Rótulos y estilo', 'Títulos en cámara', 'Transición', 'Tipos de transmisión', 'Galería'],
-      ['Semana', 'App y transmisión'],
+      ['Semana', 'App y transmisión', 'Reportes'],
     ]);
     const menu = seccionesDelMenu();
     expect(menu.map((m) => m.seccion.id)).toEqual([
-      'resumen', 'identidad', 'patrono', 'horarios-y-redes', 'avisos', 'pantallas', 'rotulos', 'titulos', 'transicion', 'tipos', 'galeria', 'semana', 'app',
+      'resumen', 'identidad', 'patrono', 'horarios-y-redes', 'avisos', 'pantallas', 'rotulos', 'titulos', 'transicion', 'tipos', 'galeria', 'semana', 'app', 'reportes',
     ]);
     expect(menu[0].grupo).toBeUndefined();
     expect(menu.slice(1, 5).every((m) => m.grupo === 'Parroquia')).toBe(true);
@@ -66,6 +66,15 @@ describe('catálogo de secciones', () => {
     expect(seccionDeRuta('/editor/p/x/semana/fijas', 'x').id).toBe('semana');
     expect(usaBorrador('semana')).toBe(false);
     expect(SECCIONES_FUERA_DEL_BORRADOR).toContain('semana');
+  });
+
+  it('«Reportes» va fuera del borrador, última de «Cada semana», sin punto y sin el chip del borrador', () => {
+    expect(seccion('reportes')).toEqual({ id: 'reportes', icono: 'chart', texto: 'Reportes', ruta: 'reportes', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna', grupo: 'cada-semana' });
+    expect(seccionDeRuta('/editor/p/x/reportes/3f0e', 'x').id).toBe('reportes');
+    expect(usaBorrador('reportes')).toBe(false);
+    expect(sinChipBorrador('/editor/p/x/reportes', 'x')).toBe(true);
+    expect(sinChipBorrador('/editor/p/x/reportes/3f0e', 'x')).toBe(true);
+    expect(sinChipBorrador('/editor/p/x/reportesx', 'x')).toBe(false);
   });
 
   it('cada bloque pertenece a exactamente una sección', () => {

@@ -1,6 +1,6 @@
 // Reportes de transmisión: leer lo que mandó la app y armar los textos (puro: lo usan el servidor y el cliente).
 // El jsonb viene de un celular: lo que no se entiende se descarta, y los textos se recortan.
-import { hoyIso, MESES } from './fecha';
+import { fechaDiaMesCorta, hoyIso, MESES } from './fecha';
 
 const MOTIVOS = ['despedida', 'ahora', 'conexion', 'corte', 'cerrada'] as const;
 export type MotivoWeb = (typeof MOTIVOS)[number];
@@ -133,19 +133,19 @@ export function textoMes(mes: string): string {
   return `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} de ${a}`;
 }
 
-/** El mes de El Salvador de un momento. */
-export const mesDe = (iso: string): string => hoyIso(new Date(iso)).slice(0, 7);
+/** El mes de El Salvador de un momento; null si no es una fecha. */
+export const mesDe = (iso: string): string | null => (Number.isNaN(Date.parse(iso)) ? null : hoyIso(new Date(iso)).slice(0, 7));
 
 // ---- Textos ----
 
 const dos = (n: number) => String(n).padStart(2, '0');
 
-/** «1:12:40», o «12:40» si no llega a una hora. */
+/** «1:12:40», «0:42:10». */
 export function textoDuracion(seg: number | null): string {
   if (seg === null) return '—';
   const h = Math.floor(seg / 3600);
   const m = Math.floor((seg % 3600) / 60);
-  return h > 0 ? `${h}:${dos(m)}:${dos(seg % 60)}` : `${m}:${dos(seg % 60)}`;
+  return `${h}:${dos(m)}:${dos(seg % 60)}`;
 }
 
 /** «7 s», «2 min», «2 min 5 s». */
@@ -164,14 +164,15 @@ export function textoSenal(r: ResumenWeb): string {
   return n === 0 ? 'Sin cortes' : n === 1 ? '1 corte' : `${n} cortes`;
 }
 
-/** Con cuánto duraron: «1 corte · 7 s», «Se perdió · 2 cortes». */
-export function textoSenalLargo(r: ResumenWeb): string {
-  const n = r.cortes.cuantos;
-  if (n === null || n === 0) return textoSenal(r);
-  const cuantos = n === 1 ? '1 corte' : `${n} cortes`;
-  const cuanto = r.cortes.segundos ? ` · ${textoSegundos(r.cortes.segundos)}` : '';
-  return sePerdio(r) ? `Se perdió · ${cuantos}` : `${cuantos}${cuanto}`;
+/** Lo chico debajo de la señal: cuánto duraron los cortes o, si se perdió, cuántos hubo. */
+export function notaSenal(r: ResumenWeb): string | null {
+  const { cuantos, segundos } = r.cortes;
+  if (!cuantos) return null;
+  if (sePerdio(r)) return cuantos === 1 ? '1 corte' : `${cuantos} cortes`;
+  return segundos ? `${textoSegundos(segundos)} en total` : null;
 }
+
+export const tuvoCortes = (r: ResumenWeb): boolean => sePerdio(r) || (r.cortes.cuantos ?? 0) > 0;
 
 export function textoRotulos(r: ResumenWeb): string {
   const { salieron, total } = r.rotulos;
@@ -214,13 +215,23 @@ export function horaCorta(iso: string): string {
   return p === null ? '—' : `${p.h % 12 || 12}:${dos(p.m)} ${meridiano(p.h)}`;
 }
 
-/** «Dom 29 nov», en hora de El Salvador. */
-export function diaCorto(iso: string): string {
-  const f = new Date(iso);
-  if (Number.isNaN(f.getTime())) return '—';
-  const [a, m, d] = hoyIso(f).split('-').map(Number);
-  const dia = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][new Date(Date.UTC(a, m - 1, d)).getUTCDay()];
-  return `${dia} ${d} ${MESES[m - 1].slice(0, 3)}`;
+/** «8:58 a 10:10 a. m.», «11:30 a. m. a 12:10 p. m.», en hora de El Salvador. */
+export function rangoHoras(desde: string, hasta: string): string {
+  const [a, b] = [horaCorta(desde), horaCorta(hasta)];
+  if (a === '—' || b === '—') return '—';
+  return `${a.slice(-5) === b.slice(-5) ? a.slice(0, -6) : a} a ${b}`;
+}
+
+/** «29 nov · 9:00 a. m.», en hora de El Salvador. */
+export const fechaHoraReporte = (iso: string): string => (Number.isNaN(Date.parse(iso)) ? '—' : `${fechaDiaMesCorta(iso)} · ${horaCorta(iso)}`);
+
+/** «38,4 °C», «4,2 Mbps». */
+export const textoMedida = (n: number | null, unidad: string): string => (n === null ? '—' : `${String(Math.round(n * 10) / 10).replace('.', ',')} ${unidad}`);
+
+/** «6 h 05 min»; menos de una hora, «45 min». */
+export function textoHoras(seg: number): string {
+  const min = Math.round(seg / 60);
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${dos(min % 60)} min`;
 }
 
 /** Lo que duró: lo que midió la app o, si no se entiende, de hora a hora. */
@@ -236,7 +247,7 @@ export function totales(filas: FilaReporte[]): { cuantas: number; segundos: numb
     cuantas: filas.length,
     segundos,
     promedioSeg: filas.length === 0 ? null : Math.round(segundos / filas.length),
-    conCortes: filas.filter((f) => sePerdio(f.resumen) || (f.resumen.cortes.cuantos ?? 0) > 0).length,
+    conCortes: filas.filter((f) => tuvoCortes(f.resumen)).length,
   };
 }
 
@@ -255,7 +266,7 @@ export function fraseSuceso(s: SucesoWeb): string {
     case 'transmision':
       return `Se cambió a ${que}`;
     case 'corte':
-      return s.seg === null ? 'Se cortó la señal' : `Se cortó la señal ${textoSegundos(s.seg)}`;
+      return 'Se cortó la señal';
     case 'bateria':
       return `Batería baja: ${que}`;
     case 'microfono':
@@ -265,4 +276,10 @@ export function fraseSuceso(s: SucesoWeb): string {
     default:
       return que;
   }
+}
+
+/** Lo chico debajo de la frase: cuánto estuvo un rótulo o duró un corte. */
+export function detalleSuceso(s: SucesoWeb): string | null {
+  if (s.seg === null) return null;
+  return s.tipo === 'rotulo' ? `Estuvo ${textoSegundos(s.seg)}` : s.tipo === 'corte' ? `Duró ${textoSegundos(s.seg)}` : null;
 }

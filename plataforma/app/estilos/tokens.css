@@ -134,6 +134,8 @@ html[data-st-tema="claro"] {
   }
 }
 
+/* Solo en pantalla: al imprimir siempre va en claro (con el modo del sistema lo hace el navegador). */
+@media screen {
 html[data-st-tema="oscuro"] {
   --pv-fondo: #061224;
   --pv-superficie: #0C1B33;
@@ -181,6 +183,7 @@ html[data-st-tema="oscuro"] {
   --pv-iso-b: #F1F6FB;
   --pv-vivo: #FF5449;
   color-scheme: dark;
+}
 }
 
 /* El panel de marca de las pantallas de acceso: siempre oscuro, aunque la página esté en claro. */

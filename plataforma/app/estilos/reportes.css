@@ -1,0 +1,77 @@
+/* «Reportes» (rep-): la lista del mes, el detalle y su hoja impresa. Solo variables --pv-. */
+.rep-mes { margin-top: 0; margin-bottom: 0; }
+
+/* Los datos grandes. */
+.rep-datos { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); overflow: hidden; }
+.rep-dato { padding: 16px 20px; min-width: 0; display: flex; flex-direction: column; gap: 2px; box-shadow: -1px 0 0 var(--pv-borde), 0 -1px 0 var(--pv-borde); }
+.rep-dato dt { font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-texto-suave); }
+.rep-dato dd { margin: 0; }
+.rep-valor { font-size: 22px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; color: var(--pv-texto); overflow-wrap: anywhere; }
+.rep-nota { margin: 0; font-size: 13px; line-height: 20px; color: var(--pv-texto-suave); }
+
+/* La tabla del mes. */
+.rep-tabla { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; color: var(--pv-texto); }
+.rep-tabla thead th { padding: 12px 20px; text-align: left; font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-texto-suave); border-bottom: 1px solid var(--pv-borde-fuerte); }
+.rep-tabla thead th:nth-child(3) { text-align: right; }
+.rep-tabla tbody tr { position: relative; }
+.rep-tabla tbody tr + tr { border-top: 1px solid var(--pv-borde); }
+.rep-tabla tbody tr:hover { background: var(--pv-superficie-2); }
+.rep-tabla td, .rep-tabla tbody th { padding: 13px 20px; text-align: left; font-weight: 400; vertical-align: middle; overflow-wrap: anywhere; }
+.rep-fecha { white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.rep-tabla .rep-numero { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.rep-abrir { font-weight: 700; color: var(--pv-texto); text-decoration: none; }
+/* Toda la fila abre el reporte. */
+.rep-abrir::after { content: ''; position: absolute; inset: 0; }
+.rep-abrir:hover { text-decoration: underline; }
+.rep-abrir:focus-visible { outline: none; }
+.rep-abrir:focus-visible::after { outline: 3px solid var(--pv-primario); outline-offset: -3px; border-radius: var(--pv-radio-chico); }
+.rep-quien > .pv-icono { float: right; margin-top: 2px; color: var(--pv-texto-suave); }
+
+/* El detalle. */
+.rep-detalle { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.rep-impreso { display: none; }
+.rep-sucesos { padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rep-sucesos-titulo { margin: 0; font-size: 15px; line-height: 22px; font-weight: 700; color: var(--pv-texto); }
+.rep-lista { margin: 0; padding: 0; list-style: none; }
+.rep-suceso { display: grid; grid-template-columns: 104px 20px minmax(0, 1fr); gap: 10px; padding: 11px 0; font-size: 14px; line-height: 20px; border-top: 1px solid var(--pv-borde); }
+.rep-hora { font-size: 13px; color: var(--pv-texto-suave); white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.rep-icono { color: var(--pv-texto-medio); }
+.rep-icono > .pv-icono { margin-top: 2px; }
+.rep-icono--corte { color: var(--pv-ambar); }
+.rep-que { min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; color: var(--pv-texto); }
+.rep-que b { font-weight: 600; }
+
+@media screen {
+  .rep-suceso--oculto { display: none; }
+}
+
+@media screen and (max-width: 767px) {
+  .rep-filtros .pv-segmento { min-height: 44px; }
+  .rep-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rep-sucesos { padding: 18px 16px; }
+  .rep-suceso { grid-template-columns: 20px minmax(0, 1fr); gap: 2px 10px; }
+  .rep-hora { grid-column: 2; grid-row: 1; }
+  .rep-icono { grid-column: 1; grid-row: 1 / span 2; }
+  .rep-que { grid-column: 2; }
+
+  /* Cada fila es una tarjeta; los títulos de columna pasan delante de cada dato. */
+  .rep-tabla, .rep-tabla tbody, .rep-tabla tr, .rep-tabla td, .rep-tabla tbody th { display: block; }
+  .rep-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rep-tabla tbody tr { padding: 14px 16px; }
+  .rep-tabla td, .rep-tabla tbody th { padding: 2px 0; }
+  .rep-tabla .rep-numero { text-align: left; }
+  .rep-tabla .rep-fecha { font-size: 13px; color: var(--pv-texto-suave); }
+  .rep-tabla td[data-etiqueta]::before { content: attr(data-etiqueta) ': '; color: var(--pv-texto-suave); }
+  .rep-quien > .pv-icono { position: absolute; right: 16px; top: 50%; float: none; }
+}
+
+/* Imprimir o guardar PDF: solo el reporte, en claro (tokens.css). */
+@media print {
+  body:has(.rep-detalle) { background: var(--pv-superficie); }
+  body:has(.rep-detalle) :is(.pv-encabezado, .pv-menu, .pv-editor-celular, .pv-aviso-guardado, .pv-saltar),
+  .rep-detalle :is(.pv-migas, .pv-seccion-cabeza-acciones, .rep-filtros, .rep-ninguno, dialog) { display: none; }
+  body:has(.rep-detalle) :is(.pv-editor, .pv-editor-cuerpo, .pv-editor-main) { display: block; height: auto; min-height: 0; overflow: visible; padding: 0; background: var(--pv-superficie); }
+  .rep-impreso { display: block; margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--pv-texto-medio); }
+  .rep-datos { grid-template-columns: repeat(3, 1fr); }
+  .rep-dato, .rep-suceso { break-inside: avoid; }
+}

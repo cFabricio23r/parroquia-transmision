@@ -17,6 +17,7 @@ export type IdSeccion =
   | 'avisos'
   | 'semana'
   | 'app'
+  | 'reportes'
   | 'publicar';
 
 export type Bloque =
@@ -99,7 +100,7 @@ export type IdGrupoMenu = 'parroquia' | 'en-pantalla' | 'cada-semana';
 export const GRUPOS_MENU: readonly { id: IdGrupoMenu; titulo: string; secciones: readonly IdSeccion[] }[] = [
   { id: 'parroquia', titulo: 'Parroquia', secciones: ['identidad', 'patrono', 'horarios-y-redes', 'avisos'] },
   { id: 'en-pantalla', titulo: 'En pantalla', secciones: ['pantallas', 'rotulos', 'titulos', 'transicion', 'tipos', 'galeria'] },
-  { id: 'cada-semana', titulo: 'Cada semana', secciones: ['semana', 'app'] },
+  { id: 'cada-semana', titulo: 'Cada semana', secciones: ['semana', 'app', 'reportes'] },
 ];
 
 const SECCIONES_BASE: readonly Omit<Seccion, 'grupo'>[] = [
@@ -171,6 +172,8 @@ const SECCIONES_BASE: readonly Omit<Seccion, 'grupo'>[] = [
   { id: 'semana', icono: 'calendar', texto: 'Semana', ruta: 'semana', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
   // 3c: fuera del borrador (Decisión 8): sin bloques, sin punto y sin tarjeta en el Resumen.
   { id: 'app', icono: 'phone', texto: 'App y transmisión', ruta: 'app-y-transmision', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
+  // Fuera del borrador: lo que sube la app al terminar cada transmisión.
+  { id: 'reportes', icono: 'chart', texto: 'Reportes', ruta: 'reportes', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
   { id: 'publicar', icono: 'upload', texto: 'Publicar', ruta: 'publicar', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
 ];
 
@@ -186,8 +189,8 @@ export function seccionesDelMenu(): { seccion: Seccion; grupo?: string }[] {
   return [{ seccion: de('resumen') }, ...GRUPOS_MENU.flatMap((g) => g.secciones.map((id) => ({ seccion: de(id), grupo: g.titulo })))];
 }
 
-/** Secciones que no editan el borrador: no tienen estado ni punto (3c `app`, 3b `semana`). */
-export const SECCIONES_SIN_BORRADOR = ['publicar', 'app', 'semana'] as const;
+/** Secciones que no editan el borrador: no tienen estado ni punto (3c `app`, 3b `semana`, `reportes`). */
+export const SECCIONES_SIN_BORRADOR = ['publicar', 'app', 'semana', 'reportes'] as const;
 /** El nombre que usa el plan 3b para la misma lista. */
 export const SECCIONES_FUERA_DEL_BORRADOR = SECCIONES_SIN_BORRADOR;
 export type IdSeccionBorrador = Exclude<IdSeccion, (typeof SECCIONES_SIN_BORRADOR)[number]>;
@@ -328,9 +331,11 @@ export function vistaPreviaDeVista(vista: string): VistaPreviaSeccion | null {
 /**
  * «App y transmisión» y lo que cuelga de ella («¿Dónde sale la misa?», la vuelta de Facebook): no es borrador y su
  * encabezado lleva solo el estado del guardado, sin el chip «Borrador · N cambios sin publicar» (D13; artboards C1,
- * C3 y C4 del lienzo de Facebook).
+ * C3 y C4 del lienzo de Facebook). «Reportes», igual.
  */
 export function sinChipBorrador(pathname: string, slug: string): boolean {
-  const base = `/editor/p/${slug}/${seccion('app').ruta}`;
-  return pathname === base || pathname.startsWith(`${base}/`);
+  return (['app', 'reportes'] as const).some((id) => {
+    const base = `/editor/p/${slug}/${seccion(id).ruta}`;
+    return pathname === base || pathname.startsWith(`${base}/`);
+  });
 }

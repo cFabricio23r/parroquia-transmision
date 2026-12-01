@@ -13,6 +13,7 @@ import '../estilos/fiel-pantallas.css';
 import '../estilos/fiel-semana.css';
 import '../estilos/fiel-general.css';
 import '../estilos/facebook.css';
+import '../estilos/reportes.css';
 
 export default function EditorLayout({ children }: { children: ReactNode }) {
   return <>{children}</>;
