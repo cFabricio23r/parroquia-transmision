@@ -36,7 +36,8 @@ try {
     await w.transicion.listo;
     const puede = await m.puedeArmarTransicion();
     const t0 = performance.now();
-    const blob = await m.armarTransicion((t) => { w.transicion.cuadro(t); return w.document.getElementById('lienzo'); }, w.sonidoTransicion(48000, 2));
+    // El tercer argumento es la duración (desde que la parroquia la elige: 1, 2 o 3 s). Sin él no se arma ningún cuadro.
+    const blob = await m.armarTransicion((t) => { w.transicion.cuadro(t); return w.document.getElementById('lienzo'); }, w.sonidoTransicion(48000, 2), 2);
     const segundos = (performance.now() - t0) / 1000;
     const mb = await import('mediabunny');
     const entrada = new mb.Input({ source: new mb.BlobSource(blob), formats: mb.ALL_FORMATS });
@@ -169,6 +170,12 @@ try {
   await esperarEnBase(P.id, (c) => c.transicion?.version === 'patrono' && c.transicion?.duracion === 3);
   await p1.reload();
   igual(await p1.getByRole('group', { name: 'Duración', exact: true }).getByRole('button', { name: '3 s' }).getAttribute('aria-pressed'), 'true', 'al recargar sigue en 3 s');
+  // Recién recargada, la vista previa todavía no tiene el borrador (le llega por mensaje) y el editor no arma el
+  // video con la duración de antes: se espera a que la tenga, como arriba, antes de pedir la descarga.
+  await p1.waitForFunction(() => {
+    const w = document.querySelector('iframe.pv-previa-marco')?.contentWindow;
+    return !!(w && w.transicion && w.transicion.duracion === 3);
+  }, null, { timeout: 20_000 });
   const d4 = await descargar(p1);
   igual(d4.nombre, `Transicion_${P.slug}_Patrono.webm`, 'con 3 s también se descarga');
 
