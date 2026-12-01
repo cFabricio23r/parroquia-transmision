@@ -196,6 +196,30 @@ describe('upsert', () => {
   });
 });
 
+describe('insertarSiFalta y actualizar', () => {
+  it('insertarSiFalta ignora lo que ya está y no pide filas', async () => {
+    const { f, llamadas } = fetchFalso(() => respuesta(201));
+    expect(await cliente(f).insertarSiFalta(SESION, 'transmisiones', [{ id: 'x' }], 'parroquia_id,clave')).toEqual({ ok: true, valor: null });
+    expect(llamadas[0].init.method).toBe('POST');
+    expect(cabeceras(llamadas[0].init).prefer).toBe('resolution=ignore-duplicates,return=minimal');
+  });
+
+  it('actualizar hace PATCH con los filtros y da las filas', async () => {
+    const { f, llamadas } = fetchFalso(() => respuesta(200, []));
+    expect(await cliente(f).actualizar(SESION, 'transmisiones', { clave: 'eq.unica:u1', select: 'clave' }, { hora: '10:00' })).toEqual({ ok: true, valor: [] });
+    expect(llamadas[0].url).toBe('https://ref.supabase.co/rest/v1/transmisiones?clave=eq.unica%3Au1&select=clave');
+    expect(llamadas[0].init.method).toBe('PATCH');
+    expect(llamadas[0].init.body).toBe('{"hora":"10:00"}');
+    expect(cabeceras(llamadas[0].init).prefer).toBe('return=representation');
+  });
+
+  it('actualizar sin filtros lanza: cambiaría toda la tabla', async () => {
+    const { f, mock } = fetchFalso(() => respuesta(200, []));
+    await expect(cliente(f).actualizar(SESION, 'transmisiones', {}, { hora: '10:00' })).rejects.toThrow('Consulta inválida.');
+    expect(mock).not.toHaveBeenCalled();
+  });
+});
+
 describe('nombres inválidos', () => {
   it('una tabla con caracteres raros lanza sin llamar a fetch', async () => {
     const { f, mock } = fetchFalso(() => respuesta(200, []));

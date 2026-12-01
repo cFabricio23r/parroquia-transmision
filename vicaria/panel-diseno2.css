@@ -22,9 +22,9 @@ button{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:t
 button:active:not(:disabled){transform:scale(.97)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
-.primario,.guardada .cargar{background:var(--primary);border-color:var(--primary);color:var(--onPrimary)}
-.primario:focus-visible,.guardada .cargar:focus-visible{outline-color:var(--onPrimary);outline-offset:-4px}
-input[type=text],input[type=number],input[type=date],input[type=email],input[type=password],textarea,select{width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;line-height:22px}
+.primario{background:var(--primary);border-color:var(--primary);color:var(--onPrimary)}
+.primario:focus-visible{outline-color:var(--onPrimary);outline-offset:-4px}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=email],input[type=password],textarea,select{width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;line-height:22px}
 textarea{resize:vertical}
 ::placeholder{color:var(--muted);opacity:1}
 input.falta{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
@@ -33,7 +33,7 @@ label input,label select,label textarea{font-weight:400}
 .ayuda{font-size:12px;line-height:16px;color:var(--muted)}
 .ayuda:empty{display:none}
 .cap,.seccion h3,.subtitulo,.kv .k{font-size:11px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.enlace,.volver{border-color:transparent;color:var(--primaryText);justify-content:flex-start;padding:8px 4px}
+.enlace{border-color:transparent;color:var(--primaryText);justify-content:flex-start;padding:8px 4px}
 
 /* ---------- selector de arriba ---------- */
 .arriba{flex:none}
@@ -162,7 +162,7 @@ label input,label select,label textarea{font-weight:400}
 .revision a+a{border-top:1px solid var(--warnLine)}
 
 /* ---------- Datos ---------- */
-.modo-app :is(#entrar,#sec-cuenta,#dialogo-entrar,#sec-semana){display:none!important}
+.modo-app :is(#dialogo-entrar,#sec-semana){display:none!important}
 .fila{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
 .tipos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .tipos button{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;padding:6px 10px;border-color:var(--line);text-align:left}
@@ -190,25 +190,18 @@ details label{margin-bottom:10px}
 .aviso{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;margin-bottom:10px}
 .aviso .n{margin-top:11px}
 .aviso .campos{display:flex;flex-direction:column;gap:6px}
-#listas{display:flex;flex-direction:column}
 .rapida{display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 0}
 .rapida+.rapida{border-top:1px solid var(--line)}
 .rapida .txt{flex:1;min-width:0;display:flex;flex-direction:column}
-.rapida .nom,.guardada .nom{font-weight:600;font-size:13px;line-height:17px;overflow-wrap:anywhere}
-.rapida .meta,.guardada .meta{font-size:12px;line-height:15px;color:var(--muted)}
+.rapida .nom{font-weight:600;font-size:13px;line-height:17px;overflow-wrap:anywhere}
+.rapida .meta{font-size:12px;line-height:15px;color:var(--muted)}
 .linea-sync{display:flex;align-items:center;gap:8px;margin-top:-10px}
 .estado-sync{margin-top:10px}
 .estado-sync:empty{display:none}
-.estado-sync,.estado-guardadas{font-size:12px;line-height:16px;font-weight:600;color:var(--muted);flex:1;min-width:0}
-.estado-guardadas{color:var(--ok)}
-.estado-guardadas:empty{display:none}
-.estado-sync.aviso-sync,.estado-guardadas.error{color:var(--warn)}
-.volver{align-self:flex-start}
-.guardada{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
-.guardada:first-child{border-top:0;padding-top:0}
-.guardada .acciones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.guardada .acciones button{padding:4px;font-size:13px}
-.guardada .borrar{border-color:var(--dangerLine);color:var(--danger)}
+.estado-sync,.estado-agregar{font-size:12px;line-height:16px;font-weight:600;color:var(--muted);flex:1;min-width:0}
+.estado-agregar{color:var(--ok)}
+.estado-agregar:empty{display:none}
+.estado-sync.aviso-sync,.estado-agregar.error{color:var(--warn)}
 dialog{background:var(--surface2);color:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:16px;width:min(340px,calc(100vw - 24px))}
 dialog::backdrop{background:var(--scrim)}
 dialog form{display:flex;flex-direction:column;gap:14px}

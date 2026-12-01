@@ -37,6 +37,10 @@ export interface ClienteSupabase {
   seleccionar<T>(sesion: SesionSupabase, tabla: string, consulta: Readonly<Record<string, string>>): Promise<Resultado<T[]>>;
   /** POST /rest/v1/<tabla>?on_conflict=<conflicto>, con Prefer: resolution=merge-duplicates,return=representation. */
   upsert<T>(sesion: SesionSupabase, tabla: string, filas: readonly object[], conflicto: string): Promise<Resultado<T[]>>;
+  /** Como upsert, pero con resolution=ignore-duplicates,return=minimal: lo que ya está no cambia. */
+  insertarSiFalta(sesion: SesionSupabase, tabla: string, filas: readonly object[], conflicto: string): Promise<Resultado<null>>;
+  /** PATCH /rest/v1/<tabla>?<filtros> con `cambios`. Las filas que cambió (ninguna si ya no están). `filtros` como en seleccionar. */
+  actualizar<T>(sesion: SesionSupabase, tabla: string, filtros: Readonly<Record<string, string>>, cambios: object): Promise<Resultado<T[]>>;
   /** POST /rest/v1/rpc/<funcion> con `args` en el cuerpo. El valor es el cuerpo leído como JSON (null si vino vacío). */
   rpc(sesion: SesionSupabase, funcion: string, args: object): Promise<Resultado<unknown>>;
 }
@@ -171,6 +175,27 @@ export function crearClienteSupabase(o: {
     return Array.isArray(cuerpo) ? { ok: true, valor: cuerpo as T[] } : falla({ tipo: 'servidor', estado: r.estado });
   }
 
+  /** La consulta en texto. Lanza si la tabla o una clave no es un nombre. */
+  function consultaDe(tabla: string, consulta: Readonly<Record<string, string>>): string {
+    const claves = Object.keys(consulta);
+    if (!RE_NOMBRE.test(tabla) || claves.some((k) => !RE_NOMBRE.test(k))) throw new Error('Consulta inválida.');
+    return claves.map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(consulta[k])).join('&');
+  }
+
+  function insertar(sesion: SesionSupabase, tabla: string, filas: readonly object[], conflicto: string, prefer: string): Promise<Respuesta> {
+    if (!RE_NOMBRE.test(tabla) || !RE_CONFLICTO.test(conflicto)) throw new Error('Consulta inválida.');
+    return pedirConPlazo(
+      f,
+      base + '/rest/v1/' + tabla + '?on_conflict=' + encodeURIComponent(conflicto),
+      {
+        method: 'POST',
+        headers: { ...cabecerasRest(sesion), 'content-type': 'application/json', prefer },
+        body: JSON.stringify(filas),
+      },
+      plazoMs,
+    );
+  }
+
   return {
     async entrar(correo, clave) {
       const r = await token('password', { email: correo.trim().toLowerCase(), password: clave });
@@ -195,9 +220,7 @@ export function crearClienteSupabase(o: {
     },
 
     async seleccionar<T>(sesion: SesionSupabase, tabla: string, consulta: Readonly<Record<string, string>>) {
-      const claves = Object.keys(consulta);
-      if (!RE_NOMBRE.test(tabla) || claves.some((k) => !RE_NOMBRE.test(k))) throw new Error('Consulta inválida.');
-      const qs = claves.map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(consulta[k])).join('&');
+      const qs = consultaDe(tabla, consulta);
       const r = await pedirConPlazo(
         f,
         base + '/rest/v1/' + tabla + (qs ? '?' + qs : ''),
@@ -208,18 +231,26 @@ export function crearClienteSupabase(o: {
     },
 
     async upsert<T>(sesion: SesionSupabase, tabla: string, filas: readonly object[], conflicto: string) {
-      if (!RE_NOMBRE.test(tabla) || !RE_CONFLICTO.test(conflicto)) throw new Error('Consulta inválida.');
+      const r = await insertar(sesion, tabla, filas, conflicto, 'resolution=merge-duplicates,return=representation');
+      return errorRest<T[]>(r) ?? filasDe<T>(r!);
+    },
+
+    async insertarSiFalta(sesion, tabla, filas, conflicto) {
+      const r = await insertar(sesion, tabla, filas, conflicto, 'resolution=ignore-duplicates,return=minimal');
+      return errorRest<null>(r) ?? { ok: true, valor: null };
+    },
+
+    async actualizar<T>(sesion: SesionSupabase, tabla: string, filtros: Readonly<Record<string, string>>, cambios: object) {
+      const qs = consultaDe(tabla, filtros);
+      // Sin filtros cambiaría toda la tabla.
+      if (qs === '') throw new Error('Consulta inválida.');
       const r = await pedirConPlazo(
         f,
-        base + '/rest/v1/' + tabla + '?on_conflict=' + encodeURIComponent(conflicto),
+        base + '/rest/v1/' + tabla + '?' + qs,
         {
-          method: 'POST',
-          headers: {
-            ...cabecerasRest(sesion),
-            'content-type': 'application/json',
-            prefer: 'resolution=merge-duplicates,return=representation',
-          },
-          body: JSON.stringify(filas),
+          method: 'PATCH',
+          headers: { ...cabecerasRest(sesion), 'content-type': 'application/json', prefer: 'return=representation' },
+          body: JSON.stringify(cambios),
         },
         plazoMs,
       );

@@ -27,6 +27,8 @@ export interface Pendiente {
   datos: Record<string, unknown>;
   editadoEn: string;
   rechazado: boolean;
+  /** Se agregó en la app y todavía no está en la nube: hay que crearla. */
+  nueva?: boolean;
 }
 
 export interface NativoDatos {
@@ -39,9 +41,12 @@ export interface AlmacenSemana {
   leerCache(slug: string): Promise<CacheSemana | null>;
   guardarCache(slug: string, c: CacheSemana): Promise<void>;
   leerPendientes(slug: string): Promise<Pendiente[]>;
+  /** Reemplaza el de esa clave. Si el anterior era `nueva`, este también: todavía hay que crearla. */
   guardarPendiente(slug: string, p: Pendiente): Promise<void>;
-  quitarPendiente(slug: string, clave: string): Promise<void>;
-  marcarRechazado(slug: string, clave: string): Promise<void>;
+  /** Lo quita si sigue siendo el de `editadoEn`. Si se cambió mientras se subía, queda (y ya no es `nueva`: ya está en la nube). */
+  quitarPendiente(slug: string, clave: string, editadoEn: string): Promise<void>;
+  /** Lo marca si sigue siendo el de `editadoEn`. */
+  marcarRechazado(slug: string, clave: string, editadoEn: string): Promise<void>;
   borrar(slug: string): Promise<void>;
   borrarTodo(): Promise<void>;
 }
@@ -98,6 +103,7 @@ function limpio(p: Pendiente): Pendiente {
     datos: SEMANA.limpiarDatos(p.datos),
     editadoEn: p.editadoEn,
     rechazado: p.rechazado === true,
+    ...(p.nueva === true ? { nueva: true } : {}),
   };
 }
 
@@ -127,6 +133,14 @@ export function crearAlmacenSemana(nativo: NativoDatos): AlmacenSemana {
     await nativo.guardarDatosApp(nombre('pendientes', slug), JSON.stringify(lista.map(limpio)));
   }
 
+  // Los cambios a la cola van uno tras otro: dos a la vez se pisarían.
+  let turno: Promise<unknown> = Promise.resolve();
+  function cambiar(slug: string, fn: (lista: Pendiente[]) => Pendiente[]): Promise<void> {
+    const p = turno.then(async () => guardarPendientes(slug, fn(await leerPendientes(slug))));
+    turno = p.catch(() => undefined);
+    return p;
+  }
+
   return {
     async leerCache(slug) {
       const v = await leerJson(nombre('semana', slug));
@@ -137,17 +151,20 @@ export function crearAlmacenSemana(nativo: NativoDatos): AlmacenSemana {
     },
     leerPendientes,
     async guardarPendiente(slug, p) {
-      const lista = (await leerPendientes(slug)).filter((x) => x.clave !== p.clave);
-      lista.push(limpio(p));
-      await guardarPendientes(slug, lista);
+      await cambiar(slug, (lista) => {
+        const nueva = p.nueva === true || lista.some((x) => x.clave === p.clave && x.nueva === true);
+        return [...lista.filter((x) => x.clave !== p.clave), { ...p, nueva }];
+      });
     },
-    async quitarPendiente(slug, clave) {
-      const lista = await leerPendientes(slug);
-      await guardarPendientes(slug, lista.filter((x) => x.clave !== clave));
+    async quitarPendiente(slug, clave, editadoEn) {
+      await cambiar(slug, (lista) =>
+        lista
+          .filter((x) => !(x.clave === clave && x.editadoEn === editadoEn))
+          .map((x) => (x.clave === clave ? { ...x, nueva: false } : x)),
+      );
     },
-    async marcarRechazado(slug, clave) {
-      const lista = await leerPendientes(slug);
-      await guardarPendientes(slug, lista.map((x) => (x.clave === clave ? { ...x, rechazado: true } : x)));
+    async marcarRechazado(slug, clave, editadoEn) {
+      await cambiar(slug, (lista) => lista.map((x) => (x.clave === clave && x.editadoEn === editadoEn ? { ...x, rechazado: true } : x)));
     },
     async borrar(slug) {
       // Sin «-» al final, DatosApp borra el nombre exacto.

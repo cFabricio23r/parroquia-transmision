@@ -6,14 +6,12 @@
 // y no se recarga al girar (Tarea 9c).
 // El modo (oscuro o claro) va en la dirección solo al montar; después se inyecta y la página nunca se recarga por eso.
 // Solo carga el origen exacto de la plataforma; cualquier otra dirección se bloquea.
-// El panel nunca recibe la clave: solo su propio estado (pev_<slug>_estado_v1) y, de las misas listas
-// (Tarea 6), su lista y su cola (pev_<slug>_guardadas_v1 y _guardadas_pendientes_v1), por canalGuardadas.
+// El panel nunca recibe la clave: solo su propio estado (pev_<slug>_estado_v1).
 import { memo, useEffect, useImperativeHandle, useRef, useState, type RefObject } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { VistaPanel, type EventoMensaje, type VistaPanelNativa } from '../../modules/transmisor';
-import { canalGuardadas, scriptGuardadas } from '../guardadas/puente';
-import { SCRIPT_TEMA, esMensajeDelPanel, leerMensaje, scriptPanel, urlPanelSiLista } from '../puente/puente';
+import { SCRIPT_PERMITIR_AGREGAR, SCRIPT_TEMA, esMensajeDelPanel, leerMensaje, scriptPanel, urlPanelSiLista, type MensajeAgregar } from '../puente/puente';
 import { M, type NombreTema } from './tema';
 import { crearEstilos } from './temaApp';
 
@@ -36,13 +34,15 @@ interface Props {
   onIrACamara: () => void;
   /** El JSON de pev_<slug>_estado_v1 cada vez que el panel lo cambia. */
   onEstado: (json: string) => void;
+  /** «Agregar a la semana». */
+  onAgregar: (m: MensajeAgregar) => void;
   /** La página terminó de cargar (también después de una recarga). */
   onCargado: () => void;
   /** Lugar y tamaño de la columna (cambia al girar; la vista sigue montada). */
   estilo?: StyleProp<ViewStyle>;
 }
 
-function ColumnaPanelBase({ panelRef, origen, slug, lista, tema, onIrACamara, onEstado, onCargado, estilo }: Props) {
+function ColumnaPanelBase({ panelRef, origen, slug, lista, tema, onIrACamara, onEstado, onAgregar, onCargado, estilo }: Props) {
   const estilos = usarEstilos();
   // Cada vez que se cae el proceso de la página se monta una vista nueva: un WebView cuyo
   // proceso murió no se puede volver a usar (review M1). El estado del panel queda en localStorage.
@@ -60,15 +60,6 @@ function ColumnaPanelBase({ panelRef, origen, slug, lista, tema, onIrACamara, on
     [],
   );
 
-  // La tarea 'guardadas' le devuelve al panel su lista y su cola por acá.
-  useEffect(
-    () =>
-      canalGuardadas.conectar(slug, (script) => {
-        nativa.current?.inyectar(script)?.catch?.(() => undefined);
-      }),
-    [slug],
-  );
-
   function alMensaje(e: EventoMensaje) {
     // Solo se escucha el origen exacto de la plataforma (review M2).
     if (!esMensajeDelPanel(e.nativeEvent.url, origen)) return;
@@ -76,7 +67,7 @@ function ColumnaPanelBase({ panelRef, origen, slug, lista, tema, onIrACamara, on
     if (!m) return;
     if (m.tipo === 'estado') onEstado(m.json);
     else if (m.tipo === 'escena') onIrACamara();
-    else canalGuardadas.recibir(slug, m);
+    else onAgregar(m);
   }
 
   // La dirección se arma una vez por montaje: un cambio de modo no la cambia (cambiarla recargaría la página).
@@ -105,7 +96,7 @@ function ColumnaPanelBase({ panelRef, origen, slug, lista, tema, onIrACamara, on
           ref={nativa}
           url={url}
           origen={origen}
-          scriptAlCargar={scriptPanel(slug) + '\n' + scriptGuardadas(slug)}
+          scriptAlCargar={scriptPanel(slug) + '\n' + SCRIPT_PERMITIR_AGREGAR}
           onMensaje={alMensaje}
           onCargado={alCargar}
           onProcesoCaido={(): void => {

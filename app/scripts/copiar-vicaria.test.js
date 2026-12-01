@@ -12,8 +12,8 @@ const raizRepo = path.resolve(__dirname, '..', '..');
 const vercel = JSON.parse(fs.readFileSync(path.join(raizRepo, 'vicaria', 'vercel.json'), 'utf8'));
 
 const PAGINAS = [
-  'comun.js', 'estilos.css', 'guardadas-nucleo.js', 'guardadas-sync.js', 'guardadas.js', 'nube-cliente.js', 'nube.js', 'panel-diseno2.css', 'panel-diseno2.js', 'panel.html', 'pantalla.html',
-  'pantallas.js', 'parroquia.js', 'produccion.html', 'rotulos.html', 'semana-panel.js', 'semana.js', 'tipos.js',
+  'comun.js', 'estilos.css', 'nube-cliente.js', 'nube.js', 'panel-diseno2.css', 'panel-diseno2.js', 'panel.html', 'pantalla.html',
+  'pantallas.js', 'parroquia.js', 'produccion.html', 'rotulos.html', 'semana-panel.js', 'semana-sync.js', 'semana.js', 'tipos.js',
   'transicion.html', 'transicion.js',
 ];
 const FUENTES = [

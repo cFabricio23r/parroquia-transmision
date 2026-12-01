@@ -1,4 +1,5 @@
 import {
+  SCRIPT_AGREGADA,
   SCRIPT_IR_A_EN_VIVO,
   SCRIPT_ESCENA,
   SCRIPT_INICIAR_TRANSMISION,
@@ -19,6 +20,20 @@ describe('leerMensaje', () => {
 
   it('da null ante texto que no es JSON', () => {
     expect(leerMensaje('hola')).toBeNull();
+  });
+
+  it('lee «Agregar a la semana» solo con un día, una hora y un estado', () => {
+    const m = { tipo: 'agregar-semana', fecha: '2026-12-01', hora: '18:30', json: '{}' };
+    expect(leerMensaje(JSON.stringify(m))).toEqual(m);
+    for (const mal of [{ fecha: '2026-13-01' }, { fecha: 5 }, { hora: '24:00' }, { hora: '6:00' }, { json: {} }]) {
+      expect(leerMensaje(JSON.stringify({ ...m, ...mal }))).toBeNull();
+    }
+    expect(leerMensaje('{"tipo":"guardadas","lista":[],"pendientes":[]}')).toBeNull();
+  });
+
+  it('SCRIPT_AGREGADA contesta true o false', () => {
+    expect(SCRIPT_AGREGADA(true)).toContain('semanaAgregadaApp(true)');
+    expect(SCRIPT_AGREGADA(false)).toContain('semanaAgregadaApp(false)');
   });
 
   it('da null ante otro tipo de mensaje', () => {

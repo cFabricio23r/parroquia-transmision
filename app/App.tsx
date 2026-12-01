@@ -84,11 +84,12 @@ import FacebookCerro from './src/pantallas/FacebookCerro';
 import ElegirTransmision from './src/pantallas/semana/ElegirTransmision';
 import { almacenSemana } from './src/semana/almacen';
 import { SEMANA, TIPOS_COMUNES, type TipoCampos } from './src/semana/nucleo';
-import { combinarConPendientes, type ItemApp } from './src/semana/pendientes';
+import { avisoBorrada, avisoPendiente, avisoSemana } from './src/semana/avisos';
+import { itemsHasta, transmisionNueva, type ItemApp } from './src/semana/pendientes';
 import { fechaLocal } from './src/semana/sincronizar';
 import { crearSeguimiento, scriptEditar, scriptUsar } from './src/semana/usar';
 import PrepararVertical from './src/pantallas/PrepararVertical';
-import { SCRIPT_ESCENA, type ModoPanel, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
+import { SCRIPT_AGREGADA, SCRIPT_ESCENA, type MensajeAgregar, type ModoPanel, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
 import { guardiaEnVivo } from './src/sesion/guardia';
 import type { Cuenta, ParroquiaApp } from './src/sesion/tipos';
 import { limpiezas, type Momento } from './src/sincronizar/sincronizar';
@@ -350,10 +351,24 @@ export default function App(p: {
     () => ({ items: [], tipos: TIPOS_COMUNES, bajadaEn: null, hoy: fechaLocal(new Date()) }),
   );
   const seguimiento = useMemo(
-    () => crearSeguimiento({ guardar: (pe) => almacenSemana.guardarPendiente(slug, pe) }),
+    () =>
+      crearSeguimiento({
+        guardar: async (pe) => {
+          await almacenSemana.guardarPendiente(slug, pe);
+          avisoPendiente.avisar(slug);
+        },
+      }),
     [slug],
   );
   useEffect(() => () => seguimiento.soltar(), [seguimiento]);
+  // La borraron en la web: los cambios siguientes quedan solo en el panel.
+  useEffect(
+    () =>
+      avisoBorrada.escuchar((s, clave) => {
+        if (s === slug && seguimiento.enUso() === clave) seguimiento.soltar();
+      }),
+    [slug, seguimiento],
+  );
   useEffect(() => {
     setEleccion('pendiente');
     setTipoElegido(null);
@@ -387,28 +402,54 @@ export default function App(p: {
     try {
       const cache = await almacenSemana.leerCache(slug);
       if (slugRef.current !== slug) return;
-      if (!cache) {
-        setSemana({ items: [], tipos: TIPOS_COMUNES, bajadaEn: null, hoy });
-        return;
-      }
       const pendientes = await almacenSemana.leerPendientes(slug);
-      const armados = SEMANA.armarSemana({
-        lunes: SEMANA.lunesDe(hoy),
-        fijas: cache.fijas,
-        series: cache.series,
-        transmisiones: cache.transmisiones,
-      });
       if (slugRef.current !== slug) return;
       setSemana({
-        items: combinarConPendientes(armados, pendientes).items,
-        tipos: SEMANA.tiposDisponibles(TIPOS_COMUNES, cache.tipos),
-        bajadaEn: cache.bajadaEn,
+        items: itemsHasta(hoy, cache ?? { fijas: [], series: [], transmisiones: [] }, pendientes),
+        tipos: cache ? SEMANA.tiposDisponibles(TIPOS_COMUNES, cache.tipos) : TIPOS_COMUNES,
+        bajadaEn: cache ? cache.bajadaEn : null,
         hoy,
       });
     } catch {
       console.warn('semana: no se pudo leer');
     }
   }, [slug]);
+  // Se subió o se bajó algo mientras tanto.
+  useEffect(
+    () =>
+      avisoSemana.escuchar((s) => {
+        if (s === slug) void releerSemana();
+      }),
+    [slug, releerSemana],
+  );
+  // «Agregar a la semana»: lo que está en el panel pasa a ser una transmisión de ese día, y queda en uso.
+  const agregarALaSemana = useCallback(
+    async (m: MensajeAgregar) => {
+      let ok = false;
+      try {
+        const estado = JSON.parse(m.json) as Record<string, unknown> | null;
+        const tipo = estado && typeof estado.tipo === 'string' ? SEMANA.tipoDeClave(tiposRef.current, estado.tipo) : null;
+        if (tipo) {
+          const { item, pendiente } = transmisionNueva(
+            { fecha: m.fecha, hora: m.hora, tipo: tipo.clave, datos: SEMANA.datosDeEstado(estado, tipo) },
+            new Date(),
+          );
+          await almacenSemana.guardarPendiente(slug, pendiente);
+          if (slugRef.current !== slug) return;
+          seguimiento.tomar(item, tipo, estado);
+          setTipoElegido(tipo.nombre);
+          setElegida({ tipo: tipo.clave, hora: m.hora, fecha: m.fecha });
+          avisoPendiente.avisar(slug);
+          ok = true;
+        }
+      } catch {
+        console.warn('semana: no se pudo agregar');
+      }
+      panelRef.current?.inyectar(SCRIPT_AGREGADA(ok));
+      if (ok) await releerSemana();
+    },
+    [slug, seguimiento, releerSemana],
+  );
   const alEstadoPanel = useCallback(
     (json: string) => {
       actualizarEstado(json);
@@ -948,6 +989,7 @@ export default function App(p: {
             tema={tema}
             onIrACamara={irACamara}
             onEstado={alEstadoPanel}
+            onAgregar={agregarALaSemana}
             onCargado={alCargarPanel}
             estilo={estiloPanel}
           />

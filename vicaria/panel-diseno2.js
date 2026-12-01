@@ -21,7 +21,7 @@ function siguienteSinSalir(lista, base, ids) {
 }
 /* Textos del panel en español neutro de tú. */
 const DE_TU = [['revisá', 'revisa'], ['podés', 'puedes'], ['apretá', 'aprieta'], ['dejás', 'dejas'], ['Escribí', 'Escribe'], ['Borrá', 'Borra'],
-  ['Pedísela', 'Pídesela'], ['Cambialo', 'Cámbialo'], ['Entrá', 'Entra'], ['Probá', 'Prueba'],
+  ['Pedísela', 'Pídesela'], ['Cambialo', 'Cámbialo'], ['Entrá', 'Entra'], ['Probá', 'Prueba'], ['Elegí', 'Elige'],
   ['va a quedar acá', 'va a quedar aquí'], ['en esta computadora', 'en este celular'], ['en este navegador', 'en este celular']];
 function textoDeTu(t) { return DE_TU.reduce((r, [de, a]) => r.split(de).join(a), String(t)); }
 
@@ -119,7 +119,7 @@ function iniciarDiseno2() {
   tabCamara.addEventListener('click', () => abrir('camara'));
   const tab = (el, ic, texto) => { el.replaceChildren(icono(ic, 14), document.createTextNode(texto)); return el; };
   seg.replaceChildren(tab($('tab-vivo'), 'rotulos', 'Rótulos'), tab(tabCamara, 'camara', 'Cámara'), tab($('tab-preparar'), 'datos', 'Datos'));
-  guardados.append($('tab-guardadas') || nuevo('i'), $('nombre-parroquia'), document.querySelector('.linea1'), $('ahora'));
+  guardados.append($('nombre-parroquia'), document.querySelector('.linea1'), $('ahora'));
 
   // Cámara: título, ocultado automático e interruptores
   const camara = nuevo('section', 'hoja'); camara.id = 'hoja-camara';
@@ -185,12 +185,6 @@ function iniciarDiseno2() {
   $('preparar-datos').prepend(hoy);
   $('preparar-datos').append(verRotulos);
 
-  // Misas listas no tiene pestaña: se entra desde Datos y se vuelve a Datos
-  const volver = boton('volver', 'volver-datos');
-  volver.append(icono('atras', 18), document.createTextNode('Volver a los datos'));
-  volver.addEventListener('click', () => { abrir('preparar'); ($('ver-todas').hidden ? $('guardar-esta') : $('ver-todas')).focus(); });
-  $('hoja-guardadas').prepend(volver);
-
   /* ---------- hojas ---------- */
   HOJAS.push('camara');
   const abrirDeSiempre = abrir;
@@ -198,7 +192,7 @@ function iniciarDiseno2() {
     const enDatos = h !== 'vivo' && h !== 'camara';
     abrirDeSiempre(h);
     if (!enDatos) raiz.classList.remove('preparando');
-    $('tab-preparar').setAttribute('aria-selected', String(enDatos));   // Misas listas es parte de Datos
+    $('tab-preparar').setAttribute('aria-selected', String(enDatos));
     raiz.dataset.vista = enDatos ? 'datos' : h;
   };
   /* Fuera del aire solo se prepara: sin el selector de arriba. */
@@ -215,7 +209,7 @@ function iniciarDiseno2() {
     raiz.classList.toggle('modo-antes', m === 'antes');
     if (m === 'ensayo') { ultimoMostrado = null; raiz.classList.remove('preparando'); }
     if (m === 'antes') {
-      if (raiz.dataset.vista === 'datos') raiz.classList.add('preparando');   // sin sacar a nadie de Misas listas
+      if (raiz.dataset.vista === 'datos') raiz.classList.add('preparando');
       else window.irAPrepararApp();
     }
     refrescar();
@@ -364,12 +358,7 @@ function iniciarDiseno2() {
       if (t !== n.nodeValue) n.nodeValue = t;
     }
   }
-  const avisoGuardadasDeSiempre = avisoGuardadas;
-  avisoGuardadas = (texto, error) => avisoGuardadasDeSiempre(textoDeTu(texto), error);
-  const textoRechazadasDeSiempre = textoRechazadas;
-  textoRechazadas = (n) => textoDeTu(textoRechazadasDeSiempre(n));
-  const pintarGuardadasDeSiempre = pintarGuardadas;
-  pintarGuardadas = () => { pintarGuardadasDeSiempre(); pasarADeTu($('lista-guardadas')); };
+  textoAgregar = textoDeTu;
   $('titulo-form').addEventListener('submit', () => pasarADeTu($('titulo-aviso')));   // después del oyente del panel
 
   /* ---------- arranque ---------- */
@@ -377,7 +366,6 @@ function iniciarDiseno2() {
   armarBotones();
   firmaFaltas = null;   // rehace las filas de lo que falta
   refrescar();
-  refrescarLineaSync();
   pasarADeTu(document.body);
   raiz.classList.add('d2-listo');
 }

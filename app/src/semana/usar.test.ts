@@ -198,6 +198,34 @@ describe('el seguimiento', () => {
     expect(s.enUso()).toBeNull();
   });
 
+  it('tomar: lo que está en el panel queda en uso y solo se guarda lo que cambie después', () => {
+    const { s, guardados } = nuevo();
+    const actual = JSON.parse(estado({})) as Record<string, unknown>;
+    s.tomar({ ...ITEM, clave: 'unica:u1', origen: 'unica', fijaId: null }, tipo('novena'), actual);
+    s.alEstado(estado({}));
+    jest.advanceTimersByTime(5000);
+    expect(s.enUso()).toBe('unica:u1');
+    expect(guardados).toHaveLength(0);
+    s.alEstado(estado({ celebrante: 'P. Luis' }));
+    jest.advanceTimersByTime(1500);
+    expect(guardados).toHaveLength(1);
+    expect(guardados[0]).toMatchObject({ clave: 'unica:u1', origen: 'unica' });
+  });
+
+  it.each([['usar'], ['tomar'], ['otro tipo']])('al pasar a otra (%s), lo recién cambiado se guarda', (como) => {
+    const { s, guardados } = nuevo();
+    s.usar(ITEM, tipo('novena'));
+    s.alEstado(estado({}));
+    s.alEstado(estado({ celebrante: 'P. Luis' }));
+    if (como === 'usar') s.usar({ ...ITEM, clave: 'b' }, tipo('novena'));
+    else if (como === 'tomar') s.tomar({ ...ITEM, clave: 'b' }, tipo('novena'), {});
+    else s.alEstado(JSON.stringify({ tipo: 'dominical' }));
+    expect(guardados).toHaveLength(1);
+    expect(guardados[0]).toMatchObject({ clave: ITEM.clave, datos: expect.objectContaining({ celebrante: 'P. Luis' }) });
+    jest.advanceTimersByTime(5000);
+    expect(guardados).toHaveLength(1);
+  });
+
   it('soltar cancela lo que estaba por guardar, y un json roto se ignora', () => {
     const { s, guardados } = nuevo();
     s.usar(ITEM, tipo('novena'));

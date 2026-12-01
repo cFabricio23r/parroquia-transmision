@@ -23,8 +23,8 @@ button{font:inherit;font-weight:800;font-size:14px;border:2px solid transparent;
 button:hover{background:#1d4377}
 button:disabled{background:var(--apagado);color:var(--suave);cursor:default}
 :focus-visible{outline:3px solid var(--foco);outline-offset:2px}
-input[type=text],input[type=number],input[type=date],input[type=email],input[type=password],textarea,select{width:100%;background:var(--campo);color:var(--texto);border:1px solid var(--borde);border-radius:9px;padding:10px;font:inherit;font-weight:500;font-size:14px;min-height:44px}
-input[type=date]{color-scheme:dark}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=email],input[type=password],textarea,select{width:100%;background:var(--campo);color:var(--texto);border:1px solid var(--borde);border-radius:9px;padding:10px;font:inherit;font-weight:500;font-size:14px;min-height:44px}
+input[type=date],input[type=time]{color-scheme:dark}
 input.falta{border:2px solid var(--ambar)}
 textarea{resize:vertical}
 label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:12px;color:var(--suave)}
@@ -158,10 +158,9 @@ label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:12px;
 .modo-app .rot .nom{font-size:13px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 .modo-app .rot .prev{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .modo-app .rot .est{display:none}
-/* En la app se ven Guardadas y «Misas listas», pero no Entrar ni Salir: la app sincroniza de forma nativa
+/* En la app no se ven Entrar ni Salir: la app sincroniza de forma nativa
    (el panel nunca recibe la sesión). */
-.modo-app #entrar,.modo-app #sec-cuenta,.modo-app #dialogo-entrar{display:none!important}
-.modo-app #sec-listas h3{display:block}
+.modo-app #dialogo-entrar{display:none!important}
 
 /* interruptores (botones role=switch: sin campos en la hoja En vivo) */
 .interruptor{display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:0;padding:4px 0;font-weight:700;font-size:14px;text-align:left;width:100%}
@@ -182,16 +181,6 @@ details label{margin-bottom:9px}
 .aviso{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start;margin-bottom:10px}
 .aviso .n{width:24px;height:24px;border-radius:6px;background:var(--rey);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;margin-top:10px}
 .aviso .campos{display:flex;flex-direction:column;gap:5px}
-/* guardadas (tablero S2PanelGuardadas) */
-.guardada{border-top:1px solid var(--borde);padding-top:10px;display:flex;flex-direction:column;gap:8px}
-.guardada:first-child{border-top:0;padding-top:0}
-.guardada .nom{font-weight:800;font-size:15px;overflow-wrap:anywhere}
-.guardada .meta{font-size:12px;color:var(--suave)}
-.guardada .acciones{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px}
-.guardada .acciones button{font-size:12px;padding:8px 4px}
-.guardada .acciones .cargar{background:var(--rey);color:#fff;font-size:14px}
-.guardada .acciones .cargar:hover{background:#1863bd}
-.guardada .acciones .borrar{background:transparent;border-color:var(--borde);color:var(--suave)}
 .rapida{display:flex;align-items:center;gap:8px}
 .rapida .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .rapida .nom{font-weight:800;font-size:14px;overflow-wrap:anywhere}
@@ -199,12 +188,13 @@ details label{margin-bottom:9px}
 .rapida button{min-width:84px}
 .enlace{background:transparent;border:0;color:#6cb6f0;font-size:13px;text-align:left;padding:0 4px}
 .enlace:hover{background:transparent;text-decoration:underline}
-.estado-guardadas{font-size:12px;font-weight:700;color:var(--verde-texto);min-height:16px}
-.estado-guardadas.error{color:var(--ambar)}
-/* misas listas en Preparar */
-#listas,#semana-hoy,#semana-proximos{display:flex;flex-direction:column;gap:8px}
-#listas[hidden],#semana-hoy[hidden],#semana-proximos[hidden],#sec-semana[hidden],.modo-app #sec-semana{display:none}
-#semana-aviso{margin:0}
+.estado-agregar{font-size:12px;font-weight:700;color:var(--verde-texto)}
+.estado-agregar.error{color:var(--ambar)}
+.estado-agregar:empty{display:none}
+/* transmisiones de la semana en Preparar */
+#semana-hoy,#semana-proximos{display:flex;flex-direction:column;gap:8px}
+#semana-hoy[hidden],#semana-proximos[hidden],#sec-semana[hidden],.modo-app #sec-semana{display:none}
+#semana-aviso,#semana-uso{margin:0}
 .linea-sync{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .estado-sync{font-size:12px;font-weight:700;color:var(--suave);flex:1;min-width:0}
 .estado-sync.aviso-sync{color:var(--ambar)}
@@ -214,7 +204,6 @@ dialog form{display:flex;flex-direction:column;gap:10px}
 dialog h2{margin:0;font-size:16px;font-weight:800}
 .botones-dialogo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 dialog p{margin:0;font-size:14px;line-height:1.45}
-#listas-vacia{margin:0}
 #entrar-error:empty{display:none}   /* sin error no deja un hueco en el formulario */
 .guardado{position:fixed;right:10px;bottom:8px;background:#178a52;color:#fff;font-weight:800;padding:5px 10px;border-radius:7px;opacity:0;transition:opacity .3s;font-size:12px}
 .guardado.si{opacity:1}
@@ -234,7 +223,7 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
 :root:not(.modo-app) .pestanas button:hover{color:var(--suave-boton)}
 :root:not(.modo-app) button:disabled{background:var(--apagado);border-color:var(--borde);color:var(--suave)}
 :root:not(.modo-app) :focus-visible{outline:2px solid var(--foco);outline-offset:1px}
-:root:not(.modo-app) :is(input[type=text],input[type=number],input[type=date],input[type=email],input[type=password],textarea,select){background:#3C404D;border:1px solid var(--campo-borde);border-radius:4px;padding:4px 8px;font-weight:400;font-size:12px;min-height:28px}
+:root:not(.modo-app) :is(input[type=text],input[type=number],input[type=date],input[type=time],input[type=email],input[type=password],textarea,select){background:#3C404D;border:1px solid var(--campo-borde);border-radius:4px;padding:4px 8px;font-weight:400;font-size:12px;min-height:28px}
 :root:not(.modo-app) :is(input,textarea,select):focus{background:var(--fondo);border-color:var(--elegido)}
 :root:not(.modo-app) :is(input,textarea)::placeholder{color:var(--suave);opacity:1}
 :root:not(.modo-app) input.falta{border:2px solid var(--ambar)}
@@ -318,7 +307,7 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
 :root:not(.modo-app) .perilla::after{top:2px;left:2px;width:12px;height:12px}
 :root:not(.modo-app) .interruptor[aria-checked=true] .perilla{background:var(--acento)}
 :root:not(.modo-app) .interruptor[aria-checked=true] .perilla::after{left:16px}
-/* plegables y guardadas */
+/* plegables */
 :root:not(.modo-app) details{border-radius:4px;padding:2px 8px}
 :root:not(.modo-app) summary{font-weight:600;font-size:12.5px;min-height:28px}
 :root:not(.modo-app) details[open]>summary{margin-bottom:6px}
@@ -329,29 +318,20 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
 :root:not(.modo-app) .aviso{grid-template-columns:18px minmax(0,1fr);gap:6px;margin-bottom:8px}
 :root:not(.modo-app) .aviso .n{width:18px;height:18px;border-radius:3px;background:var(--caja2);font-weight:700;font-size:11px;margin-top:5px}
 :root:not(.modo-app) .aviso .campos{gap:4px}
-:root:not(.modo-app) .guardada{padding-top:8px;gap:6px}
-:root:not(.modo-app) .guardada .nom{font-weight:600;font-size:12.5px}
-:root:not(.modo-app) .guardada .meta{font-size:11px}
-:root:not(.modo-app) .guardada .acciones{gap:4px}
-:root:not(.modo-app) .guardada .acciones button{font-size:12px;padding:4px}
-/* pruebas/prueba.js exige 44 px en los botones de la lista de guardadas: se dejan en 44 hasta que se decida otra cosa */
-:root:not(.modo-app) #lista-guardadas button{min-height:44px}
-:root:not(.modo-app) .guardada .acciones .cargar{font-size:12px}
-:root:not(.modo-app) .guardada .acciones .borrar{border-color:var(--campo-borde);color:var(--texto)}
 :root:not(.modo-app) .rapida{gap:6px}
 :root:not(.modo-app) .rapida .nom{font-weight:600;font-size:12.5px}
 :root:not(.modo-app) .rapida button{min-width:64px}
 :root:not(.modo-app) .enlace{color:var(--texto);text-decoration:underline;font-size:12px;font-weight:400}
 :root:not(.modo-app) .enlace:hover{background:transparent;text-decoration-thickness:2px}
-:root:not(.modo-app) .estado-guardadas{font-size:11px;font-weight:600}
+:root:not(.modo-app) .estado-agregar{font-size:11px;font-weight:600}
 :root:not(.modo-app) .estado-sync{font-size:11px;font-weight:600}
-/* como en la lista de Guardadas, los botones de «Misas listas» miden 44 px (restricción de accesibilidad del plan) */
-:root:not(.modo-app) #listas button,:root:not(.modo-app) #sec-semana button{min-height:44px}
+/* los botones de la semana miden 44 px (restricción de accesibilidad del plan) */
+:root:not(.modo-app) #sec-semana button{min-height:44px}
 :root:not(.modo-app) dialog{border-radius:4px;padding:12px}
 :root:not(.modo-app) dialog h2{font-size:13px;font-weight:600}
-/* «Entrar con mi cuenta», «Ver todas las misas listas» y los botones de los diálogos miden 44 px también en la PC
+/* «Entrar con mi cuenta» y los botones de los diálogos miden 44 px también en la PC
    (restricción de accesibilidad del plan) */
-:root:not(.modo-app) :is(#entrar,#ver-todas,.botones-dialogo button){min-height:44px}
+:root:not(.modo-app) :is(#entrar,#agregar-semana,.botones-dialogo button){min-height:44px}
 :root:not(.modo-app) dialog p{font-size:12.5px}
 :root:not(.modo-app) .guardado{background:#1E8528;font-weight:600;padding:4px 8px;border-radius:4px;font-size:11px}
 </style>
@@ -397,7 +377,6 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
   <div class="pestanas" role="tablist">
     <button type="button" role="tab" id="tab-preparar" data-hoja="preparar" aria-controls="hoja-preparar" aria-selected="true">Preparar</button>
     <button type="button" role="tab" id="tab-vivo" data-hoja="vivo" aria-controls="hoja-vivo" aria-selected="false">En vivo</button>
-    <button type="button" role="tab" id="tab-guardadas" data-hoja="guardadas" aria-controls="hoja-guardadas" aria-selected="false">Misas listas</button>
   </div>
 </div>
 
@@ -427,26 +406,20 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
 
     <div class="revision" id="revision" role="status"></div>
 
-    <!-- Lo que se prepara en la web para esta semana. Solo lectura y solo en la PC (la app tiene su propia lista) -->
+    <!-- La lista única que comparten la web, OBS y la app. Solo en la PC: la app tiene su propia pantalla -->
     <div class="seccion" id="sec-semana" hidden>
       <h3 id="semana-titulo" tabindex="-1">Transmisiones de la semana</h3>
-      <p class="ayuda" id="semana-aviso" hidden></p>
-      <div id="semana-hoy" role="list" aria-label="Hoy"></div>
-      <button type="button" class="enlace" id="semana-mas" aria-expanded="false" aria-controls="semana-proximos">Ver los próximos días</button>
-      <div id="semana-proximos" role="list" aria-label="Los próximos días" hidden></div>
-      <span class="ayuda" id="semana-fecha"></span>
-    </div>
-
-    <!-- Misas listas: siempre a la vista, sin apretar Cambiar -->
-    <div class="seccion" id="sec-listas">
-      <h3 id="listas-titulo">Misas listas</h3>
       <div class="linea-sync">
         <span class="estado-sync" id="estado-sync" role="status"></span>
         <button type="button" class="secundario" id="entrar" hidden>Entrar con mi cuenta</button>
       </div>
-      <div id="listas" role="list" aria-labelledby="listas-titulo"></div>
-      <p class="ayuda" id="listas-vacia" hidden>Todavía no hay misas listas. Cuando termines de preparar una, apretá «Guardar esta transmisión…» y después «Guardar»; va a quedar acá.</p>
-      <button type="button" class="enlace" id="ver-todas">Ver todas las misas listas</button>
+      <p class="ayuda" id="semana-aviso" hidden></p>
+      <p class="ayuda" id="semana-uso" hidden></p>
+      <div id="semana-hoy" role="list" aria-label="Hoy"></div>
+      <button type="button" class="enlace" id="semana-mas" aria-expanded="false" aria-controls="semana-proximos">Ver los próximos días</button>
+      <div id="semana-proximos" role="list" aria-label="Los próximos días" hidden></div>
+      <span class="ayuda" id="semana-fecha"></span>
+      <button type="button" class="enlace" id="salir" hidden>Salir de mi cuenta</button>
     </div>
 
     <div class="seccion" id="sec-datos">
@@ -511,7 +484,9 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
       <button type="button" class="secundario" id="restablecer" style="width:100%;margin-bottom:8px">Volver a los textos automáticos</button>
     </details>
 
-    <button type="button" class="secundario" id="guardar-esta">Guardar esta transmisión…</button>
+    <!-- Una transmisión que no estaba planeada. En la app, solo si la app lo sabe hacer (permitirAgregarSemana) -->
+    <button type="button" class="secundario" id="agregar-semana" hidden>Agregar a la semana…</button>
+    <span class="estado-agregar" id="estado-agregar" role="status"></span>
   </div>
 </section>
 
@@ -542,31 +517,13 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
   <span class="ayuda" id="atajos" style="padding:0 4px"></span>
 </section>
 
-<!-- ================= GUARDADAS (Tarea 6) ================= -->
-<section class="hoja" id="hoja-guardadas" role="tabpanel" aria-labelledby="tab-guardadas">
-  <div class="seccion">
-    <h3>Guardar la transmisión actual</h3>
-    <label>Nombre<input type="text" id="guardar-nombre" autocomplete="off" maxlength="80"></label>
-    <button type="button" class="primario" id="guardar-boton" style="font-size:14px;min-height:44px">Guardar</button>
-    <span class="estado-guardadas" id="estado-guardadas" role="status"></span>
-  </div>
-  <div class="seccion" id="sec-guardadas">
-    <h3 id="titulo-guardadas" tabindex="-1">Misas listas</h3>
-    <div id="lista-guardadas" style="display:flex;flex-direction:column;gap:10px"></div>
-  </div>
-  <div class="seccion" id="sec-cuenta" hidden>
-    <span class="ayuda">Las misas listas se comparten con el celular.</span>
-    <button type="button" class="secundario" id="salir">Salir</button>
-  </div>
-</section>
-
 <!-- Entrar con la cuenta del editor web (solo en la PC) -->
 <dialog id="dialogo-entrar" aria-labelledby="entrar-titulo" aria-describedby="entrar-ayuda">
   <form id="form-entrar">
     <h2 id="entrar-titulo">Entrar con la cuenta del editor web</h2>
     <label>Correo<input type="email" id="entrar-correo" autocomplete="username" required></label>
     <label>Contraseña<input type="password" id="entrar-clave" autocomplete="current-password" required></label>
-    <span class="estado-guardadas error" id="entrar-error" role="alert"></span>
+    <span class="estado-agregar error" id="entrar-error" role="alert"></span>
     <div class="botones-dialogo">
       <button type="button" class="secundario" id="entrar-cancelar">Cancelar</button>
       <button type="submit" class="primario" id="entrar-boton">Entrar</button>
@@ -575,7 +532,22 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
   </form>
 </dialog>
 
-<!-- Confirmación propia del panel (cargar con cambios sin guardar, reemplazar, borrar): confirm() no está
+<!-- Agregar a la semana lo que hay en el panel -->
+<dialog id="dialogo-agregar" aria-labelledby="agregar-titulo" aria-describedby="agregar-ayuda">
+  <form id="form-agregar">
+    <h2 id="agregar-titulo">Agregar a la semana</h2>
+    <p class="ayuda" id="agregar-ayuda"></p>
+    <label>Día<input type="date" id="agregar-fecha" required></label>
+    <label>Hora<input type="time" id="agregar-hora" required></label>
+    <span class="estado-agregar error" id="agregar-error" role="alert"></span>
+    <div class="botones-dialogo">
+      <button type="button" class="secundario" id="agregar-cancelar">Cancelar</button>
+      <button type="submit" class="primario" id="agregar-boton">Agregar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Confirmación propia del panel (usar otra con cambios sin guardar): confirm() no está
      verificado en el dock de OBS. El texto y el botón de «sí» los pone confirmarEnPanel(). -->
 <dialog id="dialogo-confirmar" role="alertdialog" aria-labelledby="confirmar-pregunta">
   <form method="dialog">
@@ -593,11 +565,9 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
 <script src="tipos.js"></script>
 <script src="comun.js"></script>
 <script src="pantallas.js"></script>
-<script src="guardadas-nucleo.js"></script>
-<script src="guardadas.js"></script>
 <script src="nube.js"></script>
 <script src="nube-cliente.js"></script>
-<script src="guardadas-sync.js"></script>
+<script src="semana-sync.js"></script>
 <script src="semana.js"></script>
 <script src="semana-panel.js"></script>
 <script>
@@ -658,15 +628,16 @@ if (document.documentElement.classList.contains('modo-app')) {
 /* ---------- guardar ---------- */
 let avisoT, esperaT;
 function guardar() {
-  clearTimeout(esperaT);
+  clearTimeout(esperaT); esperaT = null;
   if (PARROQUIA_NO_EXISTE) return;   // link de una parroquia que no existe: no se emite nada
   guardarEstado(s); refrescar();
+  cambioDeSemana();
   $('guardado').classList.add('si'); clearTimeout(avisoT); avisoT = setTimeout(() => $('guardado').classList.remove('si'), 800);
 }
 function guardarPronto() { clearTimeout(esperaT); esperaT = setTimeout(guardar, 350); }
 
 /* ---------- pestañas ---------- */
-const HOJAS = ['preparar', 'vivo', 'guardadas'];
+const HOJAS = ['preparar', 'vivo'];
 function abrir(h) {
   if (!HOJAS.includes(h)) h = 'preparar';   // un nombre viejo guardado (avisos, textos…) abre Preparar
   document.querySelectorAll('[data-hoja]').forEach(b => b.setAttribute('aria-selected', b.dataset.hoja === h ? 'true' : 'false'));
@@ -1036,38 +1007,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* ---------- transmisiones guardadas ---------- */
-let nombreEscrito = false;   // el voluntario ya tocó el nombre: no se le pisa con la sugerencia
-const nombreSugerido = () => tipoDe(s).nombre + ' ' + fechaCorta(fechaTransmision());
-const AVISO_LIMITE = 'Llegaste a 50 misas listas. Borrá alguna para guardar otra.';
-function avisoGuardadas(texto, error) { const e = $('estado-guardadas'); e.textContent = texto; e.classList.toggle('error', !!error); }
-
-/* «hoy», «ayer», «hace 7 días»… (por días de calendario) */
-function haceCuanto(ms) {
-  const a = new Date(ms), h = new Date();
-  const dias = Math.round((new Date(h.getFullYear(), h.getMonth(), h.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
-  if (dias <= 0) return 'hoy';
-  if (dias === 1) return 'ayer';
-  if (dias < 14) return 'hace ' + dias + ' días';
-  if (dias < 60) return 'hace ' + Math.floor(dias / 7) + ' semanas';
-  if (dias < 365) return 'hace ' + Math.floor(dias / 30) + ' meses';
-  const anios = Math.floor(dias / 365);
-  return 'hace ' + anios + (anios === 1 ? ' año' : ' años');
-}
-const nombreTipo = (clave) => tipoDe({ tipo: clave }).nombre;
-const ultimoUso = (g) => g.usadaEn || g.guardadaEn || 0;
-
-/* «Cargar» de una fila. Con cambios que no están en ninguna misa lista, antes pregunta en el diálogo propio;
-   al cerrarlo, el foco vuelve al botón que lo abrió (o al «Cargar» de esa misa en la lista que se ve). */
-function cargarGuardada(id, boton) {
-  const g = leerGuardadas().find((x) => x.id === id);
-  if (!g) { pintarGuardadas(); return; }
-  const foco = () => botonCargarDe(id, boton);
-  if (!hayCambiosSinGuardar(s)) { hacerCarga(id); enfocar(foco()); return; }
-  confirmarEnPanel('Lo que cambiaste y no guardaste se va a perder. ¿Cargar ' + g.nombre + ' de todas formas?', 'Cargar igual',
-    () => hacerCarga(id), foco);
-}
-
+/* ---------- confirmar ---------- */
 /* Confirmación propia del panel. Abre el diálogo con el foco en «Volver» (lo que no pierde nada). Esc lo cierra
    sin valor: cuenta como «Volver». Al cerrar, si se apretó el botón de «sí» corre alSi(), y el foco va a lo
    que devuelva foco(siSeHizo): el botón que lo abrió, o el que lo reemplaza si la lista se repintó. */
@@ -1090,21 +1030,7 @@ dialogoConfirmar.addEventListener('close', () => {
   enfocar(c.foco(si));
 });
 const enfocar = (el) => { if (el && el.focus) el.focus(); };
-/* El botón `previo` si todavía se ve; si no (la lista se repintó), el de esa misa en las listas a la vista. */
-function botonDe(selector, id, previo) {
-  const seVe = (b) => b && b.isConnected && b.getClientRects().length > 0;
-  if (seVe(previo)) return previo;
-  return [...document.querySelectorAll(selector)].find((b) => b.dataset.id === id && seVe(b)) || null;
-}
-const botonCargarDe = (id, previo) => botonDe('#listas button, #lista-guardadas .cargar', id, previo);
-function hacerCarga(id) {
-  const g = leerGuardadas().find((x) => x.id === id);
-  const estado = cargarTransmision(id, s);
-  if (!estado) { pintarGuardadas(); return; }
-  ponerEstadoCargado(estado, g.nombre);
-  programarSincronizacionGuardadas();
-}
-/* Lo común de «Cargar» y «Usar esta»: pone el estado nuevo y queda en Preparar. */
+/* «Usar esta»: pone el estado nuevo y queda en Preparar. */
 function ponerEstadoCargado(estado, nombre) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   s = estado;                       // reemplaza todo el estado; el rótulo queda en «ninguno»
@@ -1112,126 +1038,23 @@ function ponerEstadoCargado(estado, nombre) {
   tipoPintado = null; botonesDe = null;   // reconstruye los campos aunque alguno tuviera el foco
   guardar();                        // las pantallas se enteran
   llenar();
-  nombreEscrito = false;
   anotarFirmaGuardada(s);
-  pintarGuardadas();
   verEleccion(false);
   abrir('preparar');
-  avisarCargada(nombre);
+  avisarLinea('Cargada: ' + nombre);
 }
-/* «Guardar» (o Enter en el nombre). Si el nombre ya existe, pregunta antes en el diálogo del panel; el foco vuelve
-   a lo que lo abrió. */
-function guardarActual(abridor) {
-  const campo = $('guardar-nombre');
-  const nombre = campo.value.trim();
-  if (!nombre) { avisoGuardadas('Escribí un nombre para guardarla.'); campo.focus(); return; }
-  const existia = existeGuardada(nombre);
-  if (!existia) { guardarConNombre(nombre, false); return; }
-  confirmarEnPanel('Ya existe «' + nombre + '». ¿Reemplazarla?', 'Reemplazar', () => guardarConNombre(nombre, true), () => abridor || $('guardar-boton'));
-}
-function guardarConNombre(nombre, existia) {
-  const guardada = guardarTransmision(nombre, s);
-  if (guardada && guardada.error === 'limite') { avisoGuardadas(AVISO_LIMITE, true); return; }
-  if (!guardada) { avisoGuardadas('No se pudo guardar en este navegador.', true); return; }
-  nombreEscrito = false;
-  anotarFirmaGuardada(s);
-  avisoGuardadas((existia ? 'Reemplazada: «' : 'Guardada: «') + nombre + '»');
-  pintarGuardadas();
-  programarSincronizacionGuardadas();
-}
-/* Una fila de «Misas listas»: nombre, cuándo se usó (o se guardó, si nunca se cargó) y «Cargar». Si la nube
-   la rechazó (`rechazadas`, los ids), en lugar de cuándo dice «No se guardó en la nube». */
-function pintarRapidas(caja, lista, rechazadas) {
-  caja.textContent = '';
-  lista.forEach(g => {
-    const fila = nuevo('div', 'rapida'); fila.setAttribute('role', 'listitem');
-    const txt = nuevo('div', 'txt');
-    const uso = usoDeGuardada(g);
-    txt.append(nuevo('span', 'nom', g.nombre), nuevo('span', 'meta', rechazadas.has(g.id) ? TEXTO_FILA_RECHAZADA : uso.palabra + ' ' + haceCuanto(uso.cuando)));
-    const b = nuevo('button', '', 'Cargar'); b.type = 'button'; b.dataset.id = g.id;
-    b.setAttribute('aria-label', 'Cargar «' + g.nombre + '»');
-    b.addEventListener('click', () => cargarGuardada(g.id, b));
-    fila.append(txt, b);
-    caja.append(fila);
-  });
-}
-/* Se repinta solo si cambió algo que se ve (la sincronización llama esto seguido). También la llama la app
-   (scriptPonerGuardadas) después de marcar la cola: la línea de estado se revisa siempre. */
-let firmaPintadas = null;
-function pintarGuardadas() {
-  refrescarLineaSync();
-  const lista = leerGuardadas();
-  const rechazadas = idsRechazadasGuardadas();
-  const firma = JSON.stringify([lista, [...rechazadas].sort(), new Date().toDateString(), firmaTipos]);
-  if (firma === firmaPintadas) return;
-  firmaPintadas = firma;
-  const caja = $('lista-guardadas'); caja.textContent = '';
-  if (!lista.length) caja.append(nuevo('span', 'ayuda', 'Todavía no hay misas listas. Escribí un nombre arriba y apretá Guardar.'));
-  lista.forEach(g => {
-    const fila = nuevo('div', 'guardada');
-    const info = nuevo('div'); info.style.cssText = 'display:flex;flex-direction:column;gap:2px';
-    const uso = usoDeGuardada(g);
-    const cuando = rechazadas.has(g.id) ? TEXTO_FILA_RECHAZADA : uso.palabra.toLowerCase() + ' ' + haceCuanto(uso.cuando);
-    info.append(nuevo('span', 'nom', g.nombre), nuevo('span', 'meta', nombreTipo(g.tipo) + ' · ' + cuando));
-    info.title = 'Última vez: ' + new Date(ultimoUso(g)).toLocaleDateString('es');
-    const acciones = nuevo('div', 'acciones');
-    const boton = (clase, texto, accion) => {
-      const b = nuevo('button', clase, texto); b.type = 'button'; b.dataset.id = g.id;
-      b.setAttribute('aria-label', texto + ' «' + g.nombre + '»');
-      b.addEventListener('click', accion);
-      return b;
-    };
-    acciones.append(
-      boton('cargar', 'Cargar', (e) => cargarGuardada(g.id, e.currentTarget)),
-      boton('duplicar', 'Duplicar', () => {
-        const copia = duplicarTransmision(g.id);
-        pintarGuardadas();
-        if (copia && copia.error === 'limite') { avisoGuardadas(AVISO_LIMITE, true); return; }
-        if (!copia) { avisoGuardadas('No se pudo duplicar en este navegador.', true); return; }
-        programarSincronizacionGuardadas();
-        avisoGuardadas('Duplicada: «' + copia.nombre + '»');
-        const nuevoCargar = [...$('lista-guardadas').querySelectorAll('.cargar')].find(b => b.dataset.id === copia.id);
-        if (nuevoCargar) nuevoCargar.focus();
-      }),
-      boton('borrar', 'Borrar', (e) => {
-        const abridor = e.currentTarget;
-        confirmarEnPanel('¿Borrar «' + g.nombre + '»?', 'Borrar', () => {
-          const borrada = borrarTransmision(g.id);
-          if (borrada) programarSincronizacionGuardadas();
-          avisoGuardadas(borrada ? 'Borrada: «' + g.nombre + '»' : 'No se pudo borrar en este navegador.', !borrada);
-          pintarGuardadas();
-        }, (si) => (si ? $('titulo-guardadas') : botonDe('#lista-guardadas .borrar', g.id, abridor)));
-      })
-    );
-    fila.append(info, acciones);
-    caja.append(fila);
-  });
 
-  /* «Misas listas» en Preparar: las 5 más usadas */
-  pintarRapidas($('listas'), lista.slice(0, 5), rechazadas);
-  $('listas').hidden = !lista.length;          // vacía, la lista no se anuncia: el mensaje va fuera de role=list
-  $('listas-vacia').hidden = !!lista.length;
-  $('ver-todas').hidden = !lista.length;
-}
-$('guardar-nombre').addEventListener('input', () => { nombreEscrito = true; avisoGuardadas(''); });
-$('guardar-nombre').addEventListener('keydown', (e) => { if (e.key === 'Enter') { guardarActual($('guardar-nombre')); e.preventDefault(); } });
-$('guardar-boton').addEventListener('click', () => guardarActual($('guardar-boton')));
-$('ver-todas').addEventListener('click', () => abrir('guardadas'));
-$('guardar-esta').addEventListener('click', () => {
-  abrir('guardadas');
-  if (!nombreEscrito) $('guardar-nombre').value = nombreSugerido();
-  $('guardar-nombre').focus(); $('guardar-nombre').select();
-});
-window.addEventListener('storage', (e) => { if (e.key === CLAVE_GUARDADAS || e.key === CLAVE_PENDIENTES) pintarGuardadas(); });
-
-/* ---------- transmisiones de la semana (solo en la PC y solo lectura; semana-panel.js) ---------- */
+/* ---------- transmisiones de la semana (solo en la PC; semana-panel.js) ---------- */
 /* Si falta semana.js o semana-panel.js (el respaldo de una app vieja), la sección no aparece y todo lo demás anda. */
 const haySemana = () => typeof haySemanaPanel === 'function' && haySemanaPanel();
 let semanaAbierta = false, firmaSemana = null;
 function filaSemana(item, tipos, conDia) {
   const tipo = SEMANA.tipoDeClave(tipos, item.tipo);
   const linea = (conDia ? SEMANA.textoDia(item.fecha) + ' · ' : '') + item.hora + ' · ' + (tipo ? tipo.nombre : item.tipo);
-  const meta = tipo ? SEMANA.textoEstado(SEMANA.contarFaltas(tipo, item.datos)) : 'Este tipo ya no está en la parroquia. Cambialo en la web.';
+  const partes = [tipo ? SEMANA.textoEstado(SEMANA.contarFaltas(tipo, item.datos)) : 'Este tipo ya no está en la parroquia. Cambialo en la web.'];
+  if (item.pendiente) partes.push('Pendiente de subir');
+  if (item.rechazado) partes.push('No se pudo subir este cambio. Revisalo en la web.');
+  const meta = partes.join(' · ');
   return { item, tipo, linea, meta };
 }
 function pintarFilasSemana(caja, filas) {
@@ -1259,17 +1082,23 @@ function pintarSemana() {
   const hoy = items.hoy.map((i) => filaSemana(i, tipos, false));
   const proximos = items.proximos.map((i) => filaSemana(i, tipos, true));
   const aviso = copia ? (hoy.length ? '' : 'Hoy no hay transmisiones preparadas.')
-    : haySesionGuardadas() ? 'Todavía no se bajó la semana.' : 'Entrá con tu cuenta para ver las transmisiones de la semana.';
+    : haySesionPanel() ? 'Todavía no se bajó la semana.' : 'Entrá con tu cuenta para ver las transmisiones de la semana.';
   const fecha = copia ? textoBajadaPanel(copia.bajadaEn) : '';
+  const enUso = leerEnUsoPanel();
+  const filaEnUso = enUso && hoy.concat(proximos).find((f) => f.item.clave === enUso.clave);
+  const uso = filaEnUso ? 'En uso: ' + filaEnUso.linea + '. Lo que cambies se guarda solo en la semana.' : '';
+  $('agregar-semana').hidden = !(copia || haySesionPanel());
   if ($('semana-fecha').textContent !== fecha) $('semana-fecha').textContent = fecha;
   $('semana-fecha').hidden = !fecha;
-  const firma = JSON.stringify([hoy, proximos, aviso, semanaAbierta]);
+  const firma = JSON.stringify([hoy, proximos, aviso, uso, semanaAbierta]);
   if (firma === firmaSemana) return;
   firmaSemana = firma;
   const activo = document.activeElement;
   const claveFoco = $('sec-semana').contains(activo) ? activo.dataset.clave : undefined;
   $('semana-aviso').textContent = aviso;
   $('semana-aviso').hidden = !aviso;
+  $('semana-uso').textContent = uso;
+  $('semana-uso').hidden = !uso;
   pintarFilasSemana($('semana-hoy'), hoy);
   $('semana-hoy').hidden = !hoy.length;
   pintarFilasSemana($('semana-proximos'), proximos);
@@ -1279,56 +1108,137 @@ function pintarSemana() {
   $('semana-mas').setAttribute('aria-expanded', String(semanaAbierta));
   if (claveFoco !== undefined) enfocar(botonSemana(claveFoco) || $('semana-titulo'));
 }
-/* «Usar esta»: pone la transmisión en el panel. Con cambios sin guardar pregunta antes, como «Cargar». */
+/* «Usar esta»: pone la transmisión en el panel y, desde ahí, lo que se cambie se guarda en ella. Con cambios que no
+   están en la semana pregunta antes. */
 function usarDeSemana(f, boton) {
-  const usar = () => ponerEstadoCargado(estadoDeSemanaPanel(f.item, f.tipo, s), f.linea);
+  if (esperaT) guardar();   // lo último que se escribió va a la que estaba en uso
+  const usar = () => {
+    const estado = estadoDeSemanaPanel(f.item, f.tipo, s);
+    ponerEnUsoPanel(f.item, f.tipo, estado);
+    ponerEstadoCargado(estado, f.linea);
+    pintarSemana();
+  };
   const foco = () => (boton.isConnected ? boton : botonSemana(f.item.clave) || $('semana-titulo'));
   if (!hayCambiosSinGuardar(s)) { usar(); enfocar(foco()); return; }
-  confirmarEnPanel('Lo que cambiaste y no guardaste se va a perder. ¿Cargar ' + f.linea + ' de todas formas?', 'Cargar igual', usar, foco);
+  confirmarEnPanel('Lo que cambiaste no está en la semana y se va a perder. ¿Usar ' + f.linea + ' de todas formas?', 'Usar igual', usar, foco);
 }
+/* Tras cada guardar(): lo que cambió de la transmisión en uso queda en la cola y sube solo. */
+function cambioDeSemana() {
+  if (!haySemana()) return;
+  const r = anotarCambioPanel(s);
+  if (r === 'suelta') avisarLinea('Esto ya no se guarda en la semana. Si la querés en la lista, apretá «Agregar a la semana».');
+  else if (leerEnUsoPanel()) anotarFirmaGuardada(s);
+  if (r === 'guardado') programarSincronizacion();
+  if (r) pintarSemana();
+}
+/* Tras bajar la semana: la que está en uso pudo cambiar en la web o en la app. Al aire o escribiendo no se toca. */
+function actualizarEnUso() {
+  const a = document.activeElement;
+  if (enVivo() || s.rotulo !== 'ninguno' || (a && a.matches('#preparar-datos :is(input,textarea,select)'))) return;
+  if (esperaT) guardar();
+  const nuevo = estadoActualizadoPanel(leerSemanaPanel(), s);
+  if (!nuevo) return;
+  s = nuevo;
+  guardar();
+  llenar();
+  anotarFirmaGuardada(s);
+  avisarLinea('Se actualizó con lo último de la semana');
+}
+const enVivo = () => $('hoja-vivo').classList.contains('activa');
+document.querySelectorAll('[data-hoja]').forEach((b) => b.addEventListener('click', () => {
+  if (haySemana() && !enVivo() && hayPendientesSemana()) programarSincronizacion();   // lo que se cambió al aire sube al volver
+}));
 $('semana-mas').addEventListener('click', () => { semanaAbierta = !semanaAbierta; pintarSemana(); });
-window.addEventListener('storage', (e) => { if (haySemana() && (e.key === CLAVE_SEMANA || e.key === null)) pintarSemana(); });
+window.addEventListener('storage', (e) => { if (haySemana() && (e.key === null || [CLAVE_SEMANA, CLAVE_SEMANA_PENDIENTES, CLAVE_SEMANA_EN_USO].includes(e.key))) pintarSemana(); });
 setInterval(() => { if (haySemana()) pintarSemana(); }, 60000);   // a medianoche cambia «hoy»
 
-/* ---------- misas listas en la nube (solo en la PC; la app sincroniza de forma nativa) ---------- */
+/* ---------- agregar a la semana ---------- */
+const dialogoAgregar = $('dialogo-agregar');
+const esModoApp = document.documentElement.classList.contains('modo-app');
+let esperaAgregar = null;
+function fechaMas(dias) { const d = new Date(); d.setDate(d.getDate() + dias); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function avisoAgregar(texto) { $('estado-agregar').textContent = texto; }
+/* La app dice que sabe agregar (una app vieja no): recién ahí se ve el botón. */
+window.permitirAgregarSemana = () => { $('agregar-semana').hidden = false; };
+function reponerAgregar(error) {
+  clearTimeout(esperaAgregar); esperaAgregar = null;
+  $('agregar-boton').disabled = false;
+  $('agregar-error').textContent = error || '';
+}
+/* Lo que contesta la app: true si la agregó. */
+window.semanaAgregadaApp = (ok) => {
+  if (!esperaAgregar) return;
+  reponerAgregar(ok ? '' : textoAgregar('No se pudo agregar. Probá de nuevo.'));
+  if (ok) terminarAgregar();
+};
+let textoAgregar = (t) => t;
+function terminarAgregar() {
+  dialogoAgregar.close();
+  avisoAgregar(textoAgregar('Agregada a la semana. Lo que cambies se guarda solo en ella.'));
+}
+$('agregar-semana').addEventListener('click', () => {
+  reponerAgregar('');
+  avisoAgregar('');
+  $('agregar-ayuda').textContent = textoAgregar('Se agrega «' + tipoDe(s).nombre + '» con los datos que escribiste, para verla en la web, en OBS y en la app.');
+  const f = $('agregar-fecha');
+  f.min = fechaMas(0); f.max = fechaMas(6);
+  if (!f.value || f.value < f.min || f.value > f.max) f.value = f.min;
+  dialogoAgregar.showModal();
+  $('agregar-hora').focus();
+});
+$('agregar-cancelar').addEventListener('click', () => dialogoAgregar.close());
+dialogoAgregar.addEventListener('close', () => { reponerAgregar(''); enfocar($('agregar-semana')); });
+$('form-agregar').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if ($('agregar-boton').disabled) return;
+  const fecha = $('agregar-fecha').value, hora = $('agregar-hora').value.slice(0, 5);
+  if (fecha < fechaMas(0) || fecha > fechaMas(6)) { $('agregar-error').textContent = textoAgregar('Elegí un día de hoy a los próximos seis.'); return; }
+  guardar();   // lo último que se escribió
+  if (esModoApp) {
+    $('agregar-boton').disabled = true;
+    $('agregar-error').textContent = '';
+    esperaAgregar = setTimeout(() => window.semanaAgregadaApp(false), 5000);
+    try { window.ReactNativeWebView.postMessage(JSON.stringify({ tipo: 'agregar-semana', fecha, hora, json: JSON.stringify(s) })); } catch (x) { window.semanaAgregadaApp(false); }
+    return;
+  }
+  if (!haySemana() || !agregarSemanaPanel(s, fecha, hora)) { $('agregar-error').textContent = textoAgregar('No se pudo agregar en este navegador.'); return; }
+  anotarFirmaGuardada(s);
+  terminarAgregar();
+  pintarSemana();
+  programarSincronizacion();
+});
+
+/* ---------- la cuenta (solo en la PC; la app sincroniza de forma nativa) ---------- */
 function pintarSesion() {
-  const con = haySesionGuardadas();
-  $('entrar').hidden = con || document.documentElement.classList.contains('modo-app');
-  $('sec-cuenta').hidden = !con;
+  const con = haySesionPanel();
+  $('entrar').hidden = con;
+  $('salir').hidden = !con;
 }
 const ESTADOS_AVISO = ['sin-conexion', 'error-servidor', 'sesion-cerrada'];
-const MUESTRA_CARGADA_MS = 5000;
-let ultimoSync = { estado: '', texto: '', aviso: false };   // estado '': todavía nada (en la app, siempre)
-let cargadaHasta = 0, cargadaT = null;
+const MUESTRA_LINEA_MS = 5000;
+let ultimoSync = { texto: '', aviso: false };
+let lineaHasta = 0, lineaT = null;
 /* La línea tiene role="status": reescribirla con el mismo texto la vuelve a anunciar, así que solo se toca si cambia. */
 function ponerLineaSync(texto, aviso) {
   const el = $('estado-sync');
   if (el.textContent !== texto) el.textContent = texto;
   el.classList.toggle('aviso-sync', !!aviso);
 }
-/* Lo que dice la línea: el estado de la sincronización. Si hay misas que la nube rechazó y lo demás está bien
-   («Sincronizado», o nada todavía, que en la app es siempre), en su lugar dice cuántas. */
-function lineaSync() {
-  const tranquila = ultimoSync.estado === '' || (ultimoSync.estado === 'ok' && ultimoSync.texto === TEXTO_SYNC.ok);
-  const n = tranquila ? idsRechazadasGuardadas().size : 0;
-  return n ? { texto: textoRechazadas(n), aviso: true } : ultimoSync;
-}
 function refrescarLineaSync() {
-  if (Date.now() < cargadaHasta) return;   // «Cargada: …» se queda unos segundos; después vuelve el estado
-  const l = lineaSync();
-  ponerLineaSync(l.texto, l.aviso);
+  if (Date.now() < lineaHasta) return;   // «Cargada: …» se queda unos segundos; después vuelve el estado
+  ponerLineaSync(ultimoSync.texto, ultimoSync.aviso);
 }
 function estadoSync(estado, texto) {
-  ultimoSync = { estado, texto, aviso: ESTADOS_AVISO.includes(estado) };
+  ultimoSync = { texto, aviso: ESTADOS_AVISO.includes(estado) };
   pintarSesion();
-  pintarGuardadas();   // una fila pudo pasar a rechazada sin que cambie la lista; también revisa la línea
+  refrescarLineaSync();
   pintarSemana();
 }
-function avisarCargada(nombre) {
-  ponerLineaSync('Cargada: ' + nombre, false);
-  cargadaHasta = Date.now() + MUESTRA_CARGADA_MS;
-  clearTimeout(cargadaT);
-  cargadaT = setTimeout(() => { cargadaHasta = 0; refrescarLineaSync(); }, MUESTRA_CARGADA_MS);
+function avisarLinea(texto) {
+  ponerLineaSync(texto, false);
+  lineaHasta = Date.now() + MUESTRA_LINEA_MS;
+  clearTimeout(lineaT);
+  lineaT = setTimeout(() => { lineaHasta = 0; refrescarLineaSync(); }, MUESTRA_LINEA_MS);
 }
 const dialogoEntrar = $('dialogo-entrar');
 function reponerBotonEntrar() {
@@ -1355,19 +1265,19 @@ $('form-entrar').addEventListener('submit', async (e) => {
   const vigente = () => intento === intentoEntrar && dialogoEntrar.open;
   let r;
   try {
-    r = await entrarGuardadas($('entrar-correo').value, $('entrar-clave').value, vigente);
+    r = await entrarPanel($('entrar-correo').value, $('entrar-clave').value, vigente);
   } catch (err) {
     r = { ok: false, texto: 'No se pudo entrar. Probá de nuevo en un rato.' };
   } finally {
     reponerBotonEntrar();
   }
-  if (r.cancelado || !vigente()) return;   // se cerró el diálogo mientras entraba: entrarGuardadas borró la sesión
+  if (r.cancelado || !vigente()) return;   // se cerró el diálogo mientras entraba: entrarPanel borró la sesión
   if (!r.ok) { $('entrar-error').textContent = r.texto; $('entrar-clave').focus(); return; }
   dialogoEntrar.close();
   pintarSesion();
-  ($('ver-todas').hidden ? $('cambiar-tipo') : $('ver-todas')).focus();   // «Entrar» ya no está: el foco no se pierde
+  $('semana-titulo').focus();   // «Entrar» ya no está: el foco no se pierde
 });
-$('salir').addEventListener('click', () => { salirGuardadas(); pintarSesion(); $('titulo-guardadas').focus(); });   // «Salir» se oculta: el foco no se pierde
+$('salir').addEventListener('click', () => { salirPanel(); pintarSesion(); $('semana-titulo').focus(); });   // «Salir» se oculta: el foco no se pierde
 
 /* ---------- pintar el panel ---------- */
 function llenar() {
@@ -1420,7 +1330,6 @@ function refrescar() {
   if (botonesDe !== s.tipo) armarBotones();
 
   $('transmision').textContent = tipo.nombre + ' · ' + fechaCorta(fechaTransmision());
-  if (!nombreEscrito && document.activeElement !== $('guardar-nombre')) $('guardar-nombre').value = nombreSugerido();
   document.querySelectorAll('[data-tipo]').forEach(b => b.setAttribute('aria-pressed', s.tipo === b.dataset.tipo ? 'true' : 'false'));
   $('continuar').textContent = 'Continuar con ' + tipo.nombre;
   $('tipo-nombre').textContent = tipo.nombre;
@@ -1559,13 +1468,11 @@ llenar();
 aplicarParroquia(PARROQUIA);
 alCambiarParroquia(aplicarParroquia);
 vigilarParroquia();
-pintarGuardadas();
-iniciarSincronizacionGuardadas({
+iniciarSincronizacion({
   alEstado: estadoSync,
-  alCambiarLista: pintarGuardadas,
-  alSincronizar: (pid) => (haySemana() ? bajarSemanaPanel(pid).then(pintarSemana) : null),
-  alSalir: () => { if (haySemana()) { borrarSemanaPanel(); pintarSemana(); } },
-  enVivo: () => $('hoja-vivo').classList.contains('activa')   // sin sincronización periódica con En vivo abierta
+  alCambiar: () => { actualizarEnUso(); pintarSemana(); },
+  alSalir: () => { if (haySemana()) { borrarSemanaPanel(); soltarEnUsoPanel(); pintarSemana(); } },
+  enVivo   // sin sincronización con En vivo abierta
 });
 pintarSesion();
 </script>

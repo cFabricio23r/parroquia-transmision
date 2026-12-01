@@ -586,285 +586,6 @@ grupo('rotulos', () => {
   });
 });
 
-grupo('guardadas', () => {
-  const KEY = 'pev_ciudad-arce_guardadas_v1';
-  const ARCHIVOS = ['tipos.js', 'comun.js', 'guardadas-nucleo.js', 'guardadas.js'];   // el núcleo va antes
-  const nuevo = (almacen) => cargarCon(ARCHIVOS, almacen);
-
-  prueba('si lo guardado no es JSON, leerGuardadas() es []', () => {
-    assert.deepEqual(Array.from(nuevo({ [KEY]: 'no-es-json' }).leerGuardadas()), []);
-  });
-  prueba('si lo guardado no es una lista, leerGuardadas() es []', () => {
-    assert.deepEqual(Array.from(nuevo({ [KEY]: '{"a":1}' }).leerGuardadas()), []);
-  });
-  prueba('guardar una Hora Santa: lo guardado no trae rótulo al aire y al cargar queda «ninguno»', () => {
-    const c = nuevo();
-    const g = c.guardarTransmision('Hora Santa jueves', { ...c.PREDETERMINADO, tipo: 'horasanta', rotulo: 'guia', rotuloHasta: 99, rotuloDesde: 5, celebrante: 'Juan' });
-    for (const campo of ['rotulo', 'rotuloHasta', 'rotuloDesde']) assert.ok(!(campo in g.datos), campo);
-    const crudo = JSON.parse(c.__almacen[KEY])[0];
-    assert.ok(!('rotulo' in crudo.datos));
-    const e = c.cargarTransmision(g.id);
-    assert.equal(e.rotulo, 'ninguno');
-    assert.equal(e.rotuloHasta, 0);
-    assert.equal(e.tipo, 'horasanta');
-    assert.equal(e.celebrante, 'Juan');
-  });
-  prueba('guardar dos veces «hora santa JUEVES» deja una sola entrada', () => {
-    const c = nuevo();
-    c.guardarTransmision('Hora Santa jueves', { ...c.PREDETERMINADO, tipo: 'horasanta' });
-    c.guardarTransmision('  hora santa JUEVES ', { ...c.PREDETERMINADO, tipo: 'horasanta', celebrante: 'Ana' });
-    const lista = c.leerGuardadas();
-    assert.equal(lista.length, 1);
-    assert.equal(lista[0].datos.celebrante, 'Ana');
-  });
-  prueba('una transmisión con un tipo propio se guarda y se carga con ese tipo', () => {
-    const cfg = JSON.parse(JSON.stringify(CONFIG_CIUDAD_ARCE));
-    cfg.tipos = { propios: [{ clave: 'hora-misionera', nombre: 'Hora misionera' }] };
-    const c = cargarCon(ARCHIVOS, {}, cfg);
-    const g = c.guardarTransmision('Misionera', { ...c.PREDETERMINADO, tipo: 'hora-misionera' });
-    assert.equal(g.tipo, 'hora-misionera');
-    assert.equal(c.cargarTransmision(g.id).tipo, 'hora-misionera');
-  });
-  prueba('un nombre vacío no se guarda', () => {
-    const c = nuevo();
-    assert.equal(c.guardarTransmision('   ', c.PREDETERMINADO), null);
-    assert.deepEqual(Array.from(c.leerGuardadas()), []);
-  });
-  prueba('una guardada con tipo «viejo» se carga como dominical', () => {
-    const c = nuevo();
-    const g = c.guardarTransmision('Vieja', { ...c.PREDETERMINADO, tipo: 'viejo' });
-    assert.equal(c.cargarTransmision(g.id).tipo, 'dominical');
-  });
-  prueba('cargar migra un estado viejo (virgen b -> imagen patrono) y completa los campos que faltan', () => {
-    const c = nuevo({ [KEY]: JSON.stringify([{ id: 'x', nombre: 'Antigua', tipo: 'novena', guardadaEn: 1, usadaEn: 1, datos: { tipo: 'novena', virgen: 'b' } }]) });
-    const e = c.cargarTransmision('x');
-    assert.equal(e.imagen, 'patrono');
-    assert.ok(!('virgen' in e));
-    assert.equal(e.avisos.length, 4);
-  });
-  prueba('cargar un id que no existe devuelve null', () => {
-    assert.equal(nuevo().cargarTransmision('nada'), null);
-  });
-  prueba('cargar actualiza usadaEn y leerGuardadas ordena por usadaEn descendente', () => {
-    const c = nuevo({ [KEY]: JSON.stringify([
-      { id: 'a', nombre: 'A', tipo: 'novena', guardadaEn: 1, usadaEn: 10, datos: {} },
-      { id: 'b', nombre: 'B', tipo: 'novena', guardadaEn: 2, usadaEn: 20, datos: {} }
-    ]) });
-    assert.deepEqual(Array.from(c.leerGuardadas(), (g) => g.id), ['b', 'a']);
-    c.cargarTransmision('a');
-    assert.deepEqual(Array.from(c.leerGuardadas(), (g) => g.id), ['a', 'b']);
-    assert.ok(c.leerGuardadas()[0].usadaEn > 20);
-  });
-  prueba('lo guardado y lo cargado no comparten referencias con el estado vivo', () => {
-    const c = nuevo();
-    const vivo = { ...c.PREDETERMINADO, avisos: [{ a: 'uno', f: '' }, { a: '', f: '' }, { a: '', f: '' }, { a: '', f: '' }] };
-    const g = c.guardarTransmision('Copia', vivo);
-    vivo.avisos[0].a = 'cambiado';
-    assert.equal(g.datos.avisos[0].a, 'uno');
-    assert.equal(c.leerGuardadas()[0].datos.avisos[0].a, 'uno');
-    const e = c.cargarTransmision(g.id);
-    e.avisos[0].a = 'otro';
-    assert.equal(c.leerGuardadas()[0].datos.avisos[0].a, 'uno');
-  });
-  prueba('duplicar crea «{nombre} (copia)» con los mismos datos y otro id; una segunda copia no repite el nombre', () => {
-    const c = nuevo();
-    const g = c.guardarTransmision('Novena 2026', { ...c.PREDETERMINADO, tipo: 'novena', santo: 'San Juan' });
-    const d = c.duplicarTransmision(g.id);
-    assert.equal(d.nombre, 'Novena 2026 (copia)');
-    assert.notEqual(d.id, g.id);
-    assert.equal(d.datos.santo, 'San Juan');
-    assert.equal(c.duplicarTransmision(g.id).nombre, 'Novena 2026 (copia 2)');
-    assert.equal(c.leerGuardadas().length, 3);
-    assert.equal(new Set(Array.from(c.leerGuardadas(), (x) => x.id)).size, 3);
-  });
-  prueba('borrar quita solo esa entrada', () => {
-    const c = nuevo();
-    const a = c.guardarTransmision('A', c.PREDETERMINADO);
-    c.guardarTransmision('B', c.PREDETERMINADO);
-    c.borrarTransmision(a.id);
-    assert.deepEqual(Array.from(c.leerGuardadas(), (g) => g.nombre), ['B']);
-  });
-  prueba('si el navegador no deja escribir: guardar y duplicar devuelven null, borrar devuelve false, y nada cambia', () => {
-    const c = nuevo();
-    const g = c.guardarTransmision('A', c.PREDETERMINADO);
-    const antes = c.__almacen[KEY];
-    c.localStorage.setItem = () => { throw new Error('cuota'); };
-    assert.equal(c.guardarTransmision('B', c.PREDETERMINADO), null);
-    assert.equal(c.duplicarTransmision(g.id), null);
-    assert.equal(c.borrarTransmision(g.id), false);
-    assert.equal(c.__almacen[KEY], antes);
-  });
-  prueba('existeGuardada compara sin importar mayúsculas ni espacios', () => {
-    const c = nuevo();
-    c.guardarTransmision('Hora Santa jueves', c.PREDETERMINADO);
-    assert.equal(c.existeGuardada('  hora SANTA jueves '), true);
-    assert.equal(c.existeGuardada('otra'), false);
-  });
-  prueba('las entradas rotas se esconden pero se conservan al guardar, duplicar, borrar y cargar', () => {
-    const rota = { nombre: 'sin id', datos: {} };
-    const c = nuevo({ [KEY]: JSON.stringify([5, rota, { id: 'ok', nombre: 'Ok', tipo: 'novena', guardadaEn: 1, usadaEn: 1, datos: {} }]) });
-    const rotas = () => JSON.parse(c.__almacen[KEY]).filter((g) => !(g && typeof g === 'object' && typeof g.id === 'string'));
-    const quedan = () => assert.deepEqual(rotas(), [5, rota]);
-    c.guardarTransmision('Nueva', c.PREDETERMINADO); quedan();
-    c.duplicarTransmision('ok'); quedan();
-    c.cargarTransmision('ok'); quedan();
-    c.borrarTransmision('ok'); quedan();
-    assert.deepEqual(Array.from(c.leerGuardadas(), (g) => g.nombre).sort(), ['Nueva', 'Ok (copia)']);
-  });
-  prueba('si lo guardado es ilegible, el texto original se copia al respaldo antes de escribir', () => {
-    const c = nuevo({ [KEY]: 'no-es-json' });
-    assert.ok(c.guardarTransmision('A', c.PREDETERMINADO));
-    assert.equal(c.__almacen['pev_ciudad-arce_guardadas_v1_respaldo'], 'no-es-json');
-    assert.equal(c.leerGuardadas().length, 1);
-    const d = nuevo({ [KEY]: '{"a":1}' });
-    d.guardarTransmision('A', d.PREDETERMINADO);
-    assert.equal(d.__almacen['pev_ciudad-arce_guardadas_v1_respaldo'], '{"a":1}');
-  });
-  prueba('las guardadas son por parroquia: la copia de otra parroquia no se ve ni se toca', () => {
-    const otra = JSON.stringify([{ id: 'x', nombre: 'Ajena', tipo: 'novena', guardadaEn: 1, usadaEn: 1, datos: {} }]);
-    const c = nuevo({ 'pev_san-jose_guardadas_v1': otra });
-    assert.deepEqual(Array.from(c.leerGuardadas()), []);
-    c.guardarTransmision('Mía', c.PREDETERMINADO);
-    assert.equal(c.__almacen['pev_san-jose_guardadas_v1'], otra);
-    assert.equal(JSON.parse(c.__almacen[KEY]).length, 1);
-    assert.ok(!('parroquia_obs_guardadas_v1' in c.__almacen));
-  });
-  prueba('sin lo guardado ilegible no se crea respaldo', () => {
-    const c = nuevo();
-    c.guardarTransmision('A', c.PREDETERMINADO);
-    assert.ok(!('pev_ciudad-arce_guardadas_v1_respaldo' in c.__almacen));
-  });
-  prueba('las entradas rotas de la lista se ignoran', () => {
-    const c = nuevo({ [KEY]: JSON.stringify([null, 5, { id: 'ok', nombre: 'Ok', datos: {} }, { nombre: 'sin id', datos: {} }]) });
-    assert.deepEqual(Array.from(c.leerGuardadas(), (g) => g.id), ['ok']);
-  });
-
-  const KEY_PEND = 'pev_ciudad-arce_guardadas_pendientes_v1';
-  const pendientes = (c) => JSON.parse(c.__almacen[KEY_PEND] || '[]');
-  const plano = (x) => JSON.parse(JSON.stringify(x));
-  prueba('guardar anota un pendiente guardar y la guardada gana actualizadoEn', () => {
-    const c = nuevo();
-    const antes = Date.now();
-    const g = c.guardarTransmision('Hora Santa', c.PREDETERMINADO);
-    assert.ok(g.actualizadoEn >= antes);
-    const p = pendientes(c);
-    assert.equal(p.length, 1);
-    assert.equal(p[0].op, 'guardar');
-    assert.equal(p[0].id, g.id);
-    assert.equal(typeof p[0].cuando, 'number');
-    assert.deepEqual(plano(c.leerPendientes()), p);
-    assert.match(g.id, /^[a-z0-9]{4,24}(-[a-z0-9]{4,12})?$/);
-  });
-  prueba('guardar dos veces el mismo nombre deja un solo pendiente guardar', () => {
-    const c = nuevo();
-    const g = c.guardarTransmision('A', c.PREDETERMINADO);
-    c.guardarTransmision('a', c.PREDETERMINADO);
-    assert.deepEqual(pendientes(c).map((x) => [x.op, x.id]), [['guardar', g.id]]);
-  });
-  prueba('cargar anota usar y no cambia actualizadoEn', () => {
-    const c = nuevo({ [KEY]: JSON.stringify([{ id: 'a', nombre: 'A', tipo: 'novena', guardadaEn: 1, usadaEn: 10, actualizadoEn: 5, datos: {} }]) });
-    c.cargarTransmision('a');
-    const g = c.leerGuardadas()[0];
-    assert.equal(g.actualizadoEn, 5);
-    assert.ok(g.usadaEn > 10);
-    const p = pendientes(c);
-    assert.deepEqual(p.map((x) => [x.op, x.id]), [['usar', 'a']]);
-    assert.equal(typeof p[0].cuando, 'number');
-  });
-  prueba('cargar un id que no existe no anota nada', () => {
-    const c = nuevo();
-    c.cargarTransmision('nada');
-    assert.ok(!(KEY_PEND in c.__almacen));
-  });
-  prueba('borrar anota borrar con cuando, y la entrada sale de la lista sin lápida', () => {
-    const c = nuevo();
-    const a = c.guardarTransmision('A', c.PREDETERMINADO);
-    assert.equal(c.borrarTransmision(a.id), true);
-    assert.deepEqual(Array.from(c.leerGuardadas()), []);
-    assert.deepEqual(JSON.parse(c.__almacen[KEY]), []);
-    const p = pendientes(c);
-    assert.deepEqual(p.map((x) => [x.op, x.id]), [['borrar', a.id]]);
-    assert.equal(typeof p[0].cuando, 'number');
-  });
-  prueba('duplicar anota guardar de la copia, con id nuevo y actualizadoEn', () => {
-    const c = nuevo();
-    const g = c.guardarTransmision('A', c.PREDETERMINADO);
-    const d = c.duplicarTransmision(g.id);
-    assert.equal(typeof d.actualizadoEn, 'number');
-    assert.ok(pendientes(c).some((x) => x.op === 'guardar' && x.id === d.id));
-  });
-  prueba('con 50 guardadas, guardar un nombre nuevo da {error:limite} y reemplazar uno existente funciona', () => {
-    const c = nuevo();
-    for (let i = 0; i < 50; i++) assert.ok(c.guardarTransmision('G' + i, c.PREDETERMINADO).id);
-    const antesLista = c.__almacen[KEY];
-    const antesPend = c.__almacen[KEY_PEND];
-    assert.deepEqual(plano(c.guardarTransmision('Otra', c.PREDETERMINADO)), { error: 'limite' });
-    assert.equal(c.__almacen[KEY], antesLista);
-    assert.equal(c.__almacen[KEY_PEND], antesPend);
-    const r = c.guardarTransmision(' g7 ', { ...c.PREDETERMINADO, celebrante: 'Ana' });
-    assert.equal(r.datos.celebrante, 'Ana');
-    assert.equal(c.leerGuardadas().length, 50);
-  });
-  prueba('con 50 guardadas, duplicar da {error:limite}', () => {
-    const c = nuevo();
-    let primero;
-    for (let i = 0; i < 50; i++) { const g = c.guardarTransmision('G' + i, c.PREDETERMINADO); primero = primero || g; }
-    assert.deepEqual(plano(c.duplicarTransmision(primero.id)), { error: 'limite' });
-    assert.equal(c.leerGuardadas().length, 50);
-  });
-  prueba('si no se puede escribir la cola de pendientes, guardar falla y la lista queda como estaba', () => {
-    const c = nuevo();
-    c.guardarTransmision('A', c.PREDETERMINADO);
-    const antes = c.__almacen[KEY];
-    const set = c.localStorage.setItem;
-    c.localStorage.setItem = (k, v) => { if (k === KEY_PEND) throw new Error('cuota'); set(k, v); };
-    assert.equal(c.guardarTransmision('B', c.PREDETERMINADO), null);
-    assert.equal(c.__almacen[KEY], antes);
-  });
-  prueba('leerPendientes ignora lo ilegible y las entradas rotas; escribirPendientes devuelve boolean', () => {
-    const c = nuevo({ [KEY_PEND]: 'no-es-json' });
-    assert.deepEqual(plano(c.leerPendientes()), []);
-    const d = nuevo({ [KEY_PEND]: JSON.stringify([null, { op: 'x', id: 'a', cuando: 1 }, { op: 'usar', id: 'a', cuando: 2 }]) });
-    assert.deepEqual(plano(d.leerPendientes()), [{ op: 'usar', id: 'a', cuando: 2 }]);
-    assert.equal(d.escribirPendientes([{ op: 'borrar', id: 'b', cuando: 3 }]), true);
-    assert.deepEqual(JSON.parse(d.__almacen[KEY_PEND]), [{ op: 'borrar', id: 'b', cuando: 3 }]);
-    d.localStorage.setItem = () => { throw new Error('cuota'); };
-    assert.equal(d.escribirPendientes([]), false);
-  });
-  prueba('reemplazarGuardadas escribe la lista de la fusión y conserva las entradas rotas', () => {
-    const c = nuevo({ [KEY]: JSON.stringify([5, { id: 'v', nombre: 'V', datos: {} }]) });
-    const lista = [{ id: 'n', nombre: 'N', tipo: 'novena', guardadaEn: 1, usadaEn: 1, actualizadoEn: 1, datos: {} }];
-    assert.equal(c.reemplazarGuardadas(lista), true);
-    assert.deepEqual(Array.from(c.leerGuardadas(), (g) => g.id), ['n']);
-    assert.deepEqual(JSON.parse(c.__almacen[KEY]).filter((g) => typeof g !== 'object' || typeof g.id !== 'string'), [5]);
-    c.localStorage.setItem = () => { throw new Error('cuota'); };
-    assert.equal(c.reemplazarGuardadas([]), false);
-  });
-  prueba('una guardada vieja sin actualizadoEn se lee con el mayor entre guardadaEn y usadaEn', () => {
-    const c = nuevo({ [KEY]: JSON.stringify([
-      { id: 'vieja', nombre: 'Vieja', tipo: 'novena', guardadaEn: 100, usadaEn: 700, datos: {} },
-      { id: 'otra', nombre: 'Otra', tipo: 'novena', guardadaEn: 900, datos: {} },
-      { id: 'nueva', nombre: 'Nueva', tipo: 'novena', guardadaEn: 1, usadaEn: 1, actualizadoEn: 5, datos: {} }
-    ]) });
-    const por = Object.fromEntries(Array.from(c.leerGuardadas(), (g) => [g.id, g.actualizadoEn]));
-    assert.deepEqual(por, { vieja: 700, otra: 900, nueva: 5 });
-  });
-  prueba('usoDeGuardada: «Guardada» si nunca se cargó, «Usada» si se cargó', () => {
-    const c = nuevo();
-    const plano = (x) => JSON.parse(JSON.stringify(x));
-    assert.deepEqual(plano(c.usoDeGuardada({ guardadaEn: 500, usadaEn: 500 })), { palabra: 'Guardada', cuando: 500 });   // al guardar, usadaEn = guardadaEn
-    assert.deepEqual(plano(c.usoDeGuardada({ guardadaEn: 500 })), { palabra: 'Guardada', cuando: 500 });
-    assert.deepEqual(plano(c.usoDeGuardada({ guardadaEn: 500, usadaEn: 900 })), { palabra: 'Usada', cuando: 900 });
-    const g = c.guardarTransmision('Nueva', { ...c.PREDETERMINADO, tipo: 'novena' });
-    assert.equal(c.usoDeGuardada(c.leerGuardadas()[0]).palabra, 'Guardada');
-    const lista = JSON.parse(c.__almacen[KEY]);
-    lista[0].guardadaEn -= 5000; lista[0].usadaEn -= 5000;   // guardada hace 5 s
-    c.__almacen[KEY] = JSON.stringify(lista);
-    c.cargarTransmision(g.id, {});
-    assert.equal(c.usoDeGuardada(c.leerGuardadas()[0]).palabra, 'Usada');
-  });
-});
-
 grupo('comun por parroquia', () => {
   const COMUN = ['tipos.js', 'comun.js'];
   const leerVivo = (c, nombre) => vm.runInContext(nombre, c);
@@ -3319,7 +3040,7 @@ grupo('semana: campos y faltas', () => {
     assert.ok(propios.includes('SEMANA'));
     const panel = fs.readFileSync(path.join(raiz, 'panel.html'), 'utf8');
     const scripts = Array.from(panel.matchAll(/<script>([\s\S]*?)<\/script>/g), (m) => m[1]).join('\n');
-    const otros = new Set(['parroquia.js', 'tipos.js', 'comun.js', 'pantallas.js', 'guardadas.js']
+    const otros = new Set(['parroquia.js', 'tipos.js', 'comun.js', 'pantallas.js', 'semana-sync.js', 'semana-panel.js']
       .map((a) => fs.readFileSync(path.join(raiz, a), 'utf8')).concat([scripts]).flatMap(nombresDe));
     assert.deepEqual(propios.filter((n) => otros.has(n)), []);
   });
@@ -3361,138 +3082,6 @@ grupo('tipos propios: opcionales', () => {
     const t = x.tipoDe({ tipo: 'vigilia' });
     assert.equal(t.rotulos[1].opcional, true);
     assert.ok(!t.rotulos[0].opcional);
-  });
-});
-
-grupo('guardadas: núcleo', () => {
-  const G = cargar(['guardadas-nucleo.js']).GUARDADAS;
-  const PAR = '00000000-0000-0000-0000-000000000001';
-  const local = (id, extra) => Object.assign({ id, nombre: 'N ' + id, tipo: 'sector', guardadaEn: 1000, usadaEn: 1000, actualizadoEn: 1000, borradaEn: null, datos: { a: 1 } }, extra);
-  const fila = (id, extra) => Object.assign({ id, parroquia_id: PAR, nombre: 'N ' + id, tipo: 'sector', datos: { a: 1 },
-    guardada_en: '1970-01-01T00:00:01.000Z', usada_en: '1970-01-01T00:00:01.000Z', actualizado_en: '1970-01-01T00:00:01.000Z',
-    actualizado_desde: 'panel', actualizado_por: null, borrada_en: null }, extra);
-  const ids = (l) => Array.from(l, (g) => g.id);
-  const plano = (x) => JSON.parse(JSON.stringify(x));   // el contexto de vm tiene sus propios Object/Array
-
-  prueba('LIMITE es 50', () => assert.equal(G.LIMITE, 50));
-
-  prueba('fusionar no muestra una borrada en la nube', () => {
-    const r = G.fusionar([], [fila('aaaa'), fila('bbbb', { borrada_en: '1970-01-01T00:00:05.000Z' })], []);
-    assert.deepEqual(ids(r), ['aaaa']);
-  });
-
-  prueba('fusionar devuelve una borrada si hay un guardar local posterior', () => {
-    const n = [fila('aaaa', { borrada_en: '1970-01-01T00:00:05.000Z', actualizado_en: '1970-01-01T00:00:05.000Z' })];
-    const l = [local('aaaa', { actualizadoEn: 9000, nombre: 'Revivida' })];
-    const r = G.fusionar(l, n, [{ op: 'guardar', id: 'aaaa', cuando: 9000 }]);
-    assert.deepEqual(ids(r), ['aaaa']);
-    assert.equal(r[0].nombre, 'Revivida');
-    // si la local es anterior a la baja, sigue borrada
-    const r2 = G.fusionar([local('aaaa', { actualizadoEn: 2000 })], n, [{ op: 'guardar', id: 'aaaa', cuando: 2000 }]);
-    assert.deepEqual(ids(r2), []);
-  });
-
-  prueba('fusionar ignora una copia local sin pendiente que la nube ya no tiene', () => {
-    const r = G.fusionar([local('viej'), local('nuev')], [fila('aaaa')], [{ op: 'guardar', id: 'nuev', cuando: 1 }]);
-    assert.deepEqual(ids(r).sort(), ['aaaa', 'nuev']);
-  });
-
-  prueba('fusionar: la local con guardar pendiente gana solo si es más nueva', () => {
-    const n = [fila('aaaa', { nombre: 'Nube', actualizado_en: '1970-01-01T00:00:05.000Z' })];
-    const p = [{ op: 'guardar', id: 'aaaa', cuando: 1 }];
-    assert.equal(G.fusionar([local('aaaa', { nombre: 'Local', actualizadoEn: 9000 })], n, p)[0].nombre, 'Local');
-    assert.equal(G.fusionar([local('aaaa', { nombre: 'Local', actualizadoEn: 1000 })], n, p)[0].nombre, 'Nube');
-    assert.equal(G.fusionar([local('aaaa', { nombre: 'Local', actualizadoEn: 9000 })], n, [])[0].nombre, 'Nube');
-  });
-
-  prueba('fusionar: un guardar rechazado sigue visible (no se filtra)', () => {
-    const p = [{ op: 'guardar', id: 'aaaa', cuando: 1, rechazado: true }];
-    assert.deepEqual(ids(G.fusionar([local('aaaa')], [], p)), ['aaaa']);
-    // con una baja en la nube y una copia local más nueva, también vuelve
-    const n = [fila('aaaa', { borrada_en: '1970-01-01T00:00:05.000Z', actualizado_en: '1970-01-01T00:00:05.000Z' })];
-    assert.deepEqual(ids(G.fusionar([local('aaaa', { actualizadoEn: 9000 })], n, p)), ['aaaa']);
-  });
-
-  prueba('aFila no falla si falta guardadaEn: usa actualizadoEn', () => {
-    const g = local('aaaa', { actualizadoEn: 5000, usadaEn: 0 });
-    delete g.guardadaEn;
-    const f = G.aFila(g, 'app', PAR);
-    assert.equal(f.guardada_en, '1970-01-01T00:00:05.000Z');
-    assert.equal(f.usada_en, '1970-01-01T00:00:05.000Z');
-  });
-
-  prueba('fusionar quita las que tienen un borrar pendiente', () => {
-    const r = G.fusionar([], [fila('aaaa'), fila('bbbb')], [{ op: 'borrar', id: 'aaaa', cuando: 1 }]);
-    assert.deepEqual(ids(r), ['bbbb']);
-  });
-
-  prueba('anotar: borrar después de guardar deja solo borrar', () => {
-    let p = G.anotar([], { op: 'guardar', id: 'aaaa', cuando: 1 });
-    p = G.anotar(p, { op: 'borrar', id: 'aaaa', cuando: 2 });
-    assert.deepEqual(plano(p), [{ op: 'borrar', id: 'aaaa', cuando: 2 }]);
-  });
-
-  prueba('anotar: guardar reemplaza un borrar y deja intactos otros ids', () => {
-    let p = [{ op: 'borrar', id: 'aaaa', cuando: 1 }, { op: 'guardar', id: 'bbbb', cuando: 1 }];
-    p = G.anotar(p, { op: 'guardar', id: 'aaaa', cuando: 2 });
-    assert.deepEqual(plano(p), [{ op: 'guardar', id: 'bbbb', cuando: 1 }, { op: 'guardar', id: 'aaaa', cuando: 2 }]);
-  });
-
-  prueba('anotar no agrega usar si hay un guardar posterior', () => {
-    const p = [{ op: 'guardar', id: 'aaaa', cuando: 5 }];
-    assert.deepEqual(plano(G.anotar(p, { op: 'usar', id: 'aaaa', cuando: 3 })), p);
-    assert.equal(G.anotar(p, { op: 'usar', id: 'aaaa', cuando: 7 }).length, 2);
-    assert.equal(G.anotar(p, { op: 'usar', id: 'bbbb', cuando: 3 }).length, 2);
-  });
-
-  prueba('anotar no modifica el arreglo recibido', () => {
-    const p = [{ op: 'guardar', id: 'aaaa', cuando: 1 }];
-    G.anotar(p, { op: 'borrar', id: 'aaaa', cuando: 2 });
-    assert.equal(p.length, 1);
-    assert.equal(p[0].op, 'guardar');
-  });
-
-  prueba('aFila quita rotulo, rotuloHasta y rotuloDesde', () => {
-    const f = G.aFila(local('aaaa', { datos: { rotulo: 'x', rotuloHasta: 1, rotuloDesde: 2, titulo: 'T' } }), 'panel', PAR);
-    assert.deepEqual(plano(f.datos), { titulo: 'T' });
-    assert.equal(f.parroquia_id, PAR);
-    assert.equal(f.actualizado_desde, 'panel');
-  });
-
-  prueba('aFila convierte ms a ISO y deFila lo revierte, conservando borradaEn y actualizadoEn', () => {
-    const g = local('aaaa', { guardadaEn: 1700000000000, usadaEn: 1700000001000, actualizadoEn: 1700000002000, borradaEn: 1700000003000 });
-    const f = G.aFila(g, 'app', PAR);
-    assert.equal(f.guardada_en, '2023-11-14T22:13:20.000Z');
-    assert.equal(f.borrada_en, '2023-11-14T22:13:23.000Z');
-    assert.deepEqual(plano(G.deFila(f)), g);
-    assert.equal(G.aFila(local('aaaa'), 'app', PAR).borrada_en, null);
-    assert.equal(G.deFila(fila('aaaa')).borradaEn, null);
-  });
-
-  prueba('idNuevo cumple /^[a-z0-9]{4,24}-[a-z0-9]{6}$/', () => {
-    const re = /^[a-z0-9]{4,24}-[a-z0-9]{6}$/;
-    for (const azar of [() => 0, () => 0.999999, Math.random]) assert.match(G.idNuevo(1700000000000, azar), re);
-    assert.equal(G.idNuevo(1700000000000, () => 0), (1700000000000).toString(36) + '-000000');
-  });
-
-  prueba('nombreLibre("Hora Santa", ["hora santa ", "Hora Santa (copia)"]) === "Hora Santa (copia 2)"', () => {
-    assert.equal(G.nombreLibre('Hora Santa', ['hora santa ', 'Hora Santa (copia)']), 'Hora Santa (copia 2)');
-    assert.equal(G.nombreLibre('Hora Santa', ['hora santa ']), 'Hora Santa (copia)');
-  });
-
-  prueba('nombreLibre recorta la base para que el nombre entre en 80 caracteres (los de la base)', () => {
-    const largo = 'M'.repeat(80);
-    const uno = G.nombreLibre(largo, []);
-    assert.equal(uno, 'M'.repeat(72) + ' (copia)');
-    assert.equal(Array.from(uno).length, 80);
-    const dos = G.nombreLibre(largo, [uno]);
-    assert.equal(dos, 'M'.repeat(70) + ' (copia 2)');
-    // cuenta letras, no unidades UTF-16 (char_length de Postgres): un emoji no se parte
-    const emoji = G.nombreLibre('😀'.repeat(80), []);
-    assert.equal(Array.from(emoji).length, 80);
-    assert.ok(!/[\ud800-\udbff](?![\udc00-\udfff])/.test(emoji), 'sin medio emoji');
-    // un espacio que queda al final del recorte no se duplica
-    assert.equal(G.nombreLibre('a'.repeat(71) + ' b' + 'c'.repeat(7), []), 'a'.repeat(71) + ' (copia)');
   });
 });
 
@@ -3554,7 +3143,7 @@ grupo('nube-cliente', () => {
     const e = nuevo(falso(() => ({ status: 502, cuerpo: '' })), { [KEY_SESION]: sesion(AHORA + 1000) });
     assert.deepEqual(plano(await e.renovarNube()), { ok: false, error: { tipo: 'sin-conexion', estado: 502 } });
     const g = nuevo(falso(() => ({ status: 500, cuerpo: {} })), { [KEY_SESION]: sesion(AHORA + 120000) });
-    assert.deepEqual(plano(await g.listarGuardadasNube(PAR)), { ok: false, error: { tipo: 'sin-conexion', estado: 500 } });
+    assert.deepEqual(plano(await g.parroquiaIdNube('x')), { ok: false, error: { tipo: 'sin-conexion', estado: 500 } });
   });
   prueba('dos renovaciones a la vez hacen un solo pedido y rotan el refresh', async () => {
     const f = falso(async () => { await new Promise((r) => setImmediate(r)); return tokenOk(2); });
@@ -3618,7 +3207,7 @@ grupo('nube-cliente', () => {
   prueba('un 401 de REST con la renovación rechazada borra la sesión', async () => {
     const f = falso((url) => (url.includes('/auth/v1/token') ? { status: 400, cuerpo: { error: 'invalid_grant' } } : { status: 401, cuerpo: {} }));
     const c = nuevo(f, { [KEY_SESION]: sesion(AHORA + 120000) });
-    const r = await c.listarGuardadasNube(PAR);
+    const r = await c.parroquiaIdNube('x');
     assert.equal(r.error.tipo, 'sesion');
     assert.ok(!(KEY_SESION in c.__almacen));
   });
@@ -3654,48 +3243,11 @@ grupo('nube-cliente', () => {
     const d = nuevo(falso(() => ({ status: 200, cuerpo: [] })), { [KEY_SESION]: sesion(AHORA + 120000) });
     assert.deepEqual(plano(await d.parroquiaIdNube('otra')), { ok: false, error: { tipo: 'permiso' } });
   });
-  prueba('listarGuardadasNube pide las activas y las bajas de los últimos 30 días', async () => {
-    const filas = [{ id: 'a' }, { id: 'b', borrada_en: '2026-11-01T00:00:00Z' }];
-    const f = falso(() => ({ status: 200, cuerpo: filas }));
-    const c = nuevo(f, { [KEY_SESION]: sesion(AHORA + 120000) });
-    const r = await c.listarGuardadasNube(PAR);
-    assert.deepEqual(plano(r.valor), filas);
-    const hace30 = new Date(AHORA - 30 * 86400000).toISOString();
-    assert.equal(f.pedidos[0].url, FAKE.url + '/rest/v1/guardadas?select=*&parroquia_id=eq.' + PAR +
-      '&or=' + encodeURIComponent('(borrada_en.is.null,borrada_en.gte.' + hace30 + ')'));
-    assert.equal(f.pedidos[0].init.method, 'GET');
-  });
-  prueba('subirGuardadaNube hace upsert con merge-duplicates en parroquia_id,id', async () => {
-    const f = falso(() => ({ status: 201, cuerpo: '' }));
-    const c = nuevo(f, { [KEY_SESION]: sesion(AHORA + 120000) });
-    const fila = { id: 'a', parroquia_id: PAR, nombre: 'X' };
-    const r = await c.subirGuardadaNube(fila);
-    assert.equal(r.ok, true);
-    const p = f.pedidos[0];
-    assert.equal(p.url, FAKE.url + '/rest/v1/guardadas?on_conflict=parroquia_id,id');
-    assert.equal(p.init.method, 'POST');
-    assert.equal(p.init.headers.Prefer, 'resolution=merge-duplicates');
-    assert.deepEqual(cuerpoDe(p), [fila]);
-  });
-  prueba('23505 llega como codigo (409) y el tope P0001 como servidor con su estado', async () => {
-    const c = nuevo(falso(() => ({ status: 409, cuerpo: { code: '23505', message: 'duplicate key' } })), { [KEY_SESION]: sesion(AHORA + 120000) });
-    assert.deepEqual(plano(await c.subirGuardadaNube({ id: 'a' })), { ok: false, error: { tipo: 'servidor', estado: 409, codigo: '23505' } });
-    const d = nuevo(falso(() => ({ status: 400, cuerpo: { code: 'P0001', message: 'tope de guardadas' } })), { [KEY_SESION]: sesion(AHORA + 120000) });
-    assert.deepEqual(plano(await d.subirGuardadaNube({ id: 'a' })), { ok: false, error: { tipo: 'servidor', estado: 400, codigo: 'P0001' } });
-  });
   prueba('un 403 es permiso, un 401 es sesion y un 500 es sin-conexion', async () => {
-    const tipo = async (estado) => (await nuevo(falso(() => ({ status: estado, cuerpo: {} })), { [KEY_SESION]: sesion(AHORA + 120000) }).listarGuardadasNube(PAR)).error.tipo;
+    const tipo = async (estado) => (await nuevo(falso(() => ({ status: estado, cuerpo: {} })), { [KEY_SESION]: sesion(AHORA + 120000) }).parroquiaIdNube('x')).error.tipo;
     assert.equal(await tipo(403), 'permiso');
     assert.equal(await tipo(401), 'sesion');
     assert.equal(await tipo(500), 'sin-conexion');
-  });
-  prueba('usarGuardadaNube llama al rpc usar_guardada con la fecha en ISO', async () => {
-    const f = falso(() => ({ status: 204, cuerpo: '' }));
-    const c = nuevo(f, { [KEY_SESION]: sesion(AHORA + 120000) });
-    const r = await c.usarGuardadaNube(PAR, 'a', 1700000000000);
-    assert.equal(r.ok, true);
-    assert.equal(f.pedidos[0].url, FAKE.url + '/rest/v1/rpc/usar_guardada');
-    assert.deepEqual(cuerpoDe(f.pedidos[0]), { p_parroquia: PAR, p_id: 'a', p_cuando: '2023-11-14T22:13:20.000Z' });
   });
   prueba('salirNube borra solo la sesión', () => {
     const c = nuevo(falso(() => tokenOk()), { [KEY_SESION]: sesion(AHORA), otra: 'x' });
@@ -3707,442 +3259,302 @@ grupo('nube-cliente', () => {
     const registro = [];
     const consola = { log: (...a) => registro.push(a), error: (...a) => registro.push(a), warn: (...a) => registro.push(a) };
     const c = nuevo(falso(() => ({ status: 400, cuerpo: { code: 'X', message: 'acc0 ref0' } })), { [KEY_SESION]: sesion(AHORA + 120000) }, { console: consola });
-    const r = await c.listarGuardadasNube(PAR);
+    const r = await c.parroquiaIdNube('x');
     assert.equal(registro.length, 0);
     assert.ok(!JSON.stringify(r).includes('acc0'));
   });
 });
 
-grupo('guardadas: sincronizar', () => {
-  const SLUGC = 'ciudad-arce';
-  const K = (n) => 'pev_' + SLUGC + '_' + n;
-  const KEY = K('guardadas_v1');
-  const KEY_PEND = K('guardadas_pendientes_v1');
+grupo('semana: sincronizar', () => {
+  const K = (n) => 'pev_ciudad-arce_' + n;
+  const KEY = K('semana_v1');
+  const KEY_PEND = K('semana_pendientes_v1');
+  const KEY_USO = K('semana_en_uso_v1');
   const KEY_SESION = K('sesion_nube_v1');
-  const KEY_MIGRADAS = K('guardadas_migradas_v1');
+  const KEY_CERRADA = K('guardadas_sesion_cerrada');
   const KEY_CANDADO = K('guardadas_candado');
   const FAKE = { url: 'https://falso.supabase.co', clavePublica: 'sb_publishable_FALSA' };
   const PAR = '11111111-1111-4111-8111-111111111111';
-  const AHORA = 1800000000000;
-  const iso = (ms) => new Date(ms).toISOString();
+  const AHORA = new Date(2026, 11, 6, 17, 5).getTime();
   const FechaFija = class extends Date { static now() { return AHORA; } };
-  const ARCHIVOS = ['tipos.js', 'comun.js', 'guardadas-nucleo.js', 'guardadas.js', 'nube-cliente.js', 'guardadas-sync.js'];
-  const local = (id, nombre, extra) => Object.assign({ id, nombre, tipo: 'novena', guardadaEn: 1000, usadaEn: 1000, actualizadoEn: 1000, datos: { tipo: 'novena' } }, extra);
-  const filaDe = (id, nombre, extra) => Object.assign({ id, parroquia_id: PAR, nombre, tipo: 'novena', datos: { tipo: 'novena' }, guardada_en: iso(500), usada_en: iso(500), actualizado_en: iso(500), actualizado_desde: 'app', borrada_en: null }, extra);
+  const ARCHIVOS = ['tipos.js', 'comun.js', 'nube-cliente.js', 'semana-sync.js', 'semana.js', 'semana-panel.js'];
+  const plano = (x) => JSON.parse(JSON.stringify(x));
+  const pend = (id, extra) => Object.assign({ clave: 'unica:' + id, fecha: '2026-12-06', hora: '19:00', tipo: 'dominical', origen: 'unica',
+    fijaId: null, serieId: null, datos: { celebrante: 'P. ' + id }, editadoEn: '2026-12-06T10:00:00.000Z', rechazado: false }, extra);
+  const deFija = (extra) => pend('x', Object.assign({ clave: 'fija:f1:2026-12-07', fecha: '2026-12-07', origen: 'fija', fijaId: 'f1' }, extra));
 
-  /* Nube falsa: guarda las filas, contesta como PostgREST y anota cada pedido.
-     `alSubir(fila, n)` puede devolver una respuesta {status, cuerpo} para ese upsert (n = número de upsert). */
-  function nubeFalsa(filas = [], alSubir) {
+  /* Nube falsa: anota cada pedido. `alEscribir(metodo, cuerpo, n, url)` puede devolver {status, cuerpo}. */
+  function nubeFalsa(alEscribir) {
     const pedidos = [];
-    const subidas = [];
-    const usos = [];
+    const escrituras = [];
     const f = async (url, init) => {
-      pedidos.push({ url, init });
       const metodo = (init && init.method) || 'GET';
-      let r;
+      pedidos.push({ url, init, metodo });
       if (f.sinRed && f.sinRed(url, metodo)) throw new Error('red caída');
+      let r;
       if (url.includes('/auth/v1/token')) r = f.token ? f.token() : { status: 500, cuerpo: {} };
+      else if (f.lectura && metodo === 'GET' && f.lectura(url)) r = f.lectura(url);
       else if (url.includes('/rest/v1/parroquias')) r = { status: 200, cuerpo: [{ id: PAR }] };
-      else if (url.includes('/rest/v1/guardadas?select')) r = { status: 200, cuerpo: filas };
-      else if (url.includes('/rest/v1/guardadas?on_conflict')) {
-        const fila = JSON.parse(init.body)[0];
-        subidas.push(fila);
-        r = (alSubir && alSubir(fila, subidas.length)) || null;
-        if (!r) {
-          const i = filas.findIndex((x) => x.id === fila.id);
-          if (i >= 0) filas[i] = fila; else filas.push(fila);
-          r = { status: 201, cuerpo: '' };
-        }
-      } else if (url.includes('/rpc/usar_guardada')) { usos.push(JSON.parse(init.body)); r = { status: 204, cuerpo: '' }; }
-      else r = { status: 404, cuerpo: {} };
+      else if (metodo === 'GET') r = { status: 200, cuerpo: [] };
+      else {
+        const cuerpo = JSON.parse(init.body);
+        escrituras.push({ metodo, cuerpo, url: decodeURIComponent(url), prefer: init.headers.Prefer });
+        r = (alEscribir && await alEscribir(metodo, cuerpo, escrituras.length, url)) ||
+          (metodo === 'PATCH' ? { status: 200, cuerpo: [{ clave: 'x' }] } : { status: 201, cuerpo: '' });
+      }
       return { status: r.status, text: async () => (typeof r.cuerpo === 'string' ? r.cuerpo : JSON.stringify(r.cuerpo)) };
     };
-    Object.assign(f, { pedidos, subidas, usos, filas });
-    return f;
+    return Object.assign(f, { pedidos, escrituras });
   }
-  const conSesionYMarca = (almacen) => Object.assign({
-    [KEY_SESION]: JSON.stringify({ access: 'acc0', refresh: 'ref0', vence: AHORA + 3600000 }),
-    [KEY_MIGRADAS]: JSON.stringify({ cuando: 1, cantidad: 0 })
-  }, almacen);
+  const conS = (almacen) => Object.assign({ [KEY_SESION]: JSON.stringify({ access: 'acc0', refresh: 'ref0', vence: AHORA + 3600000 }) }, almacen);
+  const conPend = (...l) => conS({ [KEY_PEND]: JSON.stringify(l) });
   const nuevo = (f, almacen, extras = {}) => cargarCon(ARCHIVOS, almacen, CONFIG_CIUDAD_ARCE,
     Object.assign({ fetch: f, NUBE: FAKE, AbortController, Date: FechaFija, setTimeout, clearTimeout }, extras));
-  const pendientes = (c) => JSON.parse(c.__almacen[KEY_PEND] || '[]');
-  const nombres = (c) => JSON.parse(c.__almacen[KEY]).map((g) => g.nombre).sort();
-
-  prueba('sincronizar marca rechazado un 4xx y sigue con el siguiente', async () => {
-    const f = nubeFalsa([], (fila) => (fila.id === 'aaaa1' ? { status: 400, cuerpo: { code: 'P0001', message: 'tope de guardadas' } } : null));
-    const c = nuevo(f, conSesionYMarca({
-      [KEY]: JSON.stringify([local('aaaa1', 'Primera'), local('bbbb2', 'Segunda')]),
-      [KEY_PEND]: JSON.stringify([{ op: 'guardar', id: 'aaaa1', cuando: 10 }, { op: 'guardar', id: 'bbbb2', cuando: 11 }])
-    }));
-    assert.equal(await c.sincronizarGuardadas(), 'ok');
-    assert.deepEqual(f.subidas.map((x) => x.id), ['aaaa1', 'bbbb2']);
-    assert.deepEqual(pendientes(c), [{ op: 'guardar', id: 'aaaa1', cuando: 10, rechazado: true }]);
-    assert.deepEqual(nombres(c), ['Primera', 'Segunda']);   // la rechazada sigue a la vista
-    assert.equal(f.subidas[1].actualizado_desde, 'panel');
-    assert.equal(f.subidas[1].parroquia_id, PAR);
-    // la rechazada no se vuelve a mandar
-    assert.equal(await c.sincronizarGuardadas(), 'ok');
-    assert.equal(f.subidas.length, 2);
-  });
-  prueba('una renovación que falla con 429 o 403 durante la subida deja el pendiente sin rechazar', async () => {
-    for (const estado of [429, 403]) {
-      const f = nubeFalsa([], () => ({ status: 401, cuerpo: {} }));   // el access ya no sirve: hay que renovar
-      f.token = () => ({ status: estado, cuerpo: { error: 'x' } });
-      const pend = [{ op: 'guardar', id: 'aaaa1', cuando: 10 }];
-      const c = nuevo(f, conSesionYMarca({ [KEY]: JSON.stringify([local('aaaa1', 'A')]), [KEY_PEND]: JSON.stringify(pend) }));
-      assert.equal(await c.sincronizarGuardadas(), 'error-servidor', 'renovación ' + estado);
-      assert.deepEqual(pendientes(c), pend, 'renovación ' + estado);
-    }
-  });
-  prueba('un 429 de PostgREST corta y conserva el pendiente; un 422 sí lo rechaza', async () => {
-    const pend = [{ op: 'guardar', id: 'aaaa1', cuando: 10 }];
-    const f = nubeFalsa([], () => ({ status: 429, cuerpo: { message: 'demasiados pedidos' } }));
-    const c = nuevo(f, conSesionYMarca({ [KEY]: JSON.stringify([local('aaaa1', 'A')]), [KEY_PEND]: JSON.stringify(pend) }));
-    assert.equal(await c.sincronizarGuardadas(), 'error-servidor');
-    assert.deepEqual(pendientes(c), pend);
-    const g = nubeFalsa([], () => ({ status: 422, cuerpo: { code: '22023' } }));
-    const d = nuevo(g, conSesionYMarca({ [KEY]: JSON.stringify([local('aaaa1', 'A')]), [KEY_PEND]: JSON.stringify(pend) }));
-    assert.equal(await d.sincronizarGuardadas(), 'ok');
-    assert.deepEqual(pendientes(d), [{ op: 'guardar', id: 'aaaa1', cuando: 10, rechazado: true }]);
-  });
-  prueba('23505 le pone «(copia)» frente a la nube, reintenta una vez y renombra la local', async () => {
-    const f = nubeFalsa([filaDe('zzzz9', 'Hora Santa')], (fila, n) => (n === 1 ? { status: 409, cuerpo: { code: '23505' } } : null));
-    const c = nuevo(f, conSesionYMarca({
-      [KEY]: JSON.stringify([local('aaaa1', 'hora santa ')]),
-      [KEY_PEND]: JSON.stringify([{ op: 'guardar', id: 'aaaa1', cuando: 10 }])
-    }));
-    assert.equal(await c.sincronizarGuardadas(), 'ok');
-    assert.deepEqual(f.subidas.map((x) => x.nombre), ['hora santa ', 'hora santa (copia)']);
-    assert.deepEqual(pendientes(c), []);
-    assert.deepEqual(nombres(c), ['Hora Santa', 'hora santa (copia)']);
-  });
-  prueba('23505 dos veces deja el pendiente rechazado (no hay un tercer intento)', async () => {
-    const f = nubeFalsa([filaDe('zzzz9', 'X')], () => ({ status: 409, cuerpo: { code: '23505' } }));
-    const c = nuevo(f, conSesionYMarca({
-      [KEY]: JSON.stringify([local('aaaa1', 'X')]),
-      [KEY_PEND]: JSON.stringify([{ op: 'guardar', id: 'aaaa1', cuando: 10 }])
-    }));
-    assert.equal(await c.sincronizarGuardadas(), 'ok');
-    assert.equal(f.subidas.length, 2);
-    assert.equal(pendientes(c)[0].rechazado, true);
-  });
-  prueba('varios «usar» de la misma guardada mandan solo el último', async () => {
-    const f = nubeFalsa([filaDe('aaaa1', 'A')]);
-    const c = nuevo(f, conSesionYMarca({
-      [KEY]: JSON.stringify([local('aaaa1', 'A')]),
-      [KEY_PEND]: JSON.stringify([{ op: 'usar', id: 'aaaa1', cuando: 3000 }, { op: 'usar', id: 'aaaa1', cuando: 5000 }, { op: 'usar', id: 'aaaa1', cuando: 4000 }])
-    }));
-    assert.equal(await c.sincronizarGuardadas(), 'ok');
-    assert.deepEqual(f.usos, [{ p_parroquia: PAR, p_id: 'aaaa1', p_cuando: iso(5000) }]);
-    assert.deepEqual(pendientes(c), []);
-  });
-  prueba('borrar sube la baja con los datos de la nube', async () => {
-    const f = nubeFalsa([filaDe('aaaa1', 'A')]);
-    const c = nuevo(f, conSesionYMarca({ [KEY]: '[]', [KEY_PEND]: JSON.stringify([{ op: 'borrar', id: 'aaaa1', cuando: 7000 }]) }));
-    assert.equal(await c.sincronizarGuardadas(), 'ok');
-    assert.equal(f.subidas.length, 1);
-    const baja = f.subidas[0];
-    assert.equal(baja.nombre, 'A');
-    assert.equal(baja.borrada_en, iso(7000));
-    assert.equal(baja.actualizado_en, iso(7000));
-    assert.equal(baja.actualizado_desde, 'panel');
-    assert.ok(!('actualizado_por' in baja));
-    assert.deepEqual(pendientes(c), []);
-    assert.deepEqual(nombres(c), []);
-  });
-  prueba('sin conexión corta y conserva los pendientes', async () => {
-    const f = nubeFalsa([]);
-    f.sinRed = (url, metodo) => metodo === 'POST';
-    const pend = [{ op: 'guardar', id: 'aaaa1', cuando: 10 }, { op: 'guardar', id: 'bbbb2', cuando: 11 }];
-    const c = nuevo(f, conSesionYMarca({ [KEY]: JSON.stringify([local('aaaa1', 'A'), local('bbbb2', 'B')]), [KEY_PEND]: JSON.stringify(pend) }));
-    assert.equal(await c.sincronizarGuardadas(), 'sin-conexion');
-    assert.deepEqual(pendientes(c), pend);
-    assert.equal(f.pedidos.filter((x) => x.init.method === 'POST').length, 1);   // cortó en el primero
-    assert.deepEqual(nombres(c), ['A', 'B']);
-  });
-  prueba('sin sesión no hace ningún pedido', async () => {
-    const f = nubeFalsa([]);
-    const c = nuevo(f, { [KEY]: JSON.stringify([local('aaaa1', 'A')]), [KEY_PEND]: JSON.stringify([{ op: 'guardar', id: 'aaaa1', cuando: 10 }]) });
-    assert.equal(await c.sincronizarGuardadas(), 'sin-sesion');
-    assert.equal(f.pedidos.length, 0);
-  });
-  prueba('la primera vez con sesión sube todas las locales y guarda la marca con la cantidad', async () => {
-    const f = nubeFalsa([]);
-    const almacen = conSesionYMarca({ [KEY]: JSON.stringify([local('aaaa1', 'A', { actualizadoEn: undefined, usadaEn: 4000 }), local('bbbb2', 'B')]) });
-    delete almacen[KEY_MIGRADAS];
-    const c = nuevo(f, almacen);
-    assert.equal(await c.sincronizarGuardadas(), 'ok');
-    assert.deepEqual(f.subidas.map((x) => x.id).sort(), ['aaaa1', 'bbbb2']);
-    assert.equal(f.subidas.find((x) => x.id === 'aaaa1').actualizado_en, iso(4000));   // R7: sin actualizadoEn, el mayor de guardadaEn y usadaEn
-    assert.equal(JSON.parse(c.__almacen[KEY_MIGRADAS]).cantidad, 2);
-    assert.equal(c.textoMigracion(2), 'Se guardaron 2 misas de esta computadora en la nube');
-    assert.equal(c.textoMigracion(1), 'Se guardó 1 misa de esta computadora en la nube');
-    assert.deepEqual(nombres(c), ['A', 'B']);
-    // la segunda vez no vuelve a subir nada
-    assert.equal(await c.sincronizarGuardadas(), 'ok');
-    assert.equal(f.subidas.length, 2);
-  });
-  prueba('lo que llega de la nube aparece en la lista local', async () => {
-    const f = nubeFalsa([filaDe('nube1', 'Del celular')]);
-    const c = nuevo(f, conSesionYMarca({ [KEY]: '[]' }));
-    assert.equal(await c.sincronizarGuardadas(), 'ok');
-    assert.deepEqual(nombres(c), ['Del celular']);
-  });
-  prueba('con el candado de otro panel vigente devuelve ocupado sin pedir nada', async () => {
-    const f = nubeFalsa([]);
-    const c = nuevo(f, conSesionYMarca({ [KEY_CANDADO]: JSON.stringify({ dueno: 'otro-panel', vence: AHORA + 10000 }) }));
-    assert.equal(await c.sincronizarGuardadas(), 'ocupado');
-    assert.equal(f.pedidos.length, 0);
-    // un candado vencido no cuenta, y al terminar se suelta
-    const d = nuevo(f, conSesionYMarca({ [KEY_CANDADO]: JSON.stringify({ dueno: 'otro-panel', vence: AHORA - 1 }) }));
-    assert.equal(await d.sincronizarGuardadas(), 'ok');
-    assert.ok(!(KEY_CANDADO in d.__almacen));
-  });
-  prueba('en modo app no sincroniza ni pide nada', async () => {
-    const f = nubeFalsa([]);
-    const documento = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null,
-      documentElement: { classList: { contains: (c) => c === 'modo-app' } } };
-    const c = nuevo(f, conSesionYMarca({}), { document: documento });
-    assert.equal(await c.sincronizarGuardadas(), 'sin-sesion');
-    assert.equal(f.pedidos.length, 0);
-  });
-  /* Arranca la sincronización sin sesión (no corre nada) y anota lo que le pasa al panel. */
-  const conEstados = (c) => {
+  const cola = (c) => JSON.parse(c.__almacen[KEY_PEND] || '[]');
+  const TXT_CERRADA = 'Se cerró tu sesión. Entrá de nuevo para actualizar la semana.';
+  const TOKEN = () => ({ status: 200, cuerpo: { access_token: 'acc1', refresh_token: 'ref1', expires_in: 3600 } });
+  /* Arranca sin sesión (no corre nada) y anota lo que le pasa al panel. */
+  const conEstados = (c, opciones) => {
     const guardada = c.__almacen[KEY_SESION];
     delete c.__almacen[KEY_SESION];
     const v = [];
-    c.iniciarSincronizacionGuardadas({ alEstado: (e, t) => v.push([e, t]) });
+    c.iniciarSincronizacion(Object.assign({ alEstado: (e, t) => v.push([e, t]) }, opciones));
     if (guardada !== undefined) c.__almacen[KEY_SESION] = guardada;
     return v;
   };
-  const TXT_CERRADA = 'Se cerró tu sesión. Entrá de nuevo para ver las del celular.';
-  const TXT_ENTRA = 'Entrá para ver también las del celular';
-  prueba('sin red: «Sin conexión. Ves las misas guardadas en esta computadora.»', async () => {
-    const f = nubeFalsa([]);
-    f.sinRed = () => true;
-    const c = nuevo(f, conSesionYMarca({}));
-    const v = conEstados(c);
-    assert.equal(await c.sincronizarGuardadas(), 'sin-conexion');
-    assert.deepEqual(v[v.length - 1], ['sin-conexion', 'Sin conexión. Ves las misas guardadas en esta computadora.']);
+
+  prueba('primero sube la cola y después baja; las fijas por upsert, las de una sola vez por PATCH', async () => {
+    const f = nubeFalsa();
+    const c = nuevo(f, conPend(deFija(), pend('a')));
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.deepEqual(cola(c), []);
+    assert.ok(c.__almacen[KEY], 'bajó la semana');
+    const [fija, unica] = f.escrituras;
+    assert.equal(fija.metodo, 'POST');
+    assert.ok(fija.url.includes('transmisiones?on_conflict=parroquia_id,clave'));
+    assert.equal(fija.prefer, 'resolution=merge-duplicates,return=minimal');
+    assert.deepEqual(fija.cuerpo, [{ parroquia_id: PAR, clave: 'fija:f1:2026-12-07', fecha: '2026-12-07', hora: '19:00', tipo: 'dominical', origen: 'fija', fija_id: 'f1',
+      datos: { celebrante: 'P. x' }, editada: true, saltada: false, actualizado_desde: 'app', actualizado_en: '2026-12-06T10:00:00.000Z' }]);
+    assert.equal(unica.metodo, 'PATCH');
+    assert.ok(unica.url.includes('transmisiones?parroquia_id=eq.' + PAR + '&clave=eq.unica:a'), unica.url);
+    assert.deepEqual(unica.cuerpo, { hora: '19:00', tipo: 'dominical', datos: { celebrante: 'P. a' }, editada: true, actualizado_desde: 'app', actualizado_en: '2026-12-06T10:00:00.000Z' });
+    const orden = f.pedidos.map((p) => p.metodo);
+    assert.ok(orden.lastIndexOf('PATCH') < orden.indexOf('GET', orden.indexOf('PATCH')), 'baja al final');
   });
-  prueba('un 5xx de PostgREST o de Auth da error-servidor, con su texto, y conserva la cola sin rechazar nada', async () => {
-    const pend = [{ op: 'guardar', id: 'aaaa1', cuando: 10 }];
-    for (const caso of ['rest', 'auth']) {
-      const f = nubeFalsa([], () => (caso === 'rest' ? { status: 503, cuerpo: {} } : { status: 401, cuerpo: {} }));
-      f.token = () => ({ status: 500, cuerpo: {} });
-      const c = nuevo(f, conSesionYMarca({ [KEY]: JSON.stringify([local('aaaa1', 'A')]), [KEY_PEND]: JSON.stringify(pend) }));
+  prueba('una nueva se crea una vez, con su id, y después se edita', async () => {
+    const f = nubeFalsa();
+    const c = nuevo(f, conPend(pend('a', { nueva: true })));
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.deepEqual(f.escrituras.map((e) => [e.metodo, e.prefer]), [['POST', 'resolution=ignore-duplicates,return=minimal'], ['PATCH', 'return=representation']]);
+    assert.equal(f.escrituras[0].cuerpo[0].id, 'a');
+    assert.equal(f.escrituras[0].cuerpo[0].actualizado_desde, 'web');
+    assert.deepEqual(cola(c), []);
+  });
+  prueba('se pierde la respuesta al crear: sigue en la cola y reintentar la manda igual, sin otra', async () => {
+    const f = nubeFalsa();
+    let cae = true;
+    f.sinRed = (url, metodo) => metodo === 'PATCH' && cae;
+    const c = nuevo(f, conPend(pend('a', { nueva: true })));
+    assert.equal(await c.sincronizarSemana(), 'sin-conexion');
+    assert.equal(cola(c)[0].nueva, true);
+    cae = false;
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.deepEqual(f.escrituras.filter((e) => e.metodo === 'POST').map((e) => e.cuerpo[0].id), ['a', 'a']);
+    assert.deepEqual(cola(c), []);
+  });
+  prueba('la borraron en la web: el cambio se descarta y deja de estar en uso, sin error', async () => {
+    const f = nubeFalsa((m) => (m === 'PATCH' ? { status: 200, cuerpo: [] } : null));
+    const c = nuevo(f, Object.assign(conPend(pend('a')), { [KEY_USO]: JSON.stringify({ clave: 'unica:a', fecha: '2026-12-06', hora: '19:00', tipo: 'dominical' }) }));
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.deepEqual(cola(c), []);
+    assert.equal(c.leerEnUsoPanel(), null);
+  });
+  prueba('lo que se edita mientras sube queda en la cola y sube después', async () => {
+    let c;
+    const f = nubeFalsa((m, cuerpo, i) => {
+      if (i === 1) c.__almacen[KEY_PEND] = JSON.stringify([pend('a', { datos: { celebrante: 'Otro' }, editadoEn: '2026-12-06T10:00:05.000Z' })]);
+      return null;
+    });
+    c = nuevo(f, conPend(pend('a')));
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.deepEqual(cola(c).map((p) => p.datos.celebrante), ['Otro']);
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.deepEqual(cola(c), []);
+  });
+  prueba('un 4xx la deja rechazada y sigue con la siguiente; no se vuelve a mandar sola', async () => {
+    const f = nubeFalsa((m, cuerpo, i) => (i === 1 ? { status: 400, cuerpo: { code: 'P0001' } } : null));
+    const c = nuevo(f, conPend(pend('a'), pend('b')));
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.deepEqual(cola(c).map((p) => [p.clave, p.rechazado]), [['unica:a', true]]);
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.equal(f.escrituras.length, 2);
+  });
+  prueba('un rechazo de un día que ya pasó se olvida', async () => {
+    const c = nuevo(nubeFalsa(), conPend(pend('a', { fecha: '2026-12-05', rechazado: true })));
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.deepEqual(cola(c), []);
+  });
+  prueba('sin red corta en el primero y conserva la cola, con su texto', async () => {
+    const f = nubeFalsa();
+    f.sinRed = (url, metodo) => metodo === 'PATCH';
+    const c = nuevo(f, conPend(pend('a'), pend('b')));
+    const v = conEstados(c);
+    assert.equal(await c.sincronizarSemana(), 'sin-conexion');
+    assert.deepEqual(cola(c), [pend('a'), pend('b')]);
+    assert.equal(f.pedidos.filter((p) => p.metodo === 'PATCH').length, 1);
+    assert.deepEqual(v[v.length - 1], ['sin-conexion', 'Sin conexión. Se usa lo último que bajó.']);
+  });
+  prueba('un 5xx, 408, 425, 429 o un fallo de Auth al renovar corta como error del servidor y conserva la cola', async () => {
+    for (const caso of [503, 408, 425, 429, 'auth']) {
+      const f = nubeFalsa(() => ({ status: caso === 'auth' ? 401 : caso, cuerpo: {} }));
+      f.token = () => ({ status: 429, cuerpo: {} });
+      const c = nuevo(f, conPend(pend('a')));
       const v = conEstados(c);
-      assert.equal(await c.sincronizarGuardadas(), 'error-servidor', caso);
-      assert.deepEqual(pendientes(c), pend, caso);
-      assert.deepEqual(v[v.length - 1], ['error-servidor', 'No se pudo sincronizar. Se vuelve a intentar solo.'], caso);
+      assert.equal(await c.sincronizarSemana(), 'error-servidor', String(caso));
+      assert.deepEqual(cola(c), [pend('a')], String(caso));
+      assert.equal(v[v.length - 1][1], 'No se pudo sincronizar. Se vuelve a intentar solo.');
     }
   });
-  prueba('la sesión rechazada al renovar da sesion-cerrada; nunca haber entrado sigue invitando a entrar', async () => {
-    const f = nubeFalsa([], () => ({ status: 401, cuerpo: {} }));
+  prueba('si falla la bajada la copia anterior queda', async () => {
+    const f = nubeFalsa();
+    f.lectura = (url) => (url.includes('/series') ? { status: 500, cuerpo: {} } : null);
+    const c = nuevo(f, conS({ [KEY]: '"vieja"' }));
+    assert.equal(await c.sincronizarSemana(), 'error-servidor');
+    assert.equal(c.__almacen[KEY], '"vieja"');
+  });
+  prueba('sin sesión no hace ningún pedido; en la app tampoco', async () => {
+    const f = nubeFalsa();
+    assert.equal(await nuevo(f, { [KEY_PEND]: JSON.stringify([pend('a')]) }).sincronizarSemana(), 'sin-sesion');
+    const documento = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null,
+      documentElement: { classList: { contains: (x) => x === 'modo-app' } } };
+    assert.equal(await nuevo(f, conPend(pend('a')), { document: documento }).sincronizarSemana(), 'sin-sesion');
+    assert.equal(f.pedidos.length, 0);
+  });
+  prueba('con el candado de otro panel vigente devuelve ocupado sin pedir nada; uno vencido no cuenta', async () => {
+    const f = nubeFalsa();
+    const c = nuevo(f, conS({ [KEY_CANDADO]: JSON.stringify({ dueno: 'otro', vence: AHORA + 10000 }) }), { setTimeout: (fn, ms) => (ms > 1000 ? 0 : setTimeout(fn, ms)) });
+    assert.equal(await c.sincronizarSemana(), 'ocupado');
+    assert.equal(f.pedidos.length, 0);
+    const d = nuevo(f, conS({ [KEY_CANDADO]: JSON.stringify({ dueno: 'otro', vence: AHORA - 1 }) }));
+    assert.equal(await d.sincronizarSemana(), 'ok');
+    assert.ok(!(KEY_CANDADO in d.__almacen));
+  });
+  prueba('la sesión rechazada al renovar da sesion-cerrada, se recuerda, y Salir lo olvida; la cola queda', async () => {
+    const f = nubeFalsa(() => ({ status: 401, cuerpo: {} }));
     f.token = () => ({ status: 400, cuerpo: { error: 'invalid_grant' } });
-    const pend = [{ op: 'guardar', id: 'aaaa1', cuando: 10 }];
-    const c = nuevo(f, conSesionYMarca({ [KEY]: JSON.stringify([local('aaaa1', 'A')]), [KEY_PEND]: JSON.stringify(pend) }));
+    const c = nuevo(f, conPend(pend('a')));
     const v = conEstados(c);
-    assert.deepEqual(v[0], ['sin-sesion', TXT_ENTRA]);   // nunca entró en este panel
-    assert.equal(await c.sincronizarGuardadas(), 'sesion-cerrada');
+    assert.deepEqual(v[0], ['sin-sesion', '']);
+    assert.equal(await c.sincronizarSemana(), 'sesion-cerrada');
     assert.deepEqual(v[v.length - 1], ['sesion-cerrada', TXT_CERRADA]);
     assert.ok(!(KEY_SESION in c.__almacen));
-    assert.deepEqual(pendientes(c), pend);
-    // al volver a abrir el panel lo sigue diciendo
-    const d = nuevo(nubeFalsa([]), Object.assign({}, c.__almacen));
+    const d = nuevo(nubeFalsa(), Object.assign({}, c.__almacen));
     const w = conEstados(d);
     assert.deepEqual(w[0], ['sesion-cerrada', TXT_CERRADA]);
-    assert.equal(await d.sincronizarGuardadas(), 'sesion-cerrada');
-    // Salir lo olvida: vuelve a «Entrá para ver también las del celular»
-    d.salirGuardadas();
-    assert.deepEqual(w[w.length - 1], ['sin-sesion', TXT_ENTRA]);
+    d.salirPanel();
+    assert.deepEqual(w[w.length - 1], ['sin-sesion', '']);
+    assert.deepEqual(cola(d), [pend('a')]);
   });
-  prueba('una sesión que ya no sirve para PostgREST (401 aun renovada) también es sesion-cerrada', async () => {
-    const f = nubeFalsa([], () => ({ status: 401, cuerpo: {} }));
-    f.token = () => ({ status: 200, cuerpo: { access_token: 'acc9', refresh_token: 'ref9', expires_in: 3600 } });
-    const pend = [{ op: 'guardar', id: 'aaaa1', cuando: 10 }];
-    const c = nuevo(f, conSesionYMarca({ [KEY]: JSON.stringify([local('aaaa1', 'A')]), [KEY_PEND]: JSON.stringify(pend) }));
-    assert.equal(await c.sincronizarGuardadas(), 'sesion-cerrada');
-    assert.ok(!(KEY_SESION in c.__almacen));
-    assert.deepEqual(pendientes(c), pend);
-  });
-  prueba('entrar sin red dice «No hay internet. Probá de nuevo.»', async () => {
-    const f = nubeFalsa([]);
-    f.sinRed = () => true;
-    const c = nuevo(f, {});
-    assert.deepEqual(JSON.parse(JSON.stringify(await c.entrarGuardadas('a@b.c', 'x'))), { ok: false, texto: 'No hay internet. Probá de nuevo.' });
-  });
-  prueba('entrar con red pero el servidor falla o limita (5xx, 429) dice «No se pudo entrar. Probá de nuevo en un rato.»', async () => {
-    const NO_ENTRA = 'No se pudo entrar. Probá de nuevo en un rato.';
-    const plano = (x) => JSON.parse(JSON.stringify(x));
-    for (const estado of [500, 503, 429]) {
-      const f = nubeFalsa([]);
-      f.token = () => ({ status: estado, cuerpo: {} });
-      assert.deepEqual(plano(await nuevo(f, {}).entrarGuardadas('a@b.c', 'x')), { ok: false, texto: NO_ENTRA }, 'token ' + estado);
-    }
-    // entra, pero buscar la parroquia falla en el servidor: tampoco es «sin internet»
-    const g = nubeFalsa([]);
-    g.token = () => ({ status: 200, cuerpo: { access_token: 'acc1', refresh_token: 'ref1', expires_in: 3600 } });
-    const original = g;
-    const h = async (url, init) => (url.includes('/rest/v1/parroquias') ? { status: 502, text: async () => '' } : original(url, init));
-    const c = nuevo(h, {});
-    assert.deepEqual(plano(await c.entrarGuardadas('a@b.c', 'x')), { ok: false, texto: NO_ENTRA });
-    assert.ok(!(KEY_SESION in c.__almacen), 'y no queda una sesión a medias');
-    // sin red de verdad sigue «No hay internet»
-    const sinRed = nubeFalsa([]);
-    sinRed.sinRed = () => true;
-    assert.equal((await nuevo(sinRed, {}).entrarGuardadas('a@b.c', 'x')).texto, 'No hay internet. Probá de nuevo.');
-  });
-  /* localStorage que anota, al borrar la sesión, si la marca de «sesión cerrada» ya estaba escrita. */
-  function almacenQueMira(inicial) {
-    const datos = Object.assign({}, inicial);
-    const visto = [];
-    return {
-      datos, visto,
-      ls: {
+  prueba('un 403 o un 401 aun renovada cierra la sesión: la marca va ANTES de borrarla y la cola queda', async () => {
+    for (const estado of [403, 401]) {
+      const f = nubeFalsa(() => ({ status: estado, cuerpo: {} }));
+      f.token = TOKEN;
+      const datos = conPend(pend('a'), pend('b'));
+      const visto = [];
+      const ls = {
         getItem: (k) => (k in datos ? datos[k] : null),
-        setItem: (k, v) => { datos[k] = String(v); },
-        removeItem: (k) => { if (k === KEY_SESION) visto.push(K('guardadas_sesion_cerrada') in datos); delete datos[k]; }
-      }
-    };
-  }
-  prueba('al cerrarse la sesión la marca se escribe ANTES de borrar la sesión (los otros docks la ven en el evento storage)', async () => {
-    // 401 aun con el access renovado: la sesión la borra la sincronización
-    const f = nubeFalsa([], () => ({ status: 401, cuerpo: {} }));
-    f.token = () => ({ status: 200, cuerpo: { access_token: 'acc9', refresh_token: 'ref9', expires_in: 3600 } });
-    const a = almacenQueMira(conSesionYMarca({ [KEY]: JSON.stringify([local('aaaa1', 'A')]), [KEY_PEND]: JSON.stringify([{ op: 'guardar', id: 'aaaa1', cuando: 10 }]) }));
-    const c = nuevo(f, {}, { localStorage: a.ls });
-    assert.equal(await c.sincronizarGuardadas(), 'sesion-cerrada');
-    assert.ok(a.visto.length > 0, 'se borró la sesión');
-    assert.deepEqual(a.visto, a.visto.map(() => true), 'cada vez que se borró la sesión, la marca ya estaba');
-    // la cuenta ya no es de esta parroquia (permiso): igual
-    const g = nubeFalsa([]);
-    const h = async (url, init) => (url.includes('/rest/v1/parroquias') ? { status: 200, text: async () => '[]' } : g(url, init));
-    const b = almacenQueMira(conSesionYMarca({}));
-    const d = nuevo(h, {}, { localStorage: b.ls });
-    assert.equal(await d.sincronizarGuardadas(), 'sesion-cerrada');
-    assert.deepEqual(b.visto, [true]);
+        setItem: (k, x) => { datos[k] = String(x); },
+        removeItem: (k) => { if (k === KEY_SESION) visto.push(KEY_CERRADA in datos); delete datos[k]; }
+      };
+      const c = nuevo(f, {}, { localStorage: ls });
+      assert.equal(await c.sincronizarSemana(), 'sesion-cerrada', String(estado));
+      assert.ok(visto.length && visto.every(Boolean), String(estado));
+      assert.deepEqual(JSON.parse(datos[KEY_PEND]), [pend('a'), pend('b')]);
+    }
+  });
+  prueba('Salir a mitad de la subida no se anuncia como sesión cerrada y la cola queda', async () => {
+    let c;
+    const f = nubeFalsa(() => { c.salirPanel(); return { status: 401, cuerpo: {} }; });
+    c = nuevo(f, conPend(pend('a')), { setTimeout: (fn, ms) => (ms > 1000 ? 0 : setTimeout(fn, ms)) });
+    const v = conEstados(c);
+    assert.equal(await c.sincronizarSemana(), 'sin-sesion');
+    assert.ok(!v.some(([e]) => e === 'sesion-cerrada'));
+    assert.ok(!(KEY_CERRADA in c.__almacen));
+    assert.deepEqual(cola(c), [pend('a')]);
   });
   prueba('otro dock ve la marca de sesión cerrada por el evento storage y lo dice', () => {
     const oyentes = {};
-    const ventana = { innerWidth: 1920, innerHeight: 1080, addEventListener: (n, fn) => { (oyentes[n] = oyentes[n] || []).push(fn); } };
-    const c = nuevo(nubeFalsa([]), {}, { window: ventana });
+    const ventana = { innerWidth: 1920, innerHeight: 1080, addEventListener: (nombre, fn) => { (oyentes[nombre] = oyentes[nombre] || []).push(fn); } };
+    const c = nuevo(nubeFalsa(), {}, { window: ventana });
     const v = [];
-    c.iniciarSincronizacionGuardadas({ alEstado: (e, tx) => v.push(e) });
-    assert.deepEqual(v, ['sin-sesion']);
-    // el renovar de otro dock borró la sesión primero y escribió la marca después
-    c.__almacen[K('guardadas_sesion_cerrada')] = JSON.stringify({ cuando: 1 });
-    oyentes.storage.forEach((fn) => fn({ key: K('guardadas_sesion_cerrada') }));
-    assert.equal(v[v.length - 1], 'sesion-cerrada');
+    c.iniciarSincronizacion({ alEstado: (e) => v.push(e) });
+    c.__almacen[KEY_CERRADA] = JSON.stringify({ cuando: 1 });
+    oyentes.storage.forEach((fn) => fn({ key: KEY_CERRADA }));
+    assert.deepEqual(v, ['sin-sesion', 'sesion-cerrada']);
   });
-  prueba('firmaEstado no mira el rótulo al aire ni el orden de las claves', () => {
-    const c = nuevo(nubeFalsa([]), {});
-    assert.equal(c.firmaEstado({ a: 1, b: { y: 2, x: 1 }, rotulo: 'guia', rotuloHasta: 9, rotuloDesde: 3 }), c.firmaEstado({ b: { x: 1, y: 2 }, a: 1 }));
-    assert.notEqual(c.firmaEstado({ a: 1 }), c.firmaEstado({ a: 2 }));
+  prueba('con En vivo abierta no sincroniza sola: ni cada rato, ni al volver la red, ni tras un cambio', () => {
+    const oyentes = {};
+    const relojes = [];
+    const ventana = { innerWidth: 1920, innerHeight: 1080, addEventListener: (nombre, fn) => { (oyentes[nombre] = oyentes[nombre] || []).push(fn); } };
+    const f = nubeFalsa();
+    const c = nuevo(f, conS(), { window: ventana, setInterval: (fn) => relojes.push(fn), setTimeout: (fn) => relojes.push(fn), clearTimeout() {} });
+    conEstados(c, { enVivo: () => true });
+    c.programarSincronizacion();
+    relojes.forEach((fn) => fn());
+    oyentes.online.forEach((fn) => fn());
+    oyentes.storage.forEach((fn) => fn({ key: KEY_SESION }));
+    assert.equal(c.__almacen[KEY_CANDADO], undefined);
+    assert.equal(f.pedidos.length, 0);
   });
-  prueba('hay cambios sin guardar si el estado no es el último cargado o guardado ni una misa lista', () => {
-    const c = nuevo(nubeFalsa([]), {});
-    const s = c.normalizarEstado({ tipo: 'novena', celebrante: 'Ana' });
-    assert.equal(c.hayCambiosSinGuardar(s), true);   // todavía no hay referencia
-    c.anotarFirmaGuardada(s);
-    assert.equal(c.hayCambiosSinGuardar(Object.assign({}, s, { rotulo: 'guia' })), false);
-    assert.equal(c.hayCambiosSinGuardar(Object.assign({}, s, { celebrante: 'Beto' })), true);
-    // igual a una misa lista: no hay nada que perder
-    const d = nuevo(nubeFalsa([]), { [KEY]: JSON.stringify([local('aaaa1', 'A', { datos: { tipo: 'novena', celebrante: 'Ana' } })]) });
-    assert.equal(d.hayCambiosSinGuardar(d.normalizarEstado({ tipo: 'novena', celebrante: 'Ana' })), false);
+  prueba('entrar dice por qué no se pudo', async () => {
+    const texto = async (armar) => { const f = nubeFalsa(); armar(f); const c = nuevo(f, {}); const r = await c.entrarPanel('a@b.c', 'x'); assert.ok(!(KEY_SESION in c.__almacen)); return r.texto; };
+    assert.equal(await texto((f) => { f.sinRed = () => true; }), 'No hay internet. Probá de nuevo.');
+    for (const e of [500, 503, 429]) assert.equal(await texto((f) => { f.token = () => ({ status: e, cuerpo: {} }); }), 'No se pudo entrar. Probá de nuevo en un rato.');
+    assert.equal(await texto((f) => { f.token = TOKEN; f.lectura = () => ({ status: 502, cuerpo: '' }); }), 'No se pudo entrar. Probá de nuevo en un rato.');
+    assert.equal(await texto((f) => { f.token = () => ({ status: 400, cuerpo: {} }); }), 'Correo o contraseña incorrectos');
+    assert.equal(await texto((f) => { f.token = TOKEN; f.lectura = () => ({ status: 200, cuerpo: [] }); }), 'Esta cuenta no es de esta parroquia');
   });
-
-  /* ---- Revisión final: 403, 408/425, rechazadas a la vista, guardar sin copia local, Entrar reintenta ---- */
-  prueba('un 403 de PostgREST corta como sesión cerrada: la cola queda entera, sin rechazar nada, y la marca va antes de salir', async () => {
-    for (const donde of ['subida', 'lista', 'usar']) {
-      const pend = donde === 'usar' ? [{ op: 'usar', id: 'aaaa1', cuando: 10 }] : [{ op: 'guardar', id: 'aaaa1', cuando: 10 }, { op: 'guardar', id: 'bbbb2', cuando: 11 }];
-      const f = nubeFalsa([]);
-      const h = async (url, init) => {
-        const metodo = (init && init.method) || 'GET';
-        const prohibido = (donde === 'subida' && url.includes('on_conflict')) || (donde === 'lista' && url.includes('guardadas?select') && metodo === 'GET') || (donde === 'usar' && url.includes('usar_guardada'));
-        return prohibido ? { status: 403, text: async () => '{"code":"42501"}' } : f(url, init);
-      };
-      const a = almacenQueMira(conSesionYMarca({ [KEY]: JSON.stringify([local('aaaa1', 'A'), local('bbbb2', 'B')]), [KEY_PEND]: JSON.stringify(donde === 'lista' ? [] : pend) }));
-      const c = nuevo(h, {}, { localStorage: a.ls });
-      const v = [];
-      c.iniciarSincronizacionGuardadas({ alEstado: (e, t) => v.push([e, t]) });
-      assert.equal(await c.sincronizarGuardadas(), 'sesion-cerrada', donde);
-      assert.deepEqual(JSON.parse(a.datos[KEY_PEND]), donde === 'lista' ? [] : pend, donde + ': la cola queda');
-      assert.ok(!(KEY_SESION in a.datos), donde + ': se cierra la sesión');
-      assert.deepEqual(a.visto, [true], donde + ': la marca se escribió antes de borrar la sesión');
-      assert.deepEqual(v[v.length - 1], ['sesion-cerrada', TXT_CERRADA], donde);
-      if (donde === 'subida') assert.equal(f.subidas.length, 0, 'cortó en el primero: no siguió con el segundo');
-    }
-  });
-  prueba('un 408 o un 425 de PostgREST corta como error del servidor y conserva la cola', async () => {
-    for (const estado of [408, 425]) {
-      const pend = [{ op: 'guardar', id: 'aaaa1', cuando: 10 }];
-      const f = nubeFalsa([], () => ({ status: estado, cuerpo: {} }));
-      const c = nuevo(f, conSesionYMarca({ [KEY]: JSON.stringify([local('aaaa1', 'A')]), [KEY_PEND]: JSON.stringify(pend) }));
-      assert.equal(await c.sincronizarGuardadas(), 'error-servidor', String(estado));
-      assert.deepEqual(pendientes(c), pend, String(estado));
-    }
-  });
-  prueba('un guardar cuya guardada ya no está en la copia local se queda en la cola (ni se descarta ni se rechaza)', async () => {
-    const pend = [{ op: 'guardar', id: 'perdida1', cuando: 10 }];
-    const f = nubeFalsa([]);
-    const c = nuevo(f, conSesionYMarca({ [KEY]: '[]', [KEY_PEND]: JSON.stringify(pend) }));
-    assert.equal(await c.sincronizarGuardadas(), 'ok');
-    assert.equal(f.subidas.length, 0);
-    assert.deepEqual(pendientes(c), pend);
-  });
-  prueba('las misas rechazadas: cuántas son (guardar rechazado y la guardada a la vista) y el texto de la línea', () => {
-    const c = nuevo(nubeFalsa([]), {
-      [KEY]: JSON.stringify([local('aaaa1', 'A'), local('bbbb2', 'B'), local('cccc3', 'C')]),
-      [KEY_PEND]: JSON.stringify([
-        { op: 'guardar', id: 'aaaa1', cuando: 10, rechazado: true },
-        { op: 'guardar', id: 'bbbb2', cuando: 11, rechazado: true },
-        { op: 'usar', id: 'cccc3', cuando: 12, rechazado: true },     // un «usar» no es una misa sin guardar
-        { op: 'guardar', id: 'cccc3', cuando: 13 },                    // pendiente, no rechazado
-        { op: 'guardar', id: 'zzzz9', cuando: 14, rechazado: true }    // ya no está en la lista: no se ve
-      ])
-    });
-    assert.deepEqual([...c.idsRechazadasGuardadas()].sort(), ['aaaa1', 'bbbb2']);
-    assert.equal(c.textoRechazadas(2), '2 misas no se pudieron guardar en la nube. Siguen en esta computadora.');
-    assert.equal(c.textoRechazadas(1), '1 misa no se pudo guardar en la nube. Sigue en esta computadora.');
-    assert.equal(c.TEXTO_FILA_RECHAZADA, 'No se guardó en la nube');
-  });
-  prueba('entrar le saca la marca de rechazado a la cola: lo rechazado antes se vuelve a intentar', async () => {
-    const f = nubeFalsa([]);
-    f.token = () => ({ status: 200, cuerpo: { access_token: 'acc1', refresh_token: 'ref1', expires_in: 3600 } });
-    const c = nuevo(f, Object.assign(yaMigradoU(), {
-      [KEY]: JSON.stringify([local('aaaa1', 'A')]),
-      [KEY_PEND]: JSON.stringify([{ op: 'guardar', id: 'aaaa1', cuando: 10, rechazado: true }])
-    }));
-    assert.equal((await c.entrarGuardadas('a@b.c', 'x')).ok, true);
-    await c.sincronizarGuardadas();
-    assert.deepEqual(f.subidas.map((x) => x.id), ['aaaa1'], 'se volvió a subir');
-    assert.deepEqual(pendientes(c), []);
-    // un entrar que falla no toca la cola
-    const g = nubeFalsa([]);
+  prueba('entrar vuelve a intentar lo rechazado; uno que falla no toca la cola', async () => {
+    const f = nubeFalsa();
+    f.token = TOKEN;
+    const c = nuevo(f, { [KEY_PEND]: JSON.stringify([pend('a', { rechazado: true })]) });
+    assert.equal((await c.entrarPanel('a@b.c', 'x')).ok, true);
+    await c.sincronizarSemana();
+    assert.deepEqual(cola(c), []);
+    const g = nubeFalsa();
     g.token = () => ({ status: 400, cuerpo: {} });
-    const pend = [{ op: 'guardar', id: 'aaaa1', cuando: 10, rechazado: true }];
-    const d = nuevo(g, { [KEY]: JSON.stringify([local('aaaa1', 'A')]), [KEY_PEND]: JSON.stringify(pend) });
-    assert.equal((await d.entrarGuardadas('a@b.c', 'x')).ok, false);
-    assert.deepEqual(pendientes(d), pend);
+    const d = nuevo(g, { [KEY_PEND]: JSON.stringify([pend('a', { rechazado: true })]) });
+    await d.entrarPanel('a@b.c', 'x');
+    assert.equal(cola(d)[0].rechazado, true);
   });
   prueba('un entrar que termina después de Cancelar no deja la sesión ni sincroniza', async () => {
     for (const cuando of ['token', 'parroquia']) {
       let sigue = true;
-      const f = nubeFalsa([]);
-      f.token = () => { if (cuando === 'token') sigue = false; return { status: 200, cuerpo: { access_token: 'acc1', refresh_token: 'ref1', expires_in: 3600 } }; };
-      const h = async (url, init) => { if (cuando === 'parroquia' && url.includes('/rest/v1/parroquias')) sigue = false; return f(url, init); };
-      const c = nuevo(h, Object.assign(yaMigradoU(), { [KEY_PEND]: JSON.stringify([{ op: 'guardar', id: 'aaaa1', cuando: 10, rechazado: true }]) }));
-      const r = await c.entrarGuardadas('a@b.c', 'x', () => sigue);
-      assert.equal(r.ok, false, cuando);
-      assert.equal(r.cancelado, true, cuando);
-      assert.ok(!(KEY_SESION in c.__almacen), cuando + ': no queda la sesión');
-      assert.equal(f.pedidos.filter((x) => x.url.includes('/rest/v1/guardadas')).length, 0, cuando + ': no sincronizó');
-      assert.equal(pendientes(c)[0].rechazado, true, cuando + ': la cola no se tocó');
+      const f = nubeFalsa();
+      f.token = () => { if (cuando === 'token') sigue = false; return TOKEN(); };
+      f.lectura = (url) => { if (cuando === 'parroquia' && url.includes('parroquias')) sigue = false; return null; };
+      const c = nuevo(f, { [KEY_PEND]: JSON.stringify([pend('a', { rechazado: true })]) });
+      assert.deepEqual(plano(await c.entrarPanel('a@b.c', 'x', () => sigue)), { ok: false, texto: '', cancelado: true });
+      assert.ok(!(KEY_SESION in c.__almacen), cuando);
+      assert.equal(f.escrituras.length, 0);
+      assert.equal(cola(c)[0].rechazado, true);
     }
   });
-  function yaMigradoU() { return { [KEY_MIGRADAS]: JSON.stringify({ cuando: 1, cantidad: 0 }) }; }
+  prueba('sin semana-panel.js la sesión sigue andando y no pide la semana', async () => {
+    const f = nubeFalsa();
+    const c = cargarCon(ARCHIVOS.slice(0, 4), conS(), CONFIG_CIUDAD_ARCE, { fetch: f, NUBE: FAKE, AbortController, Date: FechaFija, setTimeout, clearTimeout });
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.equal(f.pedidos.length, 1);
+  });
+  prueba('firmaEstado no mira el rótulo al aire ni el orden; hay cambios si no es lo último usado o guardado', () => {
+    const c = nuevo(nubeFalsa(), {});
+    assert.equal(c.firmaEstado({ a: 1, b: { y: 2, x: 1 }, rotulo: 'guia', rotuloHasta: 9, rotuloDesde: 3 }), c.firmaEstado({ b: { x: 1, y: 2 }, a: 1 }));
+    const s1 = c.normalizarEstado({ tipo: 'novena', celebrante: 'Ana' });
+    assert.equal(c.hayCambiosSinGuardar(s1), true);
+    c.anotarFirmaGuardada(s1);
+    assert.equal(c.hayCambiosSinGuardar(Object.assign({}, s1, { rotulo: 'guia' })), false);
+    assert.equal(c.hayCambiosSinGuardar(Object.assign({}, s1, { celebrante: 'Beto' })), true);
+  });
 });
 
 grupo('validarConfig: estilo de pantallas, tamaños y encuadre', () => {
@@ -4531,7 +3943,7 @@ grupo('semana en el panel', () => {
   const PAR = '11111111-1111-4111-8111-111111111111';
   const AHORA = new Date(2026, 11, 6, 17, 5).getTime();   // domingo 6 dic, hora local
   const FechaFija = class extends Date { static now() { return AHORA; } };
-  const ARCHIVOS = ['tipos.js', 'comun.js', 'guardadas-nucleo.js', 'guardadas.js', 'nube-cliente.js', 'guardadas-sync.js', 'semana.js', 'semana-panel.js'];
+  const ARCHIVOS = ['tipos.js', 'comun.js', 'nube-cliente.js', 'semana-sync.js', 'semana.js', 'semana-panel.js'];
   const plano = (x) => JSON.parse(JSON.stringify(x));
   const fija = { id: 'f1', dia_semana: 1, hora: '18:00', tipo: 'semana', datos: {}, activa: true };
   const unica = (id, fecha, hora, extra) => Object.assign({ id, clave: 'unica:' + id, fecha, hora, tipo: 'dominical', datos: {}, origen: 'unica', fija_id: null, serie_id: null, saltada: false, editada: false, actualizado_en: null, actualizado_desde: 'web' }, extra);
@@ -4551,8 +3963,7 @@ grupo('semana en el panel', () => {
     return f;
   }
   const conSesionG = (almacen) => Object.assign({
-    [KEY_SESION]: JSON.stringify({ access: 'acc0', refresh: 'ref0', vence: AHORA + 3600000 }),
-    [K('guardadas_migradas_v1')]: JSON.stringify({ cuando: 1, cantidad: 0 })
+    [KEY_SESION]: JSON.stringify({ access: 'acc0', refresh: 'ref0', vence: AHORA + 3600000 })
   }, almacen);
   const nuevo = (f, almacen = {}, { archivos = ARCHIVOS, extras = {} } = {}) => cargarCon(archivos, almacen, CONFIG_CIUDAD_ARCE,
     Object.assign({ fetch: f, NUBE: FAKE, AbortController, Date: FechaFija, setTimeout, clearTimeout }, extras));
@@ -4560,7 +3971,7 @@ grupo('semana en el panel', () => {
   prueba('bajar hace tres lecturas con columnas nombradas y guarda la copia', async () => {
     const f = nube({ transmisiones_fijas: [fija], series: [], transmisiones: [unica('u1', '2026-12-06', '19:00')] });
     const c = nuevo(f, conSesionG());
-    assert.equal(await c.bajarSemanaPanel(PAR), true);
+    assert.equal((await c.bajarSemanaPanel(PAR)).ok, true);
     assert.deepEqual(f.pedidos.map((p) => (p.init.method || 'GET') + ' ' + /v1\/([a-z_]+)/.exec(p.url)[1]).sort(),
       ['GET series', 'GET transmisiones', 'GET transmisiones_fijas']);
     for (const p of f.pedidos) {
@@ -4580,7 +3991,7 @@ grupo('semana en el panel', () => {
     const fallas = [() => ({ status: 500, cuerpo: {} }), () => { throw new Error('red'); }, () => ({ status: 200, cuerpo: { no: 'lista' } }), () => ({ status: 403, cuerpo: {} })];
     for (const tabla of ['transmisiones_fijas', 'series', 'transmisiones']) for (const falla of fallas) {
       const c = nuevo(nube({ [tabla]: falla }), conSesionG({ [KEY]: VIEJA }));
-      assert.equal(await c.bajarSemanaPanel(PAR), false, tabla);
+      assert.equal((await c.bajarSemanaPanel(PAR)).ok, false, tabla);
       assert.equal(c.__almacen[KEY], VIEJA, tabla);
       assert.ok(KEY_SESION in c.__almacen, 'la sesión sigue');
     }
@@ -4588,9 +3999,9 @@ grupo('semana en el panel', () => {
   prueba('dos bajadas juntas son una', async () => {
     const f = nube();
     const c = nuevo(f, conSesionG());
-    assert.deepEqual(await Promise.all([c.bajarSemanaPanel(PAR), c.bajarSemanaPanel(PAR)]), [true, true]);
+    assert.deepEqual(plano(await Promise.all([c.bajarSemanaPanel(PAR), c.bajarSemanaPanel(PAR)])), [{ ok: true }, { ok: true }]);
     assert.equal(f.pedidos.length, 3);
-    assert.equal(await c.bajarSemanaPanel(PAR), true);
+    assert.equal((await c.bajarSemanaPanel(PAR)).ok, true);
     assert.equal(f.pedidos.length, 6);
   });
   prueba('salir a mitad de la bajada: no queda copia', async () => {
@@ -4601,7 +4012,7 @@ grupo('semana en el panel', () => {
     await new Promise((r) => setTimeout(r, 5));
     c.salirNube(); c.borrarSemanaPanel();
     soltar();
-    assert.equal(await b, false);
+    assert.equal((await b).ok, false);
     assert.ok(!(KEY in c.__almacen));
   });
   prueba('sin copia o con una rota, leer da null', () => {
@@ -4647,29 +4058,116 @@ grupo('semana en el panel', () => {
     ];
     for (const c of casos) {
       assert.equal(c.haySemanaPanel(), false);
-      assert.equal(await c.bajarSemanaPanel(PAR), false);
+      assert.equal((await c.bajarSemanaPanel(PAR)).ok, false);
       assert.equal(c.fetch.pedidos.length, 0);
       assert.deepEqual(plano(c.itemsSemanaPanel({ fijas: [], series: [], transmisiones: [] }, '2026-12-06')), { hoy: [], proximos: [] });
     }
     assert.equal(nuevo(nube()).haySemanaPanel(), true);
   });
-  prueba('el gancho corre al sincronizar bien y nunca cambia el resultado', async () => {
-    const pids = [];
-    const arrancar = (f, opciones) => { const c = nuevo(f, conSesionG()); c.iniciarSincronizacionGuardadas(opciones); return c; };
-    const bien = arrancar(nube(), { alSincronizar: (pid) => { pids.push(pid); throw new Error('semana rota'); } });
-    assert.equal(await bien.sincronizarGuardadas(), 'ok');
-    assert.deepEqual(pids, [PAR]);
-    const rechaza = arrancar(nube(), { alSincronizar: () => Promise.reject(new Error('x')) });
-    assert.equal(await rechaza.sincronizarGuardadas(), 'ok');
-    const deMal = [];
-    const mal = arrancar(nube({ guardadas: () => { throw new Error('red'); } }), { alSincronizar: (pid) => deMal.push(pid) });
-    assert.equal(await mal.sincronizarGuardadas(), 'sin-conexion');
-    assert.deepEqual(deMal, []);
-    let salio = 0;
-    const s = arrancar(nube(), { alSalir: () => { salio++; throw new Error('x'); } });
-    s.salirGuardadas();
-    assert.equal(salio, 1);
-    assert.ok(!(KEY_SESION in s.__almacen));
+  prueba('al bajar avisa al panel, y un error del panel no cambia el resultado', async () => {
+    let veces = 0;
+    const c = nuevo(nube(), conSesionG());
+    c.iniciarSincronizacion({ alCambiar: () => { veces++; throw new Error('x'); }, alSalir: () => { throw new Error('y'); } });
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.equal(veces, 1);
+    c.salirPanel();
+    assert.ok(!(KEY_SESION in c.__almacen));
+  });
+
+  /* ---- la que está en uso ---- */
+  const KEY_PEND = K('semana_pendientes_v1');
+  const cola = (c) => JSON.parse(c.__almacen[KEY_PEND] || '[]');
+  const U1 = unica('u1', '2026-12-06', '19:00', { datos: { celebrante: 'P. Uno' }, actualizado_en: '2026-12-01T00:00:00Z' });
+  const copiaCon = (...t) => ({ bajadaEn: 'x', fijas: [], series: [], transmisiones: t });
+  function enUso(c, fila = U1) {
+    const item = c.itemsSemanaPanel(copiaCon(fila), '2026-12-06').hoy[0];
+    const tipo = c.SEMANA.tipoDeClave(c.tiposSemanaPanel(), item.tipo);
+    const s = c.estadoDeSemanaPanel(item, tipo, c.normalizarEstado({}));
+    c.ponerEnUsoPanel(item, tipo, s);
+    return s;
+  }
+  prueba('en uso: solo un cambio de sus datos va a la cola, y volver a guardar lo mismo no', () => {
+    const c = nuevo(nube());
+    const s = enUso(c);
+    assert.equal(c.anotarCambioPanel(s), null);
+    assert.equal(c.anotarCambioPanel(Object.assign({}, s, { rotulo: 'persona', imagen: 'santo' })), null, 'lo que no es de la transmisión');
+    const s2 = Object.assign({}, s, { celebrante: 'P. Dos' });
+    assert.equal(c.anotarCambioPanel(s2), 'guardado');
+    assert.equal(c.anotarCambioPanel(s2), null);
+    assert.equal(c.anotarCambioPanel(Object.assign({}, s, { celebrante: 'P. Tres' })), 'guardado');
+    assert.deepEqual(cola(c).map((p) => [p.clave, p.datos.celebrante, p.nueva]), [['unica:u1', 'P. Tres', undefined]]);
+  });
+  prueba('recargar el dock con una en uso no anota nada hasta que se cambia algo', () => {
+    const c = nuevo(nube());
+    const s = enUso(c);
+    const d = nuevo(nube(), Object.assign({}, c.__almacen));
+    assert.equal(d.anotarCambioPanel(d.normalizarEstado(plano(s))), null);
+    assert.deepEqual(cola(d), []);
+  });
+  prueba('otro tipo o un día que ya pasó la suelta, sin anotar nada', () => {
+    const c = nuevo(nube());
+    const s = enUso(c);
+    assert.equal(c.anotarCambioPanel(Object.assign({}, s, { tipo: 'novena' })), 'suelta');
+    assert.equal(c.leerEnUsoPanel(), null);
+    assert.equal(c.anotarCambioPanel(s), null);
+    const d = nuevo(nube());
+    const t = enUso(d);
+    const u = d.leerEnUsoPanel();
+    d.__almacen[K('semana_en_uso_v1')] = JSON.stringify(Object.assign({}, u, { fecha: '2026-12-05' }));
+    assert.equal(d.anotarCambioPanel(Object.assign({}, t, { celebrante: 'X' })), 'suelta');
+    assert.deepEqual(cola(d), []);
+  });
+  prueba('lo que cambió en la web llega al panel; con algo sin subir aquí, no', () => {
+    const c = nuevo(nube());
+    const s = Object.assign(enUso(c), { imagen: 'santo' });
+    assert.equal(c.estadoActualizadoPanel(copiaCon(U1), s), null, 'nada cambió');
+    const nueva = Object.assign({}, U1, { hora: '20:00', datos: { celebrante: 'P. Web' } });
+    const t = c.estadoActualizadoPanel(copiaCon(nueva), s);
+    assert.equal(t.celebrante, 'P. Web');
+    assert.equal(t.imagen, 'santo', 'lo que no va en la semana queda');
+    assert.equal(c.leerEnUsoPanel().hora, '20:00');
+    assert.equal(c.anotarCambioPanel(t), null, 'lo que llegó no vuelve a subir');
+    const t2 = Object.assign({}, t, { celebrante: 'P. Aquí' });
+    c.anotarCambioPanel(t2);
+    assert.equal(c.estadoActualizadoPanel(copiaCon(U1), t2), null, 'hay algo sin subir');
+  });
+  prueba('la borraron en la web o le cambiaron el tipo: se suelta', () => {
+    for (const copia of [copiaCon(), copiaCon(Object.assign({}, U1, { tipo: 'novena' })), copiaCon(Object.assign({}, U1, { saltada: true }))]) {
+      const c = nuevo(nube());
+      const s = enUso(c);
+      assert.equal(c.estadoActualizadoPanel(copia, s), null);
+      assert.equal(c.leerEnUsoPanel(), null);
+    }
+  });
+  prueba('la lista muestra lo que falta subir: gana lo último, y lo rechazado muestra lo de la web', () => {
+    const p = { clave: 'unica:u1', fecha: '2026-12-06', hora: '18:00', tipo: 'dominical', origen: 'unica', fijaId: null, serieId: null, datos: { celebrante: 'P. Aquí' }, editadoEn: '2026-12-02T00:00:00.000Z' };
+    const ver = (extra, fila = U1) => plano(nuevo(nube(), { [KEY_PEND]: JSON.stringify([Object.assign({}, p, extra)]) }).itemsSemanaPanel(copiaCon(fila), '2026-12-06').hoy[0]);
+    assert.deepEqual([ver().hora, ver().datos.celebrante, ver().pendiente, ver().rechazado], ['18:00', 'P. Aquí', true, false]);
+    const r = ver({ rechazado: true });
+    assert.deepEqual([r.hora, r.pendiente, r.rechazado], ['19:00', false, true]);
+    const w = ver({}, Object.assign({}, U1, { actualizado_en: '2026-12-03T00:00:00Z' }));
+    assert.deepEqual([w.hora, w.pendiente], ['19:00', false]);
+  });
+  prueba('agregar: entra en la lista antes de subir, queda en uso y lo que se cambie sigue siendo nuevo', () => {
+    const c = nuevo(nube());
+    const s = c.normalizarEstado({ tipo: 'dominical', celebrante: 'P. Nuevo' });
+    const item = c.agregarSemanaPanel(s, '2026-12-08', '09:30');
+    assert.match(item.clave, /^unica:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    const fila = c.itemsSemanaPanel(copiaCon(), '2026-12-06').proximos[0];
+    assert.deepEqual([fila.clave, fila.hora, fila.datos.celebrante, fila.pendiente], [item.clave, '09:30', 'P. Nuevo', true]);
+    assert.equal(c.leerEnUsoPanel().clave, item.clave);
+    assert.equal(c.anotarCambioPanel(Object.assign({}, s, { celebrante: 'P. Otro' })), 'guardado');
+    assert.deepEqual(cola(c).map((p) => [p.nueva, p.datos.celebrante]), [[true, 'P. Otro']]);
+    const otra = c.itemsSemanaPanel(copiaCon(unica(item.clave.slice(6), '2026-12-08', '09:30')), '2026-12-06').proximos;
+    assert.equal(otra.length, 1, 'ya bajó: no se repite');
+  });
+  prueba('agregar con un día u hora malos, o un tipo que la parroquia no tiene, no hace nada', () => {
+    const c = nuevo(nube());
+    const s = c.normalizarEstado({ tipo: 'dominical' });
+    for (const [f, h] of [['2026-13-01', '09:00'], ['', '09:00'], ['2026-12-08', '9:00'], ['2026-12-08', '24:00'], ['2026-12-08', '']]) assert.equal(c.agregarSemanaPanel(s, f, h), null);
+    assert.equal(c.agregarSemanaPanel(Object.assign({}, s, { tipo: 'noexiste' }), '2026-12-08', '09:00'), null);
+    assert.deepEqual(cola(c), []);
+    assert.equal(c.leerEnUsoPanel(), null);
   });
   prueba('texto de la bajada y fecha local', () => {
     const c = nuevo(nube());

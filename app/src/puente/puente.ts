@@ -4,8 +4,7 @@
 // Ese estado nunca lleva la clave: la clave vive solo en Ajustes (expo-secure-store).
 import type { NombreTema } from '../componentes/tema';
 import { ESCENAS_VALIDAS, type Escena } from '../estado/transmision';
-import { guardadasValidas, pendientesValidos } from '../guardadas/nucleo';
-import type { MensajeGuardadas } from '../guardadas/puente';
+import { SEMANA } from '../semana/nucleo';
 import { esSlugValido, esUrlPermitida, urlDePagina } from '../plataforma/direcciones';
 
 /** La clave del estado del panel de esa parroquia. Lanza si el slug no es válido. */
@@ -94,14 +93,25 @@ export function SCRIPT_ESCENA(escena: Escena, modo: ModoPanel): string {
   );
 }
 
+/** «Agregar a la semana» en el panel. */
+export type MensajeAgregar = { tipo: 'agregar-semana'; fecha: string; hora: string; json: string };
+
+/** La app sabe agregar a la semana: el panel muestra el botón. Un panel viejo no tiene la función. */
+export const SCRIPT_PERMITIR_AGREGAR = 'window.permitirAgregarSemana && window.permitirAgregarSemana(); true;';
+
+/** Lo que se le contesta al panel: si se agregó. */
+export function SCRIPT_AGREGADA(ok: boolean): string {
+  return `window.semanaAgregadaApp && window.semanaAgregadaApp(${ok ? 'true' : 'false'}); true;`;
+}
+
 /**
  * Lee un mensaje del panel: {tipo:'estado', json: texto}, {tipo:'escena', escena:'camara'} («Ir a Cámara»; solo esa
- * escena) o {tipo:'guardadas', lista, pendientes} (Tarea 6), con `lista` y `pendientes` arreglos; de esos se quedan
- * solo las entradas bien formadas. Da null ante cualquier otra cosa.
+ * escena) o {tipo:'agregar-semana', fecha, hora, json} («Agregar a la semana»: el día, la hora y el estado del panel).
+ * Da null ante cualquier otra cosa.
  */
 export function leerMensaje(
   data: string,
-): { tipo: 'estado'; json: string } | { tipo: 'escena'; escena: 'camara' } | MensajeGuardadas | null {
+): { tipo: 'estado'; json: string } | { tipo: 'escena'; escena: 'camara' } | MensajeAgregar | null {
   let m: unknown;
   try {
     m = JSON.parse(data);
@@ -109,17 +119,17 @@ export function leerMensaje(
     return null;
   }
   if (typeof m !== 'object' || m === null || Array.isArray(m)) return null;
-  const { tipo, json, escena, lista, pendientes } = m as {
+  const { tipo, json, escena, fecha, hora } = m as {
     tipo?: unknown;
     json?: unknown;
     escena?: unknown;
-    lista?: unknown;
-    pendientes?: unknown;
+    fecha?: unknown;
+    hora?: unknown;
   };
   if (tipo === 'escena') return escena === 'camara' ? { tipo: 'escena', escena: 'camara' } : null;
-  if (tipo === 'guardadas') {
-    if (!Array.isArray(lista) || !Array.isArray(pendientes)) return null;
-    return { tipo: 'guardadas', lista: guardadasValidas(lista), pendientes: pendientesValidos(pendientes) };
+  if (tipo === 'agregar-semana') {
+    if (!SEMANA.esFecha(fecha) || typeof hora !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora) || typeof json !== 'string') return null;
+    return { tipo: 'agregar-semana', fecha: fecha as string, hora, json };
   }
   if (tipo !== 'estado' || typeof json !== 'string') return null;
   return { tipo: 'estado', json };

@@ -4,8 +4,9 @@
 // La tarea 'semana' (Tarea 12 del plan 3b): Decisión 10 y Review Focus 4.
 import type { ContextoSincronizar, Momento } from '../sincronizar/sincronizar';
 import type { ErrorSupabase, Resultado } from '../supabase/cliente';
+import { avisoBorrada, avisoPendiente, avisoSemana } from './avisos';
 import { crearAlmacenSemana, type CacheSemana, type NativoDatos, type Pendiente } from './almacen';
-import { crearTareaSemana, registrarSemana } from './sincronizar';
+import { crearTareaSemana, ESPERA_TRAS_CAMBIO_MS, registrarSemana } from './sincronizar';
 
 const PARROQUIA = { id: 'p1', slug: 'ciudad-arce', nombre: 'Ciudad Arce' };
 const ORIGEN = 'https://p.app';
@@ -37,6 +38,8 @@ type Llamada = { op: string; tabla: string; arg: unknown; conflicto?: string };
 function clienteFalso(o: {
   upsert?: (i: number) => Resultado<unknown[]>;
   seleccionar?: (tabla: string) => Resultado<unknown[]>;
+  insertar?: () => Resultado<null>;
+  actualizar?: () => Resultado<unknown[]>;
 } = {}) {
   const llamadas: Llamada[] = [];
   let n = 0;
@@ -50,6 +53,14 @@ function clienteFalso(o: {
     upsert: jest.fn(async (_s: unknown, tabla: string, filas: readonly object[], conflicto: string) => {
       llamadas.push({ op: 'upsert', tabla, arg: filas, conflicto });
       return o.upsert ? o.upsert(n++) : { ok: true as const, valor: [] };
+    }),
+    insertarSiFalta: jest.fn(async (_s: unknown, tabla: string, filas: readonly object[], conflicto: string) => {
+      llamadas.push({ op: 'insertar', tabla, arg: filas, conflicto });
+      return o.insertar ? o.insertar() : { ok: true as const, valor: null };
+    }),
+    actualizar: jest.fn(async (_s: unknown, tabla: string, filtros: object, cambios: object) => {
+      llamadas.push({ op: 'actualizar', tabla, arg: { filtros, cambios } });
+      return o.actualizar ? o.actualizar() : { ok: true as const, valor: [{ clave: 'x' }] };
     }),
   };
   return { cliente, llamadas };
@@ -130,6 +141,147 @@ describe('la subida de pendientes', () => {
     const quedan = await almacen.leerPendientes('ciudad-arce');
     expect(quedan).toHaveLength(2);
     expect(quedan.every((p) => !p.rechazado)).toBe(true);
+  });
+});
+
+describe('las de una sola vez', () => {
+  const UNICA = { origen: 'unica' as const, fijaId: null };
+  const dep = (almacen: ReturnType<typeof almacenEnMemoria>) => ({ origen: ORIGEN, fetch: fetchFalso(), almacen, ahora: () => AHORA });
+
+  it('un cambio va por PATCH, nunca por upsert', async () => {
+    const almacen = almacenEnMemoria();
+    await almacen.guardarPendiente('ciudad-arce', pendiente('unica:u1', UNICA));
+    const { cliente, llamadas } = clienteFalso();
+    await crearTareaSemana(dep(almacen))(contexto(cliente));
+    const subidas = llamadas.filter((l) => l.op !== 'seleccionar');
+    expect(subidas).toEqual([{
+      op: 'actualizar', tabla: 'transmisiones', arg: {
+        filtros: { parroquia_id: 'eq.p1', clave: 'eq.unica:u1', select: 'clave' },
+        cambios: {
+          hora: '18:00', tipo: 'dominical', datos: { celebrante: 'P. Ana' }, editada: true,
+          actualizado_desde: 'app', actualizado_en: '2026-11-19T16:00:00.000Z',
+        },
+      },
+    }]);
+    await expect(almacen.leerPendientes('ciudad-arce')).resolves.toEqual([]);
+  });
+
+  it('una nueva se crea una vez (desde web) y después se edita', async () => {
+    const almacen = almacenEnMemoria();
+    await almacen.guardarPendiente('ciudad-arce', pendiente('unica:u1', { ...UNICA, nueva: true }));
+    const { cliente, llamadas } = clienteFalso();
+    await crearTareaSemana(dep(almacen))(contexto(cliente));
+    const subidas = llamadas.filter((l) => l.op !== 'seleccionar');
+    expect(subidas.map((l) => l.op)).toEqual(['insertar', 'actualizar']);
+    expect((subidas[0].arg as object[])[0]).toMatchObject({ id: 'u1', clave: 'unica:u1', origen: 'unica', actualizado_desde: 'web' });
+    await expect(almacen.leerPendientes('ciudad-arce')).resolves.toEqual([]);
+  });
+
+  it('si no se pudo crear, sigue pendiente y nueva', async () => {
+    const almacen = almacenEnMemoria();
+    await almacen.guardarPendiente('ciudad-arce', pendiente('unica:u1', { ...UNICA, nueva: true }));
+    const { cliente } = clienteFalso({ insertar: () => ({ ok: false, error: { tipo: 'sin-conexion' } }) });
+    await crearTareaSemana(dep(almacen))(contexto(cliente));
+    expect(await almacen.leerPendientes('ciudad-arce')).toEqual([expect.objectContaining({ nueva: true, rechazado: false })]);
+  });
+
+  it('si la borraron en la web, se descarta y se avisa', async () => {
+    const almacen = almacenEnMemoria();
+    await almacen.guardarPendiente('ciudad-arce', pendiente('unica:u1', UNICA));
+    const borradas: string[] = [];
+    const dejar = avisoBorrada.escuchar((s, c) => borradas.push(s + ' ' + c));
+    const { cliente } = clienteFalso({ actualizar: () => ({ ok: true, valor: [] }) });
+    await crearTareaSemana(dep(almacen))(contexto(cliente));
+    dejar();
+    expect(borradas).toEqual(['ciudad-arce unica:u1']);
+    await expect(almacen.leerPendientes('ciudad-arce')).resolves.toEqual([]);
+  });
+
+  it('lo que se cambió mientras se subía no se pierde', async () => {
+    const almacen = almacenEnMemoria();
+    await almacen.guardarPendiente('ciudad-arce', pendiente('unica:u1', UNICA));
+    const { cliente } = clienteFalso();
+    cliente.actualizar.mockImplementationOnce(async () => {
+      await almacen.guardarPendiente('ciudad-arce', pendiente('unica:u1', { ...UNICA, datos: { celebrante: 'P. Luis' }, editadoEn: '2026-11-19T16:00:09.000Z' }));
+      return { ok: true, valor: [{ clave: 'unica:u1' }] };
+    });
+    await crearTareaSemana(dep(almacen))(contexto(cliente));
+    expect(await almacen.leerPendientes('ciudad-arce')).toEqual([expect.objectContaining({ datos: { celebrante: 'P. Luis' } })]);
+  });
+
+  it('subida bien y bajada mal: la copia ya la tiene', async () => {
+    const almacen = almacenEnMemoria();
+    await almacen.guardarCache('ciudad-arce', {
+      version: 1, parroquiaId: 'p1', desde: '2026-11-16', hasta: '2026-11-29', bajadaEn: 'x', fijas: [], series: [], transmisiones: [], tipos: null,
+    });
+    await almacen.guardarPendiente('ciudad-arce', pendiente('unica:u1', { ...UNICA, nueva: true }));
+    const { cliente } = clienteFalso({ seleccionar: () => error({ tipo: 'sin-conexion' }) });
+    await expect(crearTareaSemana(dep(almacen))(contexto(cliente))).rejects.toThrow();
+    expect((await almacen.leerCache('ciudad-arce'))!.transmisiones).toEqual([expect.objectContaining({ id: 'u1', clave: 'unica:u1', fecha: '2026-11-19' })]);
+  });
+
+  it.each([429, 408])('un %s corta y no rechaza', async (n) => {
+    const almacen = almacenEnMemoria();
+    await almacen.guardarPendiente('ciudad-arce', pendiente('unica:u1', UNICA));
+    const { cliente } = clienteFalso({ actualizar: () => error({ tipo: 'servidor', estado: n }) });
+    await crearTareaSemana(dep(almacen))(contexto(cliente));
+    expect((await almacen.leerPendientes('ciudad-arce'))[0].rechazado).toBe(false);
+  });
+
+  it('un 4xx al renovar la sesión corta y no rechaza', async () => {
+    const almacen = almacenEnMemoria();
+    await almacen.guardarPendiente('ciudad-arce', pendiente('unica:u1', UNICA));
+    const c = contexto(clienteFalso().cliente);
+    c.sesion = { conSesion: async () => ({ ok: false, error: { tipo: 'servidor', estado: 400 } }) } as never;
+    await crearTareaSemana(dep(almacen))(c).catch(() => undefined);
+    expect((await almacen.leerPendientes('ciudad-arce'))[0].rechazado).toBe(false);
+  });
+});
+
+describe('sola, después de un cambio', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  function registrar(c: () => ContextoSincronizar | null) {
+    const almacen = almacenEnMemoria();
+    const ya = registrarSemana(
+      { registrarTarea: () => () => undefined, sincronizar: jest.fn() },
+      { registrar: () => () => undefined, limpiar: jest.fn() },
+      { origen: ORIGEN, fetch: fetchFalso(), almacen, ahora: () => AHORA, contexto: c },
+    );
+    return { almacen, ya };
+  }
+
+  it('sube 2 s después del último aviso y avisa que cambió', async () => {
+    const { cliente, llamadas } = clienteFalso();
+    const { almacen } = registrar(() => contexto(cliente));
+    await almacen.guardarPendiente('ciudad-arce', pendiente('fija:f1:2026-11-19'));
+    const listo = new Promise<string>((r) => {
+      avisoSemana.escuchar(r);
+    });
+    avisoPendiente.avisar('ciudad-arce');
+    jest.advanceTimersByTime(1500);
+    avisoPendiente.avisar('ciudad-arce');
+    jest.advanceTimersByTime(ESPERA_TRAS_CAMBIO_MS - 1);
+    expect(llamadas).toHaveLength(0);
+    jest.advanceTimersByTime(1);
+    jest.useRealTimers();
+    expect(await listo).toBe('ciudad-arce');
+    expect(llamadas.filter((l) => l.op === 'upsert')).toHaveLength(1);
+  });
+
+  it('en vivo, de otra parroquia o sin red no corre', async () => {
+    const { cliente, llamadas } = clienteFalso();
+    let c: ContextoSincronizar | null = contexto(cliente, () => true);
+    const { ya } = registrar(() => c);
+    ya();
+    c = contexto(cliente);
+    avisoPendiente.avisar('otra');
+    jest.advanceTimersByTime(5000);
+    c = null;
+    ya();
+    await Promise.resolve();
+    expect(llamadas).toHaveLength(0);
   });
 });
 
@@ -233,6 +385,15 @@ describe('la bajada', () => {
   });
 });
 
+test('dos corridas a la vez van una tras otra', async () => {
+  const almacen = almacenEnMemoria();
+  await almacen.guardarPendiente('ciudad-arce', pendiente('fija:f1:2026-11-19'));
+  const { cliente, llamadas } = clienteFalso();
+  const tarea = crearTareaSemana({ origen: ORIGEN, fetch: fetchFalso(), almacen, ahora: () => AHORA });
+  await Promise.all([tarea(contexto(cliente)), tarea(contexto(cliente))]);
+  expect(llamadas.filter((l) => l.op === 'upsert')).toHaveLength(1);
+});
+
 test('registrarSemana: la tarea y la limpieza', async () => {
   const almacen = { borrar: jest.fn(async () => undefined), borrarTodo: jest.fn(async () => undefined) };
   const tareas: Array<{ nombre: string; momentos: readonly Momento[] }> = [];
@@ -252,7 +413,7 @@ test('registrarSemana: la tarea y la limpieza', async () => {
       },
       limpiar: jest.fn(),
     },
-    { origen: ORIGEN, fetch: fetchFalso(), almacen: almacen as never },
+    { origen: ORIGEN, fetch: fetchFalso(), almacen: almacen as never, contexto: () => null },
   );
   expect(tareas).toEqual([{ nombre: 'semana', momentos: ['abrir', 'antes-de-iniciar', 'al-terminar'] }]);
   expect(limpiezas[0].nombre).toBe('semana');

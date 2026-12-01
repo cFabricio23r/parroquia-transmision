@@ -2035,7 +2035,7 @@ async function casoFaltasIguales() {
   }
 }
 
-/* ---------- Misas listas: siempre a la vista en Preparar, y sincronizadas con la nube ----------
+/* ---------- La cuenta y las Transmisiones de la semana en el panel de la PC ----------
    La nube se simula con context.route() sobre *.supabase.co: ninguna prueba habla con Supabase de verdad. */
 const PAR_PRUEBA = '11111111-1111-4111-8111-111111111111';
 const CLAVE_CA = (n) => 'pev_' + CA + '_' + n;
@@ -2050,9 +2050,6 @@ const visibleEn = (p, sel) => p.evaluate((s) => {
   return el.getBoundingClientRect().width > 0;
 }, sel);
 
-const guardadaPrueba = (id, nombre, usadaEn, extra) => Object.assign({ id, nombre, tipo: 'horasanta', guardadaEn: usadaEn, usadaEn, actualizadoEn: usadaEn, datos: { tipo: 'horasanta', celebrante: 'Pbro. ' + nombre } }, extra);
-const filaPrueba = (id, nombre, ms) => ({ id, parroquia_id: PAR_PRUEBA, nombre, tipo: 'dominical', datos: { tipo: 'dominical' }, guardada_en: new Date(ms).toISOString(), usada_en: new Date(ms).toISOString(), actualizado_en: new Date(ms).toISOString(), actualizado_desde: 'app', borrada_en: null });
-
 /* Siembra localStorage una sola vez por pestaña (addInitScript corre también al recargar). */
 function sembrarPanel(p, valores) {
   return p.addInitScript((v) => {
@@ -2062,12 +2059,11 @@ function sembrarPanel(p, valores) {
   }, valores);
 }
 const sesionPrueba = () => ({ [CLAVE_CA('sesion_nube_v1')]: { access: 'acc-prueba', refresh: 'ref-prueba', vence: Date.now() + 3600000 } });
-const yaMigrado = () => ({ [CLAVE_CA('guardadas_migradas_v1')]: { cuando: 1, cantidad: 0 } });
 
 /* Nube falsa para un contexto: contesta Auth y PostgREST como Supabase (con CORS) y anota lo que recibe. */
-async function nubeDePrueba(ctx, filas = [], opciones = {}) {
-  const n = { filas: filas.map((f) => Object.assign({}, f)), subidas: [], usos: [], pedidos: [], urls: [], semana: opciones.semana === undefined ? {} : opciones.semana && Object.assign({}, opciones.semana) };
-  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
+async function nubeDePrueba(ctx, opciones = {}) {
+  const n = { subidas: [], pedidos: [], urls: [], semana: opciones.semana === undefined ? {} : opciones.semana && JSON.parse(JSON.stringify(opciones.semana)) };
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer', 'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS' };
   await ctx.route((u) => /\.supabase\.co$/.test(u.hostname), async (route) => {
     const q = route.request();
     const u = new URL(q.url());
@@ -2083,30 +2079,36 @@ async function nubeDePrueba(ctx, filas = [], opciones = {}) {
       return json(200, { access_token: 'acc-prueba', refresh_token: 'ref-prueba', expires_in: 3600, user: { email: b.email } });
     }
     if (u.pathname === '/rest/v1/parroquias') return json(200, [{ id: PAR_PRUEBA }]);
-    if (u.pathname === '/rest/v1/guardadas' && q.method() === 'GET') return json(200, n.filas);
     const tabla = (/^\/rest\/v1\/(transmisiones_fijas|series|transmisiones)$/.exec(u.pathname) || [])[1];
     if (tabla && q.method() === 'GET') return n.semana ? json(200, n.semana[tabla] || []) : json(500, {});
-    if (u.pathname === '/rest/v1/guardadas' && q.method() === 'POST') {
-      const fila = q.postDataJSON()[0];
-      n.subidas.push(fila);
+    if (tabla === 'transmisiones') {
+      const cuerpo = q.postDataJSON();
+      n.subidas.push({ metodo: q.method(), clave: q.method() === 'POST' ? cuerpo[0].clave : u.searchParams.get('clave').slice(3), cuerpo: [].concat(cuerpo)[0] });
       if (opciones.demoraSubida) await new Promise((r) => setTimeout(r, opciones.demoraSubida));
-      if (opciones.estadoSubida) return json(opciones.estadoSubida, { code: 'x' });
-      const i = n.filas.findIndex((x) => x.id === fila.id);
-      if (i >= 0) n.filas[i] = fila; else n.filas.push(fila);
+      const falla = opciones.estadoSubida || n.estadoSubida;
+      if (falla) return json(falla, { code: 'x' });
+      const lista = n.semana.transmisiones || (n.semana.transmisiones = []);
+      const { clave } = n.subidas[n.subidas.length - 1];
+      const i = lista.findIndex((x) => x.clave === clave);
+      if (q.method() === 'PATCH') {
+        if (i < 0) return json(200, []);
+        lista[i] = Object.assign({}, lista[i], cuerpo);
+        return json(200, [{ clave }]);
+      }
+      if (i < 0) lista.push(cuerpo[0]);
+      else if (/merge/.test(q.headers().prefer)) lista[i] = cuerpo[0];
       return json(201);
     }
-    if (u.pathname === '/rest/v1/rpc/usar_guardada') { n.usos.push(q.postDataJSON()); return json(204); }
     return json(404, {});
   });
   return n;
 }
 
-async function abrirPanelListas(ctx, valores, { ancho = 420, alto = 900, app = false } = {}) {
+async function abrirPanelCon(ctx, valores, { ancho = 420, alto = 900, app = false } = {}) {
   const p = await abrir(ctx, `/${CA}/panel.html${app ? '?modo=app' : ''}`, ancho, alto, (pg) => sembrarPanel(pg, valores));
   await p.waitForSelector('[data-tipo="dominical"]', { state: 'attached' });
   return p;
 }
-const nombresListas = (p) => p.$$eval('#listas .rapida .nom', (els) => els.map((e) => e.textContent));
 async function esperarTexto(p, sel, texto, ms = 6000) {
   try { await p.waitForFunction(([s, t]) => ((document.querySelector(s) || {}).textContent || '').trim() === t, [sel, texto], { timeout: ms }); } catch (e) {}
   return ((await p.textContent(sel)) || '').trim();
@@ -2119,92 +2121,49 @@ async function revisar44(p, sel, prefijo) {
     if (caja) revisar(caja.height >= 44, (prefijo || '') + 'control de 44 px o más: ' + ((await b.getAttribute('aria-label')) || (await b.textContent()).trim()) + ' (' + caja.height + ')');
   }
 }
-const TXT_VACIA = 'Todavía no hay misas listas. Cuando termines de preparar una, apretá «Guardar esta transmisión…» y después «Guardar»; va a quedar acá.';
+async function casoCuentaPanel() {
+  console.log('La cuenta en el panel');
+  const PIDE = 'Entrá con tu cuenta para ver las transmisiones de la semana.';
+  const CERRADA = 'Se cerró tu sesión. Entrá de nuevo para actualizar la semana.';
+  const PEND = [{ clave: 'unica:n1', fecha: new Date().toLocaleDateString('sv'), hora: '19:00', tipo: 'novena', origen: 'unica', fijaId: null, serieId: null, datos: { celebrante: 'P. X' }, editadoEn: new Date().toISOString(), rechazado: false }];
+  const KP = CLAVE_CA('semana_pendientes_v1');
+  const abierto = (p, id) => p.evaluate((x) => document.getElementById(x).open, id);
 
-async function casoMisasListas() {
-  console.log('Misas listas en Preparar');
-
-  console.log(' · Preparar muestra Misas listas sin apretar Cambiar');
+  console.log(' · sin entrar el panel sirve para preparar a mano y ya no hay Misas listas');
   {
     const ctx = await nuevoContexto();
     const nube = await nubeDePrueba(ctx);
-    const p = await abrirPanelListas(ctx, { [CLAVE_CA('guardadas_v1')]: [guardadaPrueba('aaaa1', 'Hora Santa jueves', 2000), guardadaPrueba('bbbb2', 'Domingo 30', 3000)] });
-    igual(await visibleEn(p, '#preparar-datos #sec-listas'), true, 'la sección está en la vista de datos de Preparar');
-    igual(await visibleEn(p, '#elegir'), false, 'sin apretar Cambiar');
-    igual(((await p.textContent('#sec-listas h3')) || '').trim(), 'Misas listas', 'el título dice «Misas listas»');
-    igual((await nombresListas(p)).join('|'), 'Domingo 30|Hora Santa jueves', 'muestra las guardadas, la más usada primero');
-    igual(await p.evaluate(() => !!document.getElementById('sec-rapidas')), false, 'Elegir ya no repite la lista rápida');
-    igual(await p.evaluate(() => { const r = document.getElementById('revision'); const l = document.getElementById('sec-listas'); return !!l && !!(r.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING); }), true, 'va debajo de la revisión');
-    for (const b of await p.locator('#listas button').all()) {
-      const caja = await b.boundingBox();
-      revisar(caja.height >= 44, 'botón de la lista de 44 px o más: ' + (await b.getAttribute('aria-label')) + ' (' + caja.height + ')');
-    }
-    await revisar44(p, '#entrar, #ver-todas', 'PC: ');
-    igual(((await p.textContent('#tab-guardadas')) || '').trim(), 'Misas listas', 'la pestaña se llama «Misas listas»');
-    igual(((await p.textContent('#titulo-guardadas')) || '').trim(), 'Misas listas', 'y su título también');
-    revisar(((await p.textContent('#listas .rapida .meta')) || '').startsWith('Guardada '), 'una misa que nunca se cargó dice «Guardada …» (' + (await p.textContent('#listas .rapida .meta')) + ')');
-    igual(await p.getAttribute('#estado-sync', 'role').catch(() => null), 'status', 'la línea de estado tiene role="status"');
-    igual(nube.pedidos.length, 0, 'sin sesión no se pide nada a la nube');
-    await ctx.close();
-  }
-
-  console.log(' · muestra 5 y Ver todas las misas listas abre la pestaña');
-  {
-    const ctx = await nuevoContexto();
-    await nubeDePrueba(ctx);
-    const siete = [1, 2, 3, 4, 5, 6, 7].map((i) => guardadaPrueba('misa' + i, 'Misa ' + i, i * 1000));
-    const p = await abrirPanelListas(ctx, { [CLAVE_CA('guardadas_v1')]: siete });
-    igual((await nombresListas(p)).join('|'), 'Misa 7|Misa 6|Misa 5|Misa 4|Misa 3', 'hasta 5, de la más usada a la menos usada');
-    igual(((await p.textContent('#ver-todas')) || '').trim(), 'Ver todas las misas listas', 'el enlace dice «Ver todas las misas listas»');
-    await p.click('#ver-todas', { timeout: 3000 }).catch(() => {});
-    igual(await p.evaluate(() => document.getElementById('hoja-guardadas').classList.contains('activa')), true, '«Ver todas las misas listas» abre la pestaña');
-    igual(await p.locator('#lista-guardadas .guardada').count(), 7, 'y ahí están las 7');
-    await ctx.close();
-
-    const ctx2 = await nuevoContexto();
-    await nubeDePrueba(ctx2);
-    const vacio = await abrirPanelListas(ctx2, {});
-    igual(((await vacio.textContent('#listas-vacia').catch(() => '')) || '').trim(), TXT_VACIA, 'sin guardadas lo dice');
-    igual(await visibleEn(vacio, '#listas-vacia'), true, 'y el mensaje se ve');
-    igual(await vacio.evaluate(() => { const m = document.getElementById('listas-vacia'); return !!m && !m.closest('[role=list]'); }), true, 'el mensaje no va dentro de role="list"');
-    igual(await vacio.evaluate(() => [...document.querySelectorAll('[role=list]')].filter((l) => l.getClientRects().length && !l.children.length).length), 0, 'no queda a la vista una lista vacía');
-    await vacio.click('[data-hoja="guardadas"]');
-    igual(((await vacio.textContent('#lista-guardadas')) || '').trim(), 'Todavía no hay misas listas. Escribí un nombre arriba y apretá Guardar.', 'la pestaña vacía lo dice de vos');
-    await vacio.fill('#guardar-nombre', '');
-    await vacio.click('#guardar-boton');
-    igual(((await vacio.textContent('#estado-guardadas')) || '').trim(), 'Escribí un nombre para guardarla.', 'sin nombre lo pide de vos');
-    await vacio.click('[data-hoja="preparar"]');
-    igual(await visibleEn(vacio, '#preparar-datos #guardar-esta'), true, '«Guardar esta transmisión…» está a la vista en Preparar');
-    await ctx2.close();
-  }
-
-  console.log(' · sin sesión muestra Entrá para ver también las del celular');
-  {
-    const ctx = await nuevoContexto();
-    const nube = await nubeDePrueba(ctx);
-    const p = await abrirPanelListas(ctx, {});
-    igual(await esperarTexto(p, '#estado-sync', 'Entrá para ver también las del celular', 3000).catch(() => ''), 'Entrá para ver también las del celular', 'la línea de estado invita a entrar');
-    igual(await visibleEn(p, '#entrar'), true, 'con el botón a la vista');
-    igual(((await p.textContent('#entrar').catch(() => '')) || '').trim(), 'Entrar con mi cuenta', 'el botón dice «Entrar con mi cuenta»');
+    const vieja = [{ id: 'aaaa1', nombre: 'Hora Santa', tipo: 'horasanta', guardadaEn: 1, usadaEn: 1, datos: { tipo: 'horasanta' } }];
+    const p = await abrirPanelCon(ctx, { [CLAVE_CA('guardadas_v1')]: vieja, [CLAVE_CA('panel_hoja')]: 'guardadas' });
+    igual(await p.evaluate(() => ['tab-guardadas', 'hoja-guardadas', 'sec-listas', 'guardar-esta'].filter((x) => document.getElementById(x)).join()), '', 'no queda nada de Misas listas');
+    revisar(!/misas listas/i.test(await p.textContent('body')), 'ni el nombre');
+    igual(await p.evaluate((k) => localStorage.getItem(k), CLAVE_CA('guardadas_v1')), JSON.stringify(vieja), 'las que había no se borran');
+    igual(await p.evaluate(() => document.getElementById('hoja-preparar').classList.contains('activa')), true, 'con la hoja vieja recordada abre Preparar');
+    igual(await visibleEn(p, '#preparar-datos #sec-semana'), true, 'la semana está en Preparar');
+    igual(await esperarTexto(p, '#semana-aviso', PIDE, 3000), PIDE, 'y pide entrar');
+    igual(((await p.textContent('#estado-sync')) || '').trim(), '', 'sin repetirlo en la línea');
+    igual(await visibleEn(p, '#entrar'), true, 'con «Entrar con mi cuenta»');
+    igual(await visibleEn(p, '#salir'), false, 'sin «Salir»');
+    igual(await visibleEn(p, '#agregar-semana'), false, 'ni «Agregar a la semana»');
+    await revisar44(p, '#entrar', 'PC: ');
+    igual(await p.getAttribute('#estado-sync', 'role'), 'status', 'la línea de estado tiene role="status"');
+    await p.fill('#rot-persona-t', 'P. A mano');
+    await p.waitForTimeout(500);
+    igual(await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).celebrante, CLAVE_CA('estado_v1')), 'P. A mano', 'se prepara a mano');
     igual(nube.pedidos.length, 0, 'y no se pidió nada a la nube');
     await ctx.close();
   }
 
-  console.log(' · entrar sube las locales y muestra Se guardaron 2 misas de esta computadora en la nube');
+  console.log(' · entrar y salir');
   {
     const ctx = await nuevoContexto();
-    const nube = await nubeDePrueba(ctx, [], { demoraToken: 600 });
-    // guardadas de antes de la nube: sin pendientes ni actualizadoEn
-    const viejas = [guardadaPrueba('aaaa1', 'Hora Santa jueves', 2000, { actualizadoEn: undefined }), guardadaPrueba('bbbb2', 'Domingo 30', 3000, { actualizadoEn: undefined })];
-    const p = await abrirPanelListas(ctx, { [CLAVE_CA('guardadas_v1')]: viejas });
+    await nubeDePrueba(ctx, { demoraToken: 600 });
+    const p = await abrirPanelCon(ctx, {});
     await p.click('#entrar', { timeout: 3000 });
-    igual(await p.evaluate(() => document.getElementById('dialogo-entrar').open), true, '«Entrar» abre el diálogo');
-    igual(await p.getAttribute('#entrar-correo', 'autocomplete'), 'username', 'el correo lleva autocomplete="username"');
-    igual(await p.getAttribute('#entrar-clave', 'type'), 'password', 'la contraseña va tapada');
-    igual(await p.getAttribute('#entrar-clave', 'autocomplete'), 'current-password', 'la contraseña lleva autocomplete="current-password"');
-    igual(((await p.textContent('#entrar-titulo')) || '').trim(), 'Entrar con la cuenta del editor web', 'el título del diálogo');
+    igual(await abierto(p, 'dialogo-entrar'), true, '«Entrar» abre el diálogo');
+    igual([await p.getAttribute('#entrar-correo', 'autocomplete'), await p.getAttribute('#entrar-clave', 'type'), await p.getAttribute('#entrar-clave', 'autocomplete')].join(), 'username,password,current-password', 'los campos');
     igual(await p.evaluate(() => { const d = document.getElementById('dialogo-entrar'); const t = document.getElementById(d.getAttribute('aria-labelledby') || ''); const a = document.getElementById(d.getAttribute('aria-describedby') || ''); return [t && t.textContent.trim(), a && a.textContent.trim()].join(' | '); }),
-      'Entrar con la cuenta del editor web | ¿Olvidaste la clave? Pedísela a quien administra el editor web.', 'el diálogo se nombra con el título y se describe con la ayuda (aria-describedby)');
+      'Entrar con la cuenta del editor web | ¿Olvidaste la clave? Pedísela a quien administra el editor web.', 'el diálogo se nombra y se describe');
     await revisar44(p, '#dialogo-entrar button', 'PC, diálogo de entrar: ');
     await p.fill('#entrar-correo', 'coordinador@ejemplo.org');
     await p.fill('#entrar-clave', 'mala');
@@ -2213,300 +2172,57 @@ async function casoMisasListas() {
     await p.fill('#entrar-clave', 'clave-buena');
     await p.click('#entrar-boton');
     igual(await esperarTexto(p, '#entrar-boton', 'Entrando…', 500), 'Entrando…', 'mientras entra, el botón dice «Entrando…»');
-    igual(await esperarTexto(p, '#estado-sync', 'Se guardaron 2 misas de esta computadora en la nube'), 'Se guardaron 2 misas de esta computadora en la nube', 'al entrar sube las de esta computadora y lo dice');
-    igual(((await p.textContent('#entrar-boton')) || '').trim(), 'Entrar', 'y el botón vuelve a decir «Entrar»');
-    igual(await p.evaluate(() => document.getElementById('dialogo-entrar').open), false, 'el diálogo se cierra');
-    igual(nube.subidas.map((f) => f.id).sort().join('|'), 'aaaa1|bbbb2', 'subieron las dos');
-    igual(nube.subidas.every((f) => f.actualizado_desde === 'panel' && f.parroquia_id === PAR_PRUEBA), true, 'como «panel», a la parroquia');
+    igual(await esperarTexto(p, '#estado-sync', 'Sincronizado'), 'Sincronizado', 'entra y sincroniza');
+    igual(await abierto(p, 'dialogo-entrar'), false, 'el diálogo se cierra');
+    igual(await p.evaluate(() => document.activeElement.id), 'semana-titulo', 'el foco va al título de la semana');
     igual(await p.inputValue('#entrar-clave'), '', 'la contraseña no queda escrita');
     igual(await visibleEn(p, '#entrar'), false, 'con sesión ya no se ofrece «Entrar»');
-    await p.click('[data-hoja="guardadas"]');
-    igual(await visibleEn(p, '#salir'), true, '«Salir» está en la pestaña Misas listas');
-    await p.click('#salir');
-    igual(await esperarTexto(p, '#estado-sync', 'Entrá para ver también las del celular'), 'Entrá para ver también las del celular', 'al salir vuelve a invitar a entrar');
-    igual(await p.evaluate((k) => localStorage.getItem(k), CLAVE_CA('sesion_nube_v1')), null, 'y la sesión se borró');
-    igual((await nombresListas(p)).length, 2, 'las guardadas locales se quedan');
-    await ctx.close();
-  }
-
-  console.log(' · una guardada que llega de la nube aparece en la lista');
-  {
-    const ctx = await nuevoContexto();
-    const nube = await nubeDePrueba(ctx, [filaPrueba('cel01', 'Del celular', Date.now() - 60000)]);
-    const p = await abrirPanelListas(ctx, Object.assign(sesionPrueba(), yaMigrado()));
-    try { await p.waitForSelector('#listas .rapida', { timeout: 6000 }); } catch (e) {}
-    igual((await nombresListas(p)).join('|'), 'Del celular', 'la del celular se ve en Preparar');
-    igual(await esperarTexto(p, '#estado-sync', 'Sincronizado'), 'Sincronizado', 'la línea dice «Sincronizado»');
-    revisar(nube.pedidos.includes('GET /rest/v1/guardadas'), 'se bajó la lista de la nube');
+    igual(await visibleEn(p, '#agregar-semana'), true, 'y aparece «Agregar a la semana…»');
     await p.evaluate(() => { window.__cambiosSync = 0; new MutationObserver((m) => { window.__cambiosSync += m.length; }).observe(document.getElementById('estado-sync'), { childList: true, characterData: true, subtree: true }); });
-    await p.evaluate(async () => { await sincronizarGuardadas(); await sincronizarGuardadas(); });
+    await p.evaluate(async () => { await sincronizarSemana(); await sincronizarSemana(); });
     await p.waitForTimeout(300);
-    igual(await p.evaluate(() => window.__cambiosSync), 0, 'dos sincronizaciones más sin cambios no reescriben «Sincronizado» (no se vuelve a anunciar)');
-    await ctx.close();
-  }
-
-  console.log(' · la sesión vencida que el servidor rechaza dice Se cerró tu sesión');
-  {
-    const ctx = await nuevoContexto();
-    await nubeDePrueba(ctx);
-    const vencida = { [CLAVE_CA('sesion_nube_v1')]: { access: 'acc-viejo', refresh: 'ref-viejo', vence: Date.now() - 1000 } };
-    const p = await abrirPanelListas(ctx, Object.assign(vencida, yaMigrado()));
-    igual(await esperarTexto(p, '#estado-sync', 'Se cerró tu sesión. Entrá de nuevo para ver las del celular.'), 'Se cerró tu sesión. Entrá de nuevo para ver las del celular.', 'lo dice en la línea de estado');
-    igual(await visibleEn(p, '#entrar'), true, 'y ofrece «Entrar con mi cuenta»');
-    await ctx.close();
-  }
-
-  console.log(' · Cargar con cambios pide confirmación en el diálogo del panel');
-  {
-    const ctx = await nuevoContexto();
-    await nubeDePrueba(ctx);
-    const p = await abrirPanelListas(ctx, { [CLAVE_CA('guardadas_v1')]: [guardadaPrueba('aaaa1', 'Hora Santa jueves', 2000), guardadaPrueba('bbbb2', 'Domingo 30', 3000)] });
-    const nativas = [];
-    p.on('dialog', (d) => { nativas.push(d.message()); d.dismiss(); });
-    const estado = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), CLAVE_CA('estado_v1'));
-    const sel = (nombre) => `#listas button[aria-label="Cargar «${nombre}»"]`;
-    const cargar = async (nombre) => { await p.click(sel(nombre), { timeout: 3000 }).catch(() => {}); await p.waitForTimeout(300); };
-    const abierto = () => p.evaluate(() => document.getElementById('dialogo-confirmar') ? document.getElementById('dialogo-confirmar').open : false);
-    const foco = () => p.evaluate(() => (document.activeElement && (document.activeElement.getAttribute('aria-label') || document.activeElement.id)) || '');
-    const celebranteGuia = async () => { const e = await estado(); return (e.rotulosTexto || {}).guia && e.rotulosTexto.guia.t; };
-    await cargar('Domingo 30');
-    // la primera vez no hay con qué comparar (concern 1 de la Tarea 5): puede preguntar
-    if (await abierto()) { await p.click('#confirmar-si'); await p.waitForTimeout(300); }
-    igual((await estado()).celebrante, 'Pbro. Domingo 30', 'Cargar carga la guardada');
-    igual(await esperarTexto(p, '#estado-sync', 'Cargada: Domingo 30', 1000), 'Cargada: Domingo 30', 'y la línea de estado dice «Cargada: Domingo 30»');
-    revisar(((await p.textContent(sel('Domingo 30') + ' >> xpath=..')) || '').includes('Usada hoy'), 'la cargada dice «Usada hoy»');
-    await cargar('Hora Santa jueves');
-    igual(await abierto(), false, 'recién cargada (sin cambios) carga directo, sin preguntar');
-    igual((await estado()).celebrante, 'Pbro. Hora Santa jueves', 'y carga la otra');
-    igual(await foco(), 'Cargar «Hora Santa jueves»', 'cargada directo, el foco queda en ese «Cargar»');
-    await p.fill('#rot-guia-t', 'Juan cambiado');
-    await p.waitForTimeout(500);
-    await cargar('Domingo 30');
-    igual(await abierto(), true, 'con cambios abre el diálogo del panel');
-    igual(((await p.textContent('#confirmar-pregunta').catch(() => '')) || '').trim(), 'Lo que cambiaste y no guardaste se va a perder. ¿Cargar Domingo 30 de todas formas?', 'con el texto aprobado');
-    igual(((await p.textContent('#confirmar-si').catch(() => '')) || '').trim() + ' / ' + ((await p.textContent('#confirmar-volver').catch(() => '')) || '').trim(), 'Cargar igual / Volver', 'y los botones «Cargar igual» y «Volver»');
-    igual(await foco(), 'confirmar-volver', 'el foco entra al diálogo, en «Volver»');
-    await revisar44(p, '#dialogo-confirmar button', 'PC, diálogo de cargar: ');
-    await p.keyboard.press('Escape');
-    await p.waitForTimeout(200);
-    igual(await abierto(), false, 'Esc cierra el diálogo');
-    igual(await celebranteGuia(), 'Juan cambiado', 'Esc cuenta como «Volver»: no carga nada');
-    igual(await foco(), 'Cargar «Domingo 30»', 'y el foco vuelve al botón que lo abrió');
-    await cargar('Domingo 30');
-    await p.click('#confirmar-volver', { timeout: 3000 }).catch(() => {});
-    await p.waitForTimeout(200);
-    igual(await celebranteGuia(), 'Juan cambiado', '«Volver» no carga nada');
-    igual(await foco(), 'Cargar «Domingo 30»', 'y devuelve el foco al botón');
-    await cargar('Domingo 30');
-    await p.click('#confirmar-si', { timeout: 3000 }).catch(() => {});
-    await p.waitForTimeout(300);
-    igual((await estado()).celebrante, 'Pbro. Domingo 30', '«Cargar igual» carga');
-    igual(await esperarTexto(p, '#estado-sync', 'Cargada: Domingo 30', 1000), 'Cargada: Domingo 30', 'y dice «Cargada: Domingo 30»');
-    igual(await foco(), 'Cargar «Domingo 30»', 'el foco vuelve al «Cargar» de esa misa');
-    igual(nativas.length, 0, 'nunca aparece un confirm() del navegador');
+    igual(await p.evaluate(() => window.__cambiosSync), 0, 'sincronizar sin cambios no vuelve a anunciar');
+    await p.click('#salir');
+    igual(await esperarTexto(p, '#semana-aviso', PIDE), PIDE, 'al salir vuelve a pedir entrar');
+    igual(await p.evaluate((k) => localStorage.getItem(k), CLAVE_CA('sesion_nube_v1')), null, 'y la sesión se borró');
+    igual(await p.evaluate(() => document.activeElement.id), 'semana-titulo', 'con el foco en el título');
     await ctx.close();
   }
 
   console.log(' · entrar: el servidor falla, el botón siempre se repone, el error vacío no deja hueco');
   {
     const ctx = await nuevoContexto();
-    await nubeDePrueba(ctx, [], { estadoToken: 503 });
-    const p = await abrirPanelListas(ctx, {});
+    await nubeDePrueba(ctx, { estadoToken: 503 });
+    const p = await abrirPanelCon(ctx, {});
+    const NO = 'No se pudo entrar. Probá de nuevo en un rato.';
     await p.click('#entrar', { timeout: 3000 });
     igual(await p.evaluate(() => { const e = document.getElementById('entrar-error'); return e.textContent === '' && e.getClientRects().length === 0; }), true, 'el error vacío no ocupa lugar');
     await p.fill('#entrar-correo', 'coordinador@ejemplo.org');
     await p.fill('#entrar-clave', 'clave-buena');
     await p.click('#entrar-boton');
-    igual(await esperarTexto(p, '#entrar-error', 'No se pudo entrar. Probá de nuevo en un rato.'), 'No se pudo entrar. Probá de nuevo en un rato.', 'con un 503 lo dice (hay red)');
+    igual(await esperarTexto(p, '#entrar-error', NO), NO, 'con un 503 lo dice');
     igual(await p.evaluate(() => document.getElementById('entrar-error').getClientRects().length > 0), true, 'y el error se ve');
-    // entrar que no termina: al cerrar y volver a abrir, el botón está repuesto
-    await p.evaluate(() => { window.entrarGuardadas = () => new Promise(() => {}); });
+    await p.evaluate(() => { window.entrarPanel = () => new Promise(() => {}); });
     await p.fill('#entrar-clave', 'clave-buena');
     await p.click('#entrar-boton');
     igual(await esperarTexto(p, '#entrar-boton', 'Entrando…', 1000), 'Entrando…', 'mientras entra dice «Entrando…»');
     await p.click('#entrar-cancelar');
     await p.click('#entrar', { timeout: 3000 });
-    igual(((await p.textContent('#entrar-boton')) || '').trim() + ' ' + (await p.isDisabled('#entrar-boton')), 'Entrar false', 'al volver a abrir, el botón dice «Entrar» y está habilitado');
-    igual(await p.evaluate(() => document.getElementById('entrar-error').textContent), '', 'y sin el error anterior');
-    // entrar que falla con una excepción: el botón se repone igual (finally)
-    await p.evaluate(() => { window.entrarGuardadas = () => Promise.reject(new Error('roto a propósito')); });
+    igual(((await p.textContent('#entrar-boton')) || '').trim() + ' ' + (await p.isDisabled('#entrar-boton')) + ' ' + (await p.textContent('#entrar-error')), 'Entrar false ', 'al volver a abrir está como nuevo');
+    await p.evaluate(() => { window.entrarPanel = () => Promise.reject(new Error('roto a propósito')); });
     await p.fill('#entrar-clave', 'clave-buena');
     await p.click('#entrar-boton');
-    await p.waitForTimeout(300);
-    igual(((await p.textContent('#entrar-boton')) || '').trim() + ' ' + (await p.isDisabled('#entrar-boton')), 'Entrar false', 'si entrar se rompe, el botón vuelve a «Entrar» y se habilita');
-    igual(((await p.textContent('#entrar-error')) || '').trim(), 'No se pudo entrar. Probá de nuevo en un rato.', 'y lo dice como un error del servidor');
-    igual(errores.filter((e) => e.includes('roto a propósito')).length, 0, 'la excepción no queda sin atender en la página');
-    await ctx.close();
-  }
-
-  console.log(' · Reemplazar y Borrar preguntan en el diálogo del panel');
-  {
-    const ctx = await nuevoContexto();
-    await nubeDePrueba(ctx);
-    const p = await abrirPanelListas(ctx, { [CLAVE_CA('guardadas_v1')]: [guardadaPrueba('aaaa1', 'Hora Santa jueves', 2000)] });
-    const nativas = [];
-    p.on('dialog', (d) => { nativas.push(d.message()); d.dismiss(); });
-    const abierto = () => p.evaluate(() => document.getElementById('dialogo-confirmar').open);
-    const foco = () => p.evaluate(() => (document.activeElement && (document.activeElement.getAttribute('aria-label') || document.activeElement.id)) || '');
-    const nombres = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || '[]').map((g) => g.nombre), CLAVE_CA('guardadas_v1'));
-    const textos = async () => ((await p.textContent('#confirmar-pregunta')) || '').trim() + ' | ' + ((await p.textContent('#confirmar-si')) || '').trim() + ' / ' + ((await p.textContent('#confirmar-volver')) || '').trim();
-    await p.click('[data-hoja="guardadas"]');
-    await p.fill('#guardar-nombre', 'hora santa jueves');
-    await p.click('#guardar-boton');
-    igual(await abierto(), true, 'un nombre que ya existe abre el diálogo del panel');
-    igual(await textos(), 'Ya existe «hora santa jueves». ¿Reemplazarla? | Reemplazar / Volver', 'con la pregunta de siempre y «Reemplazar» / «Volver»');
-    igual(await foco(), 'confirmar-volver', 'el foco entra en «Volver»');
-    await revisar44(p, '#dialogo-confirmar button', 'PC, diálogo de reemplazar: ');
-    await p.keyboard.press('Escape');
-    await p.waitForTimeout(200);
-    igual(await abierto(), false, 'Esc lo cierra');
-    igual((await nombres()).join('|'), 'Hora Santa jueves', 'Esc no reemplaza');
-    igual(await foco(), 'guardar-boton', 'y el foco vuelve a «Guardar»');
-    await p.click('#guardar-boton');
-    await p.click('#confirmar-si');
-    await p.waitForTimeout(200);
-    igual((await nombres()).join('|'), 'hora santa jueves', '«Reemplazar» reemplaza');
-    igual(await foco(), 'guardar-boton', 'y el foco vuelve a «Guardar»');
-    const borrar = '#lista-guardadas button[aria-label="Borrar «hora santa jueves»"]';
-    await p.click(borrar);
-    igual(await abierto(), true, '«Borrar» abre el diálogo del panel');
-    igual(await textos(), '¿Borrar «hora santa jueves»? | Borrar / Volver', 'con «Borrar» / «Volver»');
-    igual(await foco(), 'confirmar-volver', 'el foco entra en «Volver»');
-    await p.click('#confirmar-volver');
-    await p.waitForTimeout(200);
-    igual((await nombres()).length, 1, '«Volver» no borra');
-    igual(await foco(), 'Borrar «hora santa jueves»', 'y el foco vuelve a ese «Borrar»');
-    await p.click(borrar);
-    await p.click('#confirmar-si');
-    await p.waitForTimeout(200);
-    igual((await nombres()).length, 0, '«Borrar» borra');
-    igual(await foco(), 'titulo-guardadas', 'y el foco va al título de la lista');
-    igual(nativas.length, 0, 'nunca aparece un confirm() del navegador');
-    await ctx.close();
-  }
-
-  console.log(' · en modo app se ve la pestaña Misas listas y no el aviso de Entrar');
-  {
-    const ctx = await nuevoContexto();
-    const nube = await nubeDePrueba(ctx);
-    const valores = Object.assign({ [CLAVE_CA('panel_hoja')]: 'guardadas', [CLAVE_CA('guardadas_v1')]: [guardadaPrueba('aaaa1', 'Hora Santa jueves', 2000)] }, sesionPrueba());
-    const app = await abrirPanelListas(ctx, valores, { ancho: 844, alto: 390, app: true });
-    await app.waitForTimeout(800);
-    for (const sel of ['#tab-guardadas', '#hoja-guardadas']) igual(await visibleEn(app, sel), true, 'modo-app: ' + sel + ' se ve');
-    igual(await app.evaluate(() => document.getElementById('hoja-guardadas').classList.contains('activa')), true, 'modo-app: abre la hoja Misas listas recordada');
-    igual(((await app.textContent('#tab-guardadas')) || '').trim(), 'Misas listas', 'modo-app: la pestaña se llama «Misas listas» (con el mismo id)');
-    for (const sel of ['#entrar', '#salir', '#dialogo-entrar']) igual(await visibleEn(app, sel), false, 'modo-app: ' + sel + ' no se ve');
-    revisar(!(await app.textContent('body')).includes('Entrá para ver'), 'modo-app: no invita a entrar');
-    igual(nube.pedidos.length, 0, 'modo-app: el panel no habla con la nube (aunque haya una sesión guardada)');
-    await app.click('[data-hoja="preparar"]');
-    igual(await visibleEn(app, '#sec-listas'), true, 'modo-app: Misas listas se ve en Preparar');
-    igual(await visibleEn(app, '#guardar-esta'), true, 'modo-app: #guardar-esta se ve');
-    igual((await nombresListas(app)).join('|'), 'Hora Santa jueves', 'modo-app: con la guardada');
-    for (const b of await app.locator('#listas button, #guardar-esta, [data-hoja]').all()) {
-      const caja = await b.boundingBox();
-      if (caja) revisar(caja.height >= 44, 'modo-app: botón de 44 px o más (' + ((await b.getAttribute('aria-label')) || (await b.textContent()).trim()) + ': ' + caja.height + ')');
-    }
-    const medidas = await app.evaluate(() => [...document.querySelectorAll('.pestanas [data-hoja]')].map((b) => b.getBoundingClientRect().width));
-    revisar(medidas.length === 3 && Math.max(...medidas) - Math.min(...medidas) <= 1, 'modo-app: las tres pestañas miden lo mismo (' + medidas.join(', ') + ')');
-    await ctx.close();
-
-    const ctx2 = await nuevoContexto();
-    await nubeDePrueba(ctx2);
-    const pc = await abrirPanelListas(ctx2, {});
-    igual(await visibleEn(pc, '#tab-guardadas'), true, 'en la PC la pestaña Misas listas se ve');
-    await ctx2.close();
-  }
-
-  console.log(' · dos paneles abiertos suben el pendiente una sola vez');
-  {
-    const ctx = await nuevoContexto();
-    const nube = await nubeDePrueba(ctx, [], { demoraSubida: 400 });
-    const valores = Object.assign({
-      [CLAVE_CA('guardadas_v1')]: [guardadaPrueba('aaaa1', 'Hora Santa jueves', 2000)],
-      [CLAVE_CA('guardadas_pendientes_v1')]: [{ op: 'guardar', id: 'aaaa1', cuando: 2000 }]
-    }, sesionPrueba(), yaMigrado());
-    const [a, b] = await Promise.all([abrirPanelListas(ctx, valores), abrirPanelListas(ctx, valores)]);
-    await a.waitForTimeout(8000);   // el que encuentra el candado vuelve a probar a los 5 s
-    igual(nube.subidas.length, 1, 'el pendiente subió una sola vez');
-    igual(await a.evaluate((k) => localStorage.getItem(k), CLAVE_CA('guardadas_pendientes_v1')), '[]', 'y la cola quedó vacía');
-    igual(await esperarTexto(b, '#estado-sync', 'Sincronizado'), 'Sincronizado', 'el otro panel también queda «Sincronizado»');
-    igual(await esperarTexto(a, '#estado-sync', 'Sincronizado'), 'Sincronizado', 'y el primero también');
-    await ctx.close();
-  }
-
-  const TXT_RECH_1 = '1 misa no se pudo guardar en la nube. Sigue en esta computadora.';
-  const TXT_RECH_2 = '2 misas no se pudieron guardar en la nube. Siguen en esta computadora.';
-  const TXT_FILA_RECH = 'No se guardó en la nube';
-  const metaDe = (p, sel, nombre) => p.evaluate(([s, n]) => {
-    const f = [...document.querySelectorAll(s)].find((x) => x.querySelector('.nom') && x.querySelector('.nom').textContent === n);
-    return f ? f.querySelector('.meta').textContent : null;
-  }, [sel, nombre]);
-
-  console.log(' · una misa que la nube rechazó se ve: en su fila y en la línea, en lugar de Sincronizado');
-  {
-    const ctx = await nuevoContexto();
-    await nubeDePrueba(ctx, [filaPrueba('bbbb2', 'Domingo 30', Date.now() - 60000)]);
-    const valores = Object.assign({
-      [CLAVE_CA('guardadas_v1')]: [guardadaPrueba('aaaa1', 'Hora Santa jueves', 2000)],
-      [CLAVE_CA('guardadas_pendientes_v1')]: [{ op: 'guardar', id: 'aaaa1', cuando: 2000, rechazado: true }]
-    }, sesionPrueba(), yaMigrado());
-    const p = await abrirPanelListas(ctx, valores);
-    try { await p.waitForFunction(() => document.querySelectorAll('#listas .rapida').length === 2, null, { timeout: 6000 }); } catch (e) {}
-    igual((await nombresListas(p)).length, 2, 'ya se sincronizó (llegó la de la nube)');
-    igual(await esperarTexto(p, '#estado-sync', TXT_RECH_1), TXT_RECH_1, 'la línea lo dice en singular');
-    igual(await p.evaluate(() => document.getElementById('estado-sync').classList.contains('aviso-sync')), true, 'como aviso');
-    igual(await metaDe(p, '#listas .rapida', 'Hora Santa jueves'), TXT_FILA_RECH, 'la fila rechazada dice «No se guardó en la nube»');
-    revisar(((await metaDe(p, '#listas .rapida', 'Domingo 30')) || '').startsWith('Guardada '), 'la otra sigue diciendo «Guardada …»');
-    revisar(((await metaDe(p, '#lista-guardadas .guardada', 'Hora Santa jueves')) || '').endsWith(TXT_FILA_RECH), 'también en la pestaña Misas listas');
-    await p.evaluate(() => { window.__cambiosSync = 0; new MutationObserver((m) => { window.__cambiosSync += m.length; }).observe(document.getElementById('estado-sync'), { childList: true, characterData: true, subtree: true }); });
-    await p.evaluate(async () => { await sincronizarGuardadas(); await sincronizarGuardadas(); });
-    await p.waitForTimeout(300);
-    igual(await p.evaluate(() => window.__cambiosSync), 0, 'dos sincronizaciones más no reescriben el aviso');
-    // otra más rechazada: el plural (la cola cambia sin que cambie la lista)
-    await p.evaluate(([kl, kp]) => {
-      const l = JSON.parse(localStorage.getItem(kl)); const g = Object.assign({}, l[0], { id: 'cccc3', nombre: 'Novena' });
-      localStorage.setItem(kl, JSON.stringify(l.concat(g)));
-      localStorage.setItem(kp, JSON.stringify(JSON.parse(localStorage.getItem(kp)).concat({ op: 'guardar', id: 'cccc3', cuando: 3000, rechazado: true })));
-      return sincronizarGuardadas();
-    }, [CLAVE_CA('guardadas_v1'), CLAVE_CA('guardadas_pendientes_v1')]);
-    igual(await esperarTexto(p, '#estado-sync', TXT_RECH_2), TXT_RECH_2, 'con dos, en plural');
-    await ctx.close();
-  }
-
-  console.log(' · en la app, lo rechazado que marca lo nativo también se ve');
-  {
-    const ctx = await nuevoContexto();
-    await nubeDePrueba(ctx);
-    const valores = {
-      [CLAVE_CA('guardadas_v1')]: [guardadaPrueba('aaaa1', 'Hora Santa jueves', 2000)],
-      [CLAVE_CA('guardadas_pendientes_v1')]: [{ op: 'guardar', id: 'aaaa1', cuando: 2000 }]
-    };
-    const app = await abrirPanelListas(ctx, valores, { ancho: 844, alto: 390, app: true });
-    igual(((await app.textContent('#estado-sync')) || '').trim(), '', 'modo-app: sin rechazadas la línea no dice nada');
-    // lo que hace scriptPonerGuardadas (app/src/guardadas/puente.ts): marca la cola y llama a pintarGuardadas
-    await app.evaluate((kp) => { localStorage.setItem(kp, JSON.stringify([{ op: 'guardar', id: 'aaaa1', cuando: 2000, rechazado: true }])); window.pintarGuardadas(); }, CLAVE_CA('guardadas_pendientes_v1'));
-    igual(await esperarTexto(app, '#estado-sync', TXT_RECH_1, 1000), TXT_RECH_1, 'modo-app: la línea lo dice');
-    igual(await metaDe(app, '#listas .rapida', 'Hora Santa jueves'), TXT_FILA_RECH, 'modo-app: y la fila también');
-    await ctx.close();
-  }
-
-  console.log(' · un 403 de la nube cierra la sesión y deja la cola (no rechaza)');
-  {
-    const ctx = await nuevoContexto();
-    await nubeDePrueba(ctx, [], { estadoSubida: 403 });
-    const pend = [{ op: 'guardar', id: 'aaaa1', cuando: 2000 }];
-    const p = await abrirPanelListas(ctx, Object.assign({ [CLAVE_CA('guardadas_v1')]: [guardadaPrueba('aaaa1', 'Hora Santa jueves', 2000)], [CLAVE_CA('guardadas_pendientes_v1')]: pend }, sesionPrueba(), yaMigrado()));
-    igual(await esperarTexto(p, '#estado-sync', 'Se cerró tu sesión. Entrá de nuevo para ver las del celular.'), 'Se cerró tu sesión. Entrá de nuevo para ver las del celular.', 'dice que se cerró la sesión');
-    igual(await p.evaluate((k) => localStorage.getItem(k), CLAVE_CA('guardadas_pendientes_v1')), JSON.stringify(pend), 'la cola queda igual, sin rechazado');
-    revisar(((await metaDe(p, '#listas .rapida', 'Hora Santa jueves')) || '').startsWith('Guardada '), 'y la fila no dice «No se guardó»');
+    igual(await esperarTexto(p, '#entrar-error', NO), NO, 'si entrar se rompe lo dice');
+    igual(((await p.textContent('#entrar-boton')) || '').trim() + ' ' + (await p.isDisabled('#entrar-boton')), 'Entrar false', 'y el botón se repone');
+    igual(errores.filter((e) => e.includes('roto a propósito')).length, 0, 'la excepción no queda sin atender');
     await ctx.close();
   }
 
   console.log(' · Cancelar mientras entra: la sesión que llega después no queda');
   {
     const ctx = await nuevoContexto();
-    const nube = await nubeDePrueba(ctx, [], { demoraToken: 800 });
-    const p = await abrirPanelListas(ctx, {});
+    const nube = await nubeDePrueba(ctx, { demoraToken: 800 });
+    const p = await abrirPanelCon(ctx, {});
     await p.click('#entrar', { timeout: 3000 });
     await p.fill('#entrar-correo', 'coordinador@ejemplo.org');
     await p.fill('#entrar-clave', 'clave-buena');
@@ -2515,25 +2231,43 @@ async function casoMisasListas() {
     await p.waitForTimeout(1500);
     igual(await p.evaluate((k) => localStorage.getItem(k), CLAVE_CA('sesion_nube_v1')), null, 'no queda la sesión');
     igual(await visibleEn(p, '#entrar'), true, '«Entrar con mi cuenta» sigue a la vista');
-    igual(await p.evaluate(() => document.getElementById('dialogo-entrar').open), false, 'el diálogo sigue cerrado');
-    igual(((await p.textContent('#estado-sync')) || '').trim(), 'Entrá para ver también las del celular', 'y la línea sigue invitando a entrar');
-    revisar(!nube.pedidos.includes('GET /rest/v1/guardadas'), 'no sincronizó');
+    igual(await abierto(p, 'dialogo-entrar'), false, 'el diálogo sigue cerrado');
+    revisar(!nube.pedidos.some((x) => /transmisiones/.test(x)), 'no sincronizó');
     await ctx.close();
   }
 
-  console.log(' · Salir deja el foco en el título de Misas listas');
+  console.log(' · la sesión que el servidor rechaza, y un 403: se cerró tu sesión, con la cola entera');
   {
     const ctx = await nuevoContexto();
     await nubeDePrueba(ctx);
-    const p = await abrirPanelListas(ctx, Object.assign(sesionPrueba(), yaMigrado()));
-    await p.click('[data-hoja="guardadas"]');
-    await p.click('#salir');
-    igual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'titulo-guardadas', 'el foco va a #titulo-guardadas');
+    const p = await abrirPanelCon(ctx, { [CLAVE_CA('sesion_nube_v1')]: { access: 'viejo', refresh: 'viejo', vence: Date.now() - 1000 }, [KP]: PEND });
+    igual(await esperarTexto(p, '#estado-sync', CERRADA), CERRADA, 'lo dice en la línea');
+    igual(await visibleEn(p, '#entrar'), true, 'y ofrece entrar');
+    igual(await p.evaluate((k) => localStorage.getItem(k), KP), JSON.stringify(PEND), 'la cola queda igual');
+    await ctx.close();
+    const ctx2 = await nuevoContexto();
+    await nubeDePrueba(ctx2, { estadoSubida: 403 });
+    const q = await abrirPanelCon(ctx2, Object.assign({ [KP]: PEND }, sesionPrueba()));
+    igual(await esperarTexto(q, '#estado-sync', CERRADA), CERRADA, 'un 403 también');
+    igual(await q.evaluate((k) => localStorage.getItem(k), KP), JSON.stringify(PEND), 'y la cola queda igual');
+    await ctx2.close();
+  }
+
+  console.log(' · dos paneles abiertos suben el pendiente una sola vez');
+  {
+    const ctx = await nuevoContexto();
+    const nube = await nubeDePrueba(ctx, { demoraSubida: 400, semana: { transmisiones: [{ clave: 'unica:n1', id: 'n1', fecha: PEND[0].fecha, hora: '19:00', tipo: 'novena', datos: {}, origen: 'unica' }] } });
+    const valores = Object.assign({ [KP]: PEND }, sesionPrueba());
+    const [a, b] = await Promise.all([abrirPanelCon(ctx, valores), abrirPanelCon(ctx, valores)]);
+    await a.waitForTimeout(8000);   // el que encuentra el candado vuelve a probar a los 5 s
+    igual(nube.subidas.length, 1, 'el pendiente subió una sola vez');
+    igual(await a.evaluate((k) => localStorage.getItem(k), KP), '[]', 'y la cola quedó vacía');
+    igual([await esperarTexto(a, '#estado-sync', 'Sincronizado'), await esperarTexto(b, '#estado-sync', 'Sincronizado')].join(), 'Sincronizado,Sincronizado', 'los dos quedan al día');
     await ctx.close();
   }
 }
 
-/* ---------- Transmisiones de la semana en el panel de la PC (solo lectura) ---------- */
+/* ---------- Transmisiones de la semana en el panel de la PC ---------- */
 async function casoSemanaPanel() {
   console.log('Semana en el panel');
   const dos = (n) => String(n).padStart(2, '0');
@@ -2553,8 +2287,8 @@ async function casoSemanaPanel() {
   const CLAVE = CLAVE_CA('semana_v1');
   const abrirCon = async (opciones, valores, abrirOpciones) => {
     const ctx = await nuevoContexto();
-    const nube = await nubeDePrueba(ctx, [], Object.assign({ semana: SEMANA_PRUEBA }, opciones));
-    const p = await abrirPanelListas(ctx, Object.assign(sesionPrueba(), yaMigrado(), valores), abrirOpciones);
+    const nube = await nubeDePrueba(ctx, Object.assign({ semana: SEMANA_PRUEBA }, opciones));
+    const p = await abrirPanelCon(ctx, Object.assign(sesionPrueba(), valores), abrirOpciones);
     return { ctx, nube, p };
   };
   const filas = (p, sel) => p.$$eval(sel + ' .rapida .nom', (els) => els.map((e) => e.textContent));
@@ -2572,7 +2306,6 @@ async function casoSemanaPanel() {
     await esperarFilas(p);
     igual(await visibleEn(p, '#preparar-datos #sec-semana'), true, 'la sección está en Preparar');
     igual(((await p.textContent('#sec-semana h3')) || '').trim(), 'Transmisiones de la semana', 'con su título');
-    igual(await p.evaluate(() => !!(document.getElementById('sec-semana').compareDocumentPosition(document.getElementById('sec-listas')) & Node.DOCUMENT_POSITION_FOLLOWING)), true, 'va arriba de «Misas listas»');
     const hoy = await filas(p, '#semana-hoy');
     igual(hoy.length, 3, 'hoy hay tres (' + hoy.join(' | ') + ')');
     igual(hoy[0], FIJA, 'la primera');
@@ -2603,30 +2336,174 @@ async function casoSemanaPanel() {
     igual(await abierto(p), false, 'sin cambios no pregunta');
     e = await estado(p);
     igual([e.tipo, e.celebrante, e.novenaDia, e.rotulo].join(' / '), 'novena / P. Novena / 4 / ninguno', 'cambia de transmisión y apaga el rótulo');
-    igual(nube.pedidos.filter((x) => /transmisiones|series/.test(x) && !x.startsWith('GET ')).length, 0, 'nada se escribe en la semana');
+    await p.waitForTimeout(2000);
+    igual(nube.subidas.length, 0, 'usar y prender rótulos no escribe en la semana');
     igual(nube.urls.filter((u) => /transmisiones|series/.test(u) && /select=(\*|%2A)|claves|token/.test(u)).length, 0, 'sin select=* ni claves');
     await ctx.close();
   }
 
-  console.log(' · con cambios sin guardar pregunta');
+  console.log(' · con cambios que no están en la semana pregunta');
   {
     const { ctx, p } = await abrirCon();
     await esperarFilas(p);
-    await apretar(p, usar(FIJA));
-    if (await abierto(p)) await apretar(p, '#confirmar-si');
     const antes = await p.inputValue('#parroquia').catch(() => '');
     await p.evaluate(() => { s.celebrante = 'Cambiado'; guardar(); llenar(); });
     await apretar(p, usar(FIJA));
     igual(await abierto(p), true, 'abre el diálogo del panel');
-    igual(((await p.textContent('#confirmar-pregunta')) || '').trim(), 'Lo que cambiaste y no guardaste se va a perder. ¿Cargar ' + FIJA + ' de todas formas?', 'con el texto de «Cargar»');
+    igual(((await p.textContent('#confirmar-pregunta')) || '').trim(), 'Lo que cambiaste no está en la semana y se va a perder. ¿Usar ' + FIJA + ' de todas formas?', 'con la pregunta');
+    igual(((await p.textContent('#confirmar-si')) || '').trim() + ' / ' + ((await p.textContent('#confirmar-volver')) || '').trim(), 'Usar igual / Volver', 'y los botones');
+    igual(await foco(p), 'confirmar-volver', 'el foco entra en «Volver»');
+    await revisar44(p, '#dialogo-confirmar button', 'PC, diálogo de usar: ');
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(200);
+    igual((await estado(p)).celebrante + ' / ' + (await foco(p)), 'Cambiado / Usar esta: ' + FIJA, 'Esc cuenta como «Volver»');
+    await apretar(p, usar(FIJA));
     await apretar(p, '#confirmar-volver');
-    igual((await estado(p)).celebrante, 'Cambiado', '«Volver» no cambia nada');
-    igual(await foco(p), 'Usar esta: ' + FIJA, 'y devuelve el foco');
+    igual((await estado(p)).celebrante + ' / ' + (await foco(p)), 'Cambiado / Usar esta: ' + FIJA, '«Volver» no cambia nada y devuelve el foco');
     await apretar(p, usar(FIJA));
     await apretar(p, '#confirmar-si');
-    igual((await estado(p)).celebrante, 'P. Fijo', '«Cargar igual» la carga');
+    igual((await estado(p)).celebrante, 'P. Fijo', '«Usar igual» la carga');
     igual(await foco(p), 'Usar esta: ' + FIJA, 'con el foco en su botón');
     igual(await p.inputValue('#parroquia').catch(() => ''), antes, 'lo de la parroquia queda');
+    await ctx.close();
+  }
+
+  const USO = (l) => 'En uso: ' + l + '. Lo que cambies se guarda solo en la semana.';
+  const cola = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || '[]'), CLAVE_CA('semana_pendientes_v1'));
+  const meta = (p, sel) => p.textContent(sel).then((t) => (t || '').trim());
+  const usarSin = async (p, sel) => { await apretar(p, sel); if (await abierto(p)) await apretar(p, '#confirmar-si'); };
+
+  console.log(' · en uso: lo que se cambia se guarda solo en la semana');
+  {
+    const { ctx, nube, p } = await abrirCon();
+    await esperarFilas(p);
+    const hoy = await filas(p, '#semana-hoy');
+    await usarSin(p, usar(hoy[1]));
+    igual(await esperarTexto(p, '#semana-uso', USO(hoy[1]), 1000), USO(hoy[1]), 'dice cuál está en uso');
+    await p.fill('#rot-persona-t', 'P. Cambiado');
+    await p.waitForTimeout(600);
+    igual((await cola(p)).length, 1, 'queda en la cola');
+    revisar(/Pendiente de subir/.test(await meta(p, '#semana-hoy .rapida:nth-child(2) .meta')), 'la fila dice «Pendiente de subir»');
+    await p.waitForFunction((k) => localStorage.getItem(k) === '[]', CLAVE_CA('semana_pendientes_v1'), { timeout: 6000 }).catch(() => {});
+    igual(nube.subidas.map((x) => x.metodo + ' ' + x.clave + ' ' + x.cuerpo.datos.celebrante).join(), 'PATCH unica:n1 P. Cambiado', 'sube solo esa, una vez');
+    await p.waitForTimeout(800);
+    revisar(!/Pendiente/.test(await meta(p, '#semana-hoy .rapida:nth-child(2) .meta')), 'y ya no está pendiente');
+    // otra: sin preguntar (lo anterior está en la semana)
+    await p.fill('#rot-persona-t', 'P. Al vuelo');
+    await apretar(p, usar(FIJA));   // antes de los 350 ms de espera
+    igual(await abierto(p), false, 'con una en uso no pregunta');
+    await p.waitForTimeout(3000);
+    igual(nube.semana.transmisiones.find((x) => x.clave === 'unica:n1').datos.celebrante, 'P. Al vuelo', 'lo último escrito fue a la que estaba en uso');
+    igual((await estado(p)).celebrante, 'P. Fijo', 'y la otra quedó como es');
+    // recargar sigue en uso y no sube nada
+    const antes = nube.subidas.length;
+    await p.reload();
+    await p.waitForSelector('[data-tipo="dominical"]', { state: 'attached' });
+    igual(await esperarTexto(p, '#semana-uso', USO(FIJA), 4000), USO(FIJA), 'al recargar sigue en uso');
+    await p.waitForTimeout(2500);
+    igual(nube.subidas.length, antes, 'sin cambiar nada no sube nada');
+    // un día de la fija: upsert de ese día
+    await p.fill('#rot-persona-t', 'P. Suplente');
+    await p.waitForTimeout(3500);
+    igual(nube.subidas.slice(-1).map((x) => x.metodo + ' ' + x.clave + ' ' + x.cuerpo.datos.celebrante).join(), 'POST fija:f1:' + dia(0) + ' P. Suplente', 'la fija cambia solo ese día');
+    // otro tipo: se suelta
+    await p.click('#cambiar-tipo');
+    await p.click('[data-tipo="novena"]');
+    await p.waitForTimeout(300);
+    igual(await visibleEn(p, '#semana-uso'), false, 'con otro tipo ya no está en uso');
+    revisar(/Esto ya no se guarda en la semana/.test(await meta(p, '#estado-sync')), 'y lo dice');
+    await ctx.close();
+  }
+
+  console.log(' · lo que cambia en la web llega al panel, salvo al aire o escribiendo');
+  {
+    const { ctx, nube, p } = await abrirCon();
+    await esperarFilas(p);
+    const linea = (await filas(p, '#semana-hoy'))[1];
+    await usarSin(p, usar(linea));
+    const enWeb = (celebrante) => { nube.semana.transmisiones = nube.semana.transmisiones.map((x) => (x.clave === 'unica:n1' ? Object.assign({}, x, { datos: { celebrante, dia: 4 }, actualizado_en: new Date().toISOString() }) : x)); };
+    enWeb('P. Web');
+    await p.evaluate(() => sincronizarSemana());
+    await p.waitForTimeout(500);
+    igual((await estado(p)).celebrante + ' / ' + (await p.inputValue('#rot-persona-t')), 'P. Web / P. Web', 'llega y se ve en el campo');
+    igual(nube.subidas.length, 0, 'sin volver a subirlo');
+    enWeb('P. Web 2');
+    await p.focus('#rot-persona-t');
+    await p.evaluate(() => sincronizarSemana());
+    await p.waitForTimeout(500);
+    igual((await estado(p)).celebrante, 'P. Web', 'escribiendo no se toca');
+    await p.evaluate(() => document.activeElement.blur());
+    await p.click('[data-hoja="vivo"]');
+    await p.evaluate(() => sincronizarSemana());
+    await p.waitForTimeout(500);
+    igual((await estado(p)).celebrante, 'P. Web', 'al aire tampoco');
+    await p.click('[data-hoja="preparar"]');
+    await p.evaluate(() => sincronizarSemana());
+    await p.waitForTimeout(500);
+    igual((await estado(p)).celebrante, 'P. Web 2', 'de vuelta en Preparar sí');
+    nube.semana.transmisiones = nube.semana.transmisiones.filter((x) => x.clave !== 'unica:n1');
+    await p.evaluate(() => sincronizarSemana());
+    await p.waitForTimeout(500);
+    igual(await visibleEn(p, '#semana-uso'), false, 'si la borran en la web, se suelta');
+    igual((await estado(p)).celebrante, 'P. Web 2', 'y lo del panel queda');
+    await ctx.close();
+  }
+
+  console.log(' · al aire se guarda en la cola y sube al volver a Preparar; lo rechazado se dice');
+  {
+    const { ctx, nube, p } = await abrirCon();
+    await esperarFilas(p);
+    const linea = (await filas(p, '#semana-hoy'))[1];
+    await usarSin(p, usar(linea));
+    await p.click('[data-hoja="vivo"]');
+    await p.evaluate(() => { s.celebrante = 'P. Al aire'; guardar(); });
+    await p.waitForTimeout(2500);
+    igual(nube.subidas.length, 0, 'al aire no sube');
+    igual((await cola(p)).length, 1, 'pero queda en la cola');
+    nube.estadoSubida = 400;
+    await p.click('[data-hoja="preparar"]');
+    await p.waitForFunction(() => /No se pudo subir este cambio/.test(document.querySelector('#semana-hoy .rapida:nth-child(2) .meta').textContent), null, { timeout: 5000 }).catch(() => {});
+    revisar(/No se pudo subir este cambio\. Revisalo en la web\./.test(await meta(p, '#semana-hoy .rapida:nth-child(2) .meta')), 'al volver sube; si la nube lo rechaza, la fila lo dice');
+    await captura(p, 'panel_semana_rechazada');
+    await ctx.close();
+  }
+
+  console.log(' · Agregar a la semana');
+  {
+    const { ctx, nube, p } = await abrirCon({}, {}, { ancho: 300 });
+    await esperarFilas(p);
+    await p.fill('#rot-persona-t', 'P. Imprevisto');
+    await p.waitForTimeout(500);
+    await revisar44(p, '#agregar-semana', 'PC: ');
+    await apretar(p, '#agregar-semana');
+    igual(await p.evaluate(() => document.getElementById('dialogo-agregar').open), true, 'abre el diálogo');
+    igual([await p.getAttribute('#agregar-fecha', 'min'), await p.getAttribute('#agregar-fecha', 'max'), await p.inputValue('#agregar-fecha')].join(), [dia(0), dia(6), dia(0)].join(), 'de hoy a los seis días siguientes');
+    igual(await foco(p), 'agregar-hora', 'el foco en la hora');
+    revisar(/^Se agrega «.+» con los datos que escribiste/.test(await meta(p, '#agregar-ayuda')), 'dice qué se agrega');
+    await revisar44(p, '#dialogo-agregar button', 'PC, diálogo de agregar: ');
+    igual(await p.evaluate(() => [...document.querySelectorAll('#dialogo-agregar *')].every((x) => x.getBoundingClientRect().right <= innerWidth + 1)), true, 'a 300 px no se desborda');
+    await captura(p, 'panel_agregar_300');
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(200);
+    igual(await foco(p), 'agregar-semana', 'Esc lo cierra y devuelve el foco');
+    igual((await cola(p)).length, 0, 'sin agregar nada');
+    await apretar(p, '#agregar-semana');
+    await p.fill('#agregar-fecha', dia(0));
+    await p.fill('#agregar-hora', '21:15');
+    await apretar(p, '#agregar-boton');
+    igual(await p.evaluate(() => document.getElementById('dialogo-agregar').open), false, 'se cierra');
+    revisar(/^Agregada a la semana/.test(await meta(p, '#estado-agregar')), 'lo dice');
+    const nueva = (await filas(p, '#semana-hoy')).find((x) => x.startsWith('21:15'));
+    revisar(!!nueva, 'aparece en la lista');
+    igual(await esperarTexto(p, '#semana-uso', USO(nueva), 1000), USO(nueva), 'y queda en uso');
+    await p.waitForFunction((k) => localStorage.getItem(k) === '[]', CLAVE_CA('semana_pendientes_v1'), { timeout: 6000 }).catch(() => {});
+    igual(nube.subidas.map((x) => x.metodo).join(), 'POST,PATCH', 'sube');
+    const fila = nube.semana.transmisiones.filter((x) => x.hora === '21:15');
+    igual(fila.length + ' ' + fila[0].fecha + ' ' + fila[0].datos.celebrante, '1 ' + dia(0) + ' P. Imprevisto', 'una, con sus datos');
+    await p.fill('#rot-persona-t', 'P. Después');
+    await p.waitForTimeout(3500);
+    igual(nube.semana.transmisiones.filter((x) => x.hora === '21:15').map((x) => x.datos.celebrante).join(), 'P. Después', 'y lo que se cambia va a la misma');
+    igual((await filas(p, '#semana-hoy')).filter((x) => x.startsWith('21:15')).length, 1, 'sin repetirse');
     await ctx.close();
   }
 
@@ -2650,7 +2527,7 @@ async function casoSemanaPanel() {
     await p.focus(usar(NOVENA).replace('Novena', (await filas(p, '#semana-hoy'))[1].slice(8))).catch(() => revisar(false, 'no se pudo enfocar'));
     const antes = await foco(p);
     nube.semana.transmisiones = nube.semana.transmisiones.concat(unica('n2', dia(0), '10:00', 'dominical', {}));
-    await p.evaluate(() => sincronizarGuardadas());
+    await p.evaluate(() => sincronizarSemana());
     await p.waitForFunction(() => document.querySelectorAll('#semana-hoy .rapida').length === 4, null, { timeout: 6000 }).catch(() => {});
     igual((await filas(p, '#semana-hoy')).length, 4, 'la nueva aparece al sincronizar');
     igual(await foco(p), antes, 'y el foco sigue en su «Usar esta»');
@@ -2676,11 +2553,9 @@ async function casoSemanaPanel() {
     igual((await estado(p)).celebrante, 'P. Fijo', 'y «Usar esta» anda');
     const otro = await abrir(ctx, `/${CA}/panel.html`, 420, 900);
     await esperarFilas(otro);
-    await p.click('[data-hoja="guardadas"]');
     await p.click('#salir');
     igual(await p.evaluate((k) => localStorage.getItem(k), CLAVE), null, 'al salir se borra la copia');
     igual((await filas(p, '#semana-hoy')).length, 0, 'y la lista');
-    await p.click('[data-hoja="preparar"]');
     igual(await esperarTexto(p, '#semana-aviso', 'Entrá con tu cuenta para ver las transmisiones de la semana.', 2000), 'Entrá con tu cuenta para ver las transmisiones de la semana.', 'y pide entrar');
     igual(await visibleEn(p, '#semana-mas'), false, 'sin el botón de los próximos días');
     igual(await esperarTexto(otro, '#semana-aviso', 'Entrá con tu cuenta para ver las transmisiones de la semana.', 2000), 'Entrá con tu cuenta para ver las transmisiones de la semana.', 'el otro panel también se entera');
@@ -2696,7 +2571,7 @@ async function casoSemanaPanel() {
     await a.ctx.close();
     const b = await abrirCon({ semana: null });
     igual(await esperarTexto(b.p, '#semana-aviso', 'Todavía no se bajó la semana.'), 'Todavía no se bajó la semana.', 'con sesión y sin copia lo dice');
-    igual(await esperarTexto(b.p, '#estado-sync', 'Sincronizado'), 'Sincronizado', 'y «Misas listas» se sincroniza igual');
+    igual(await esperarTexto(b.p, '#estado-sync', 'No se pudo sincronizar. Se vuelve a intentar solo.'), 'No se pudo sincronizar. Se vuelve a intentar solo.', 'y que no se pudo');
     await b.ctx.close();
   }
 
@@ -2705,18 +2580,34 @@ async function casoSemanaPanel() {
     const a = await abrirCon({}, {}, { app: true });
     await a.p.waitForTimeout(800);
     igual(await visibleEn(a.p, '#sec-semana'), false, 'modo app: no se ve');
+    igual(await visibleEn(a.p, '#agregar-semana'), false, 'modo app: sin que la app lo permita no hay «Agregar»');
+    igual(await a.p.locator('.pestanas [data-hoja]').count(), 2, 'modo app: dos pestañas');
+    await a.p.evaluate(() => { window.__m = []; window.ReactNativeWebView = { postMessage: (m) => window.__m.push(JSON.parse(m)) }; window.permitirAgregarSemana(); });
+    igual(await visibleEn(a.p, '#agregar-semana'), true, 'modo app: la app lo permite');
+    await apretar(a.p, '#agregar-semana');
+    await a.p.fill('#agregar-hora', '08:05');
+    await apretar(a.p, '#agregar-boton');
+    const m = await a.p.evaluate(() => window.__m.find((x) => x.tipo === 'agregar-semana'));
+    igual(m && [m.fecha, m.hora, typeof JSON.parse(m.json).tipo].join(), [dia(0), '08:05', 'string'].join(), 'modo app: se lo pide a la app');
+    igual(await a.p.isDisabled('#agregar-boton'), true, 'mientras espera no se repite');
+    await a.p.evaluate(() => window.semanaAgregadaApp(false));
+    revisar(/^No se pudo agregar/.test(await meta(a.p, '#agregar-error')), 'si la app no pudo, lo dice');
+    await apretar(a.p, '#agregar-boton');
+    await a.p.evaluate(() => window.semanaAgregadaApp(true));
+    igual(await a.p.evaluate(() => document.getElementById('dialogo-agregar').open), false, 'si pudo, se cierra');
+    revisar(/^Agregada a la semana/.test(await meta(a.p, '#estado-agregar')), 'y lo dice');
+    igual(await a.p.evaluate((k) => localStorage.getItem(k), CLAVE_CA('semana_pendientes_v1')), null, 'modo app: el panel no anota nada');
     igual(a.nube.pedidos.filter((x) => /transmisiones|series/.test(x)).length, 0, 'modo app: no se pide');
     await a.ctx.close();
     for (const archivos of [/\/semana\.js/, /\/semana-panel\.js/, /\/semana(-panel)?\.js/]) {
       const ctx = await nuevoContexto();
       await ctx.route(archivos, (r) => r.fulfill({ status: 404, body: 'no' }));
-      await nubeDePrueba(ctx, [], { semana: SEMANA_PRUEBA });
-      const p = await abrirPanelListas(ctx, Object.assign(sesionPrueba(), yaMigrado()));
-      igual(await esperarTexto(p, '#estado-sync', 'Sincronizado'), 'Sincronizado', archivos + ' con 404: el panel anda');
-      igual(await visibleEn(p, '#sec-semana'), false, 'y no hay sección');
-      await p.click('[data-hoja="guardadas"]');
-      await p.click('#salir');
-      igual(await visibleEn(p, '#salir'), false, 'y se puede salir');
+      await nubeDePrueba(ctx, { semana: SEMANA_PRUEBA });
+      const p = await abrirPanelCon(ctx, sesionPrueba());
+      await p.fill('#rot-persona-t', 'P. Sin semana');
+      await p.waitForTimeout(800);
+      igual(await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).celebrante, CLAVE_CA('estado_v1')), 'P. Sin semana', archivos + ' con 404: el panel anda');
+      igual([await visibleEn(p, '#sec-semana'), await visibleEn(p, '#agregar-semana')].join(), 'false,false', 'y no hay sección ni «Agregar»');
       await ctx.close();
     }
   }
@@ -3969,7 +3860,7 @@ async function casoDiseno2() {
   // --solo=casoX corre solo ese caso (para trabajar en él); la corrida completa es sin la marca
   const solo = (process.argv.find((a) => a.startsWith('--solo=')) || '').slice(7);
   if (solo) {
-    const casos = { casoClasicoIgual, casoPantallasIgual, casoEstiloPantallas, casoEncuadre, casoRotulosDisenos, casoRotulosLugares, casoTipografiasNuevas, casoRevisionFinal, casoPantallasRediseno, casoLineaBase, casoDisenoDatos, casoDisenoFondo, casoDisenoColores, casoDisenoRotulo, casoDisenoProduccion, casoFaltasIguales, casoMisasListas, casoSemanaPanel, casoTransicion, casoLetraPorPantalla, casoModoAppSinAnimaciones, casoTitulosCamara, casoFieles, casoDiseno2 };
+    const casos = { casoClasicoIgual, casoPantallasIgual, casoEstiloPantallas, casoEncuadre, casoRotulosDisenos, casoRotulosLugares, casoTipografiasNuevas, casoRevisionFinal, casoPantallasRediseno, casoLineaBase, casoDisenoDatos, casoDisenoFondo, casoDisenoColores, casoDisenoRotulo, casoDisenoProduccion, casoFaltasIguales, casoCuentaPanel, casoSemanaPanel, casoTransicion, casoLetraPorPantalla, casoModoAppSinAnimaciones, casoTitulosCamara, casoFieles, casoDiseno2 };
     try { await casos[solo](); } catch (e) { console.log('  ✘ la prueba se interrumpió: ' + (e && e.stack || e)); fallos++; }
     await browser.close(); servidor.close();
     console.log('\n(solo ' + solo + ') ' + (fallos + errores.length ? (fallos + errores.length) + ' fallo(s): ' + errores.join(' / ') : 'bien'));
@@ -4017,7 +3908,7 @@ async function casoDiseno2() {
     await casoRotulosLugares();
     await casoRotulosDisenos();
     await casoFaltasIguales();
-    await casoMisasListas();
+    await casoCuentaPanel();
     await casoSemanaPanel();
     await casoTransicion();
     await casoLetraPorPantalla();

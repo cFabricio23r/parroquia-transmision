@@ -90,11 +90,12 @@ test('pendientes: uno por clave, rechazar, quitar y datos limpios', async () => 
   expect(lista).toHaveLength(1);
   expect(lista[0].datos).toEqual({ celebrante: 'P. Luis' });
 
-  await a.marcarRechazado('ciudad-arce', 'fija:f1:2026-11-19');
+  const cuando = lista[0].editadoEn;
+  await a.marcarRechazado('ciudad-arce', 'fija:f1:2026-11-19', cuando);
   lista = await a.leerPendientes('ciudad-arce');
   expect(lista[0].rechazado).toBe(true);
 
-  await a.quitarPendiente('ciudad-arce', 'fija:f1:2026-11-19');
+  await a.quitarPendiente('ciudad-arce', 'fija:f1:2026-11-19', cuando);
   await expect(a.leerPendientes('ciudad-arce')).resolves.toEqual([]);
 
   await a.guardarPendiente(
@@ -117,4 +118,26 @@ test('borrar una parroquia y borrar todo', async () => {
   await a.borrarTodo();
   expect(n.borrarDatosApp).toHaveBeenCalledWith('semana-');
   expect(n.borrarDatosApp).toHaveBeenCalledWith('pendientes-');
+});
+
+test('un cambio hecho mientras se subía no se quita ni se rechaza, y una nueva deja de serlo al quedar en la nube', async () => {
+  const a = crearAlmacenSemana(nativoFalso() as NativoDatos);
+  const vieja = '2026-11-19T16:00:00.000Z';
+  await a.guardarPendiente('ciudad-arce', pendiente('unica:u1', { origen: 'unica', fijaId: null, editadoEn: vieja, nueva: true }));
+  await a.guardarPendiente('ciudad-arce', pendiente('unica:u1', { origen: 'unica', fijaId: null, editadoEn: '2026-11-19T16:00:05.000Z' }));
+  let [p] = await a.leerPendientes('ciudad-arce');
+  expect(p.nueva).toBe(true);
+  await a.marcarRechazado('ciudad-arce', 'unica:u1', vieja);
+  [p] = await a.leerPendientes('ciudad-arce');
+  expect(p.rechazado).toBe(false);
+  await a.quitarPendiente('ciudad-arce', 'unica:u1', vieja);
+  [p] = await a.leerPendientes('ciudad-arce');
+  expect(p.editadoEn).toBe('2026-11-19T16:00:05.000Z');
+  expect(p.nueva).toBeUndefined();
+});
+
+test('dos cambios a la vez no se pisan', async () => {
+  const a = crearAlmacenSemana(nativoFalso() as NativoDatos);
+  await Promise.all([a.guardarPendiente('ciudad-arce', pendiente('a')), a.guardarPendiente('ciudad-arce', pendiente('b'))]);
+  expect((await a.leerPendientes('ciudad-arce')).map((p) => p.clave)).toEqual(['a', 'b']);
 });

@@ -62,6 +62,8 @@ export function scriptEditar(slug: string, parche: ParchePanel): string {
 
 export interface Seguimiento {
   usar(item: ItemApp, tipo: TipoCampos): void;
+  /** Lo que ya está en el panel pasa a ser esta transmisión («Agregar a la semana»): `estado` es el del panel. */
+  tomar(item: ItemApp, tipo: TipoCampos, estado: unknown): void;
   soltar(): void;
   alEstado(json: string): void;
   enUso(): string | null;
@@ -94,12 +96,20 @@ export function crearSeguimiento(d: {
   let aplicado = false;
   let plazo: ReturnType<typeof setTimeout> | null = null;
   let espera: ReturnType<typeof setTimeout> | null = null;
+  let porGuardar: (() => void) | null = null;
 
   function limpiarTemporizadores() {
     if (plazo !== null) clearTimeout(plazo);
     if (espera !== null) clearTimeout(espera);
     plazo = null;
     espera = null;
+    porGuardar = null;
+  }
+
+  // Al pasar a otra, lo que se acaba de cambiar en esta no se pierde.
+  function guardarYa() {
+    const f = porGuardar;
+    if (f) f();
   }
 
   function soltar() {
@@ -112,8 +122,10 @@ export function crearSeguimiento(d: {
   function programarGuardado(datos: Record<string, unknown>) {
     if (espera !== null) clearTimeout(espera);
     const it = item;
-    espera = setTimeout(() => {
+    porGuardar = () => {
+      if (espera !== null) clearTimeout(espera);
       espera = null;
+      porGuardar = null;
       if (!it || item !== it) return;
       const p: Pendiente = {
         clave: it.clave,
@@ -128,11 +140,22 @@ export function crearSeguimiento(d: {
         rechazado: false,
       };
       d.guardar(p).catch(() => console.warn('semana: no se pudo guardar el cambio'));
-    }, esperaMs);
+    };
+    espera = setTimeout(guardarYa, esperaMs);
   }
 
   return {
+    tomar(nuevo, t, estado) {
+      guardarYa();
+      soltar();
+      item = nuevo;
+      tipo = t;
+      aplicado = true;
+      ultimo = firma(SEMANA.datosDeEstado(estado, t));
+    },
+
     usar(nuevo, t) {
+      guardarYa();
       soltar();
       item = nuevo;
       tipo = t;
@@ -169,6 +192,7 @@ export function crearSeguimiento(d: {
         return;
       }
       if (e.tipo !== item.tipo) {
+        guardarYa();
         soltar();
         return;
       }

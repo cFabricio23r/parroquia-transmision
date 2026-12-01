@@ -232,6 +232,8 @@ function armarControlDeLaApp(): ControlSesion {
     renovar: sinConexion,
     seleccionar: sinConexion,
     upsert: sinConexion,
+    insertarSiFalta: sinConexion,
+    actualizar: sinConexion,
     rpc: sinConexion,
   };
   return crearControlSesion({ ...comun, cliente: clienteSinConfig, configOk: false });

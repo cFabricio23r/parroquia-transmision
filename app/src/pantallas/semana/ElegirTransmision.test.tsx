@@ -97,3 +97,11 @@ test('avisa lo pendiente, lo rechazado, sin internet, vacío y sin copia', async
   expect(sin.boton(T.verSemana)).toBeUndefined();
   expect(sin.boton(T.sinPreparar)).toBeDefined();
 });
+
+test('sin haber bajado nada, lo agregado en la app se ve; y la semana llega a seis días después de hoy', async () => {
+  // Domingo 29: la del jueves 3 es de la otra semana.
+  const { textos, tocar } = await mostrar({ bajadaEn: null, items: [item({}), item({ clave: 'd', fecha: '2026-12-03', hora: '18:00' })] });
+  expect(textos()).not.toContain(T.sinCache);
+  await tocar(T.verSemana);
+  expect(textos()).toContain('6:00');
+});

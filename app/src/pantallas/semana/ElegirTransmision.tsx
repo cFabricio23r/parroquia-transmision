@@ -1,6 +1,6 @@
 // «Transmisiones de hoy» (P-elegir-transmision): una tarjeta al centro sobre Antes de iniciar.
 // Vista «hoy»: la próxima destacada con «Usar esta» y «Editar», las demás con «Usar esta».
-// Vista «semana»: de lunes a domingo. «Editar» cierra la tarjeta y lleva a los campos del panel.
+// Vista «semana»: desde el lunes hasta seis días después de hoy. «Editar» cierra la tarjeta y lleva a los campos del panel.
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -15,7 +15,7 @@ import type { ItemApp } from '../../semana/pendientes';
 import { proximaDeHoy, sinPunto, subtituloElegir, TEXTOS_SEMANA as T } from '../../semana/textos';
 
 export interface PropsElegir {
-  /** Los ítems de la semana de hoy, ya combinados con los pendientes. */
+  /** Los ítems desde el lunes hasta seis días después de hoy, ya combinados con los pendientes. */
   items: ItemApp[];
   /** Hoy, 'AAAA-MM-DD'. */
   hoy: string;
@@ -98,11 +98,13 @@ export default function ElegirTransmision(p: PropsElegir) {
   const visibles = p.items.filter((i) => !i.saltada);
   const deHoy = visibles.filter((i) => i.fecha === p.hoy);
   const proxima = proximaDeHoy(deHoy, new Date());
-  const enSemana = vista === 'semana' && p.bajadaEn !== null;
+  // Sin haber bajado nada, lo agregado en la app igual se ve.
+  const hayLista = p.bajadaEn !== null || p.items.length > 0;
+  const enSemana = vista === 'semana' && hayLista;
 
   let cuerpo: ReactNode;
   let izquierda: ReactNode = <View />;
-  if (p.bajadaEn === null) {
+  if (!hayLista) {
     cuerpo = (
       <Text style={e.texto} accessibilityLiveRegion="polite">
         {T.sinCache}
@@ -111,7 +113,9 @@ export default function ElegirTransmision(p: PropsElegir) {
   } else if (enSemana) {
     const lunes = SEMANA.lunesDe(p.hoy);
     izquierda = <Boton variante="fantasma" icono="arrowl" texto={T.volver} onPress={() => setVista('hoy')} />;
-    cuerpo = Array.from({ length: 7 }, (_, i) => SEMANA.sumarDias(lunes, i)).map((dia) => {
+    const dias = [lunes];
+    while (dias[dias.length - 1] < SEMANA.sumarDias(p.hoy, 6)) dias.push(SEMANA.sumarDias(dias[dias.length - 1], 1));
+    cuerpo = dias.map((dia) => {
       const delDia = visibles.filter((i) => i.fecha === dia);
       return (
         <View key={dia} style={e.dia}>
@@ -163,7 +167,7 @@ export default function ElegirTransmision(p: PropsElegir) {
       }
     >
       {cuerpo}
-      {p.bajadaEn !== null ? <Text style={e.nota}>{T.pie}</Text> : null}
+      {hayLista ? <Text style={e.nota}>{T.pie}</Text> : null}
     </Hoja>
   );
 }

@@ -23,8 +23,6 @@ import { obtenerConfig } from './config/compilacion';
 import { registrarLimpiezaCapa } from './capa/limpieza';
 import { avisarCambioDePaginas, registrarCopias } from './copias/copias';
 import { borrarElecciones, borrarEleccionesDe, registrarElecciones } from './facebook/elecciones';
-import { canalGuardadas } from './guardadas/puente';
-import { registrarGuardadas } from './guardadas/sincronizar';
 import { almacenSemana } from './semana/almacen';
 import { registrarSemana } from './semana/sincronizar';
 import { aHayRed } from './estado/red';
@@ -59,14 +57,6 @@ if (config.ok) {
 // La tarea 'ajustes-app' va después de 'paginas' (plan 3c); la llave vieja de ajustes se borra.
 registrarAjustes(sincronizador, limpiezas, { almacen: almacenAjustes, avisar: avisarCambioDeAjustes });
 almacenAjustes.borrarViejos().catch(() => undefined);
-// La tarea 'semana' va después de las de 3a y 3c (plan 3b).
-if (config.ok) {
-  registrarSemana(sincronizador, limpiezas, {
-    origen: config.config.origenPlataforma,
-    fetch: (...a: Parameters<typeof fetch>) => fetch(...a),
-    almacen: almacenSemana,
-  });
-}
 
 /** Lo que se sabe de la red: si no se sabe, se supone que hay (como el aviso de App). */
 let hayRed = true;
@@ -86,11 +76,16 @@ function contextoAhora(): Omit<ContextoSincronizar, 'momento'> | null {
   };
 }
 
-// La tarea 'guardadas' va después de 'semana' (Tarea 6 de misas listas). Además corre sola 2 s después
-// de un cambio en el panel, con el mismo contexto.
-if (config.ok) {
-  registrarGuardadas(sincronizador, limpiezas, { canal: canalGuardadas, contexto: contextoAhora });
-}
+// La tarea 'semana' va después de las de 3a y 3c (plan 3b). Además corre sola 2 s después de un cambio y al volver
+// la red, con el mismo contexto.
+const sincronizarSemana = config.ok
+  ? registrarSemana(sincronizador, limpiezas, {
+      origen: config.config.origenPlataforma,
+      fetch: (...a: Parameters<typeof fetch>) => fetch(...a),
+      almacen: almacenSemana,
+      contexto: contextoAhora,
+    })
+  : () => undefined;
 // La limpieza 'capa' va al final: libera la capa nativa al cerrar sesión (no depende de config).
 registrarLimpiezaCapa(limpiezas, { limpiarTodo });
 // Las casillas de Facebook de cada parroquia se borran con la limpieza de cuentas (Tarea 10).
@@ -178,12 +173,15 @@ function Contenido() {
     else if (controlAbrir.debeCorrer(parroquiaId)) correrMomento('abrir');
   }, [parroquiaId]);
 
-  // La red: si vuelve y 'abrir' todavía no corrió para esta entrada, corre ahora.
+  // La red: si vuelve y 'abrir' todavía no corrió para esta entrada, corre ahora; si ya corrió, sube lo que quedó de la semana.
   useEffect(() => {
     let vigente = true;
     const alCambiar = (s: Network.NetworkState) => {
+      const habia = hayRed;
       hayRed = aHayRed(s);
-      if (vigente && hayRed && controlAbrir.debeCorrer(parroquiaIdRef.current)) correrMomento('abrir');
+      if (!vigente || !hayRed) return;
+      if (controlAbrir.debeCorrer(parroquiaIdRef.current)) correrMomento('abrir');
+      else if (!habia && parroquiaIdRef.current !== null) sincronizarSemana();
     };
     Network.getNetworkStateAsync().then(alCambiar, () => undefined);
     const r = Network.addNetworkStateListener(alCambiar);

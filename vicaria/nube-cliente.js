@@ -1,5 +1,5 @@
 /* Cliente de la nube (Supabase) para el panel de la PC: entrar, renovar la sesión y leer/escribir las
-   transmisiones guardadas con `fetch` (Auth y PostgREST). Sin librerías. Espejo en JS plano de
+   Transmisiones de la semana con `fetch` (Auth y PostgREST). Sin librerías. Espejo en JS plano de
    app/src/supabase/cliente.ts.
 
    Necesita cargados antes: parroquia.js (claveDe) y nube.js (NUBE = { url, clavePublica }).
@@ -10,9 +10,9 @@
    Toda función devuelve una promesa de { ok:true, valor } o
    { ok:false, error:{ tipo:'sin-conexion'|'credenciales'|'permiso'|'sesion'|'servidor', estado?, codigo? } }.
    Un 5xx también es 'sin-conexion' (pasajero), pero lleva su `estado`: hubo respuesta, así que la red anda.
-   Los errores 'servidor' de Auth (entrar o renovar) llevan origen:'auth': no son la respuesta a una guardada
+   Los errores 'servidor' de Auth (entrar o renovar) llevan origen:'auth': no son la respuesta a una transmisión
    (un 429 por límite de pedidos, un 403…) y la sincronización no debe rechazar un pendiente por ellos.
-   Un 403 de PostgREST es 'permiso': habla de la cuenta, no de una guardada (la sincronización corta).
+   Un 403 de PostgREST es 'permiso': habla de la cuenta, no de una transmisión (la sincronización corta).
    `fetch` es inyectable para las pruebas (usarFetchNube); por defecto es el del navegador. */
 
 const CLAVE_SESION_NUBE = claveDe('sesion_nube_v1');
@@ -170,7 +170,7 @@ async function conSesion(fn) {
 /* ---------- PostgREST ---------- */
 
 /* Error de un pedido a PostgREST, o null si salió bien. Un 4xx con cuerpo { code } (23505, P0001…) lleva
-   ese `codigo`, para que la capa de sincronización decida (nombre repetido, tope de guardadas). */
+   ese `codigo`, para que la capa de sincronización decida. */
 function _nubeErrorRest(r) {
   if (r === null || r.estado >= 500) return _nubeSinConexion(r);
   if (r.estado === 401) return _nubeFalla('sesion', { estado: 401 });   // estado 401: conSesion renueva y reintenta
@@ -203,39 +203,5 @@ function parroquiaIdNube(slug) {
     const fila = r.valor[0];
     if (!fila || typeof fila.id !== 'string') return _nubeFalla('permiso');
     return { ok: true, valor: fila.id };
-  });
-}
-
-/* Las guardadas activas de la parroquia y las borradas (borrada_en) de los últimos 30 días: las bajas más
-   viejas ya no hacen falta para que un aparato sin conexión no resucite una guardada. */
-const DIAS_BAJAS_NUBE = 30;
-function listarGuardadasNube(parroquiaId) {
-  const desde = new Date(Date.now() - DIAS_BAJAS_NUBE * 86400000).toISOString();
-  const filtro = '&or=' + encodeURIComponent('(borrada_en.is.null,borrada_en.gte.' + desde + ')');
-  return conSesion((access) => _nubeLeerLista(access, 'guardadas?select=*&parroquia_id=eq.' + encodeURIComponent(parroquiaId) + filtro));
-}
-
-/* Sube una fila (upsert por parroquia_id,id). Un nombre repetido vuelve como { tipo:'servidor', codigo:'23505' }. */
-function subirGuardadaNube(fila) {
-  return conSesion(async (access) => {
-    const r = await _nubeRest(access, 'guardadas?on_conflict=parroquia_id,id', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
-      body: JSON.stringify([fila])
-    });
-    return _nubeErrorRest(r) || { ok: true, valor: true };
-  });
-}
-
-/* Anota que se usó una guardada (rpc usar_guardada). `cuando`: epoch en ms o texto ISO. */
-function usarGuardadaNube(parroquiaId, id, cuando) {
-  const iso = typeof cuando === 'number' ? new Date(cuando).toISOString() : cuando;
-  return conSesion(async (access) => {
-    const r = await _nubeRest(access, 'rpc/usar_guardada', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_parroquia: parroquiaId, p_id: id, p_cuando: iso })
-    });
-    return _nubeErrorRest(r) || { ok: true, valor: true };
   });
 }
