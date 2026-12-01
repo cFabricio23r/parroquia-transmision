@@ -1049,7 +1049,8 @@ async function casoSanJoseCompleto() {
     ['horarios', 'horarios', { tipo: 'novena' }]
   ];
   for (const [nombre, tipo, estado] of vistas) {
-    const p = await abrir(ctx, `/${SJ}/pantalla.html?tipo=${tipo}`, 1920, 1080, estadoSJ(estado));
+    // En noviembre: «hoy» en la esquina no debe decir «diciembre» (AJENO) por la fecha de verdad.
+    const p = await abrir(ctx, `/${SJ}/pantalla.html?tipo=${tipo}`, 1920, 1080, async (pg) => { await pg.clock.setFixedTime(new Date('2026-11-15T10:00:00')); await estadoSJ(estado)(pg); });
     await p.waitForTimeout(1800);
     const cuerpo = await p.innerText('body');
     revisar(cuerpo.trim() !== '' && !AJENO.test(cuerpo), 'San José · ' + nombre + ': tiene texto y ninguno de Ciudad Arce');

@@ -43,6 +43,17 @@ const _MISA_CON_ROSARIO = [..._MISA_COMPLETA, { id: 'rosario', base: 'rosario', 
 
 /* `hasta` es un getter: la configuración de la parroquia llega después de cargar este archivo. */
 const _CUENTA_FIESTA = { get hasta() { return fiestaMMDD(); }, texto: 'para nuestra\nFiesta Patronal' };
+/* La misma, pero solo cuando la fiesta de la parroquia está cerca. */
+const _CUENTA_CERCA = {
+  get hasta() { return fiestaMMDD(); },
+  texto: 'para nuestra\nFiesta Patronal',
+  get desdeDias() { return (PARROQUIA.fiesta && PARROQUIA.fiesta.cuentaDesdeDias) || 60; }
+};
+/* Los textos que hablan de la fiesta (ceja, cursiva, graciasPie, barra) valen solo cuando está cerca; lejos, o sin
+   fiesta configurada, textosBase usa los de `lejosDeFiesta`. */
+function _lejosDeFiesta(cursiva) {
+  return { ceja: '{parroquia}', cursiva, graciasPie: '{parroquia}', barra: '{parroquia}' };
+}
 const _FRANJA = '«{lema}»';
 const _GRACIAS_CURSIVA = 'Nos vemos en la próxima\ntransmisión';
 
@@ -51,7 +62,7 @@ const TIPOS = {
     nombre: 'Misa dominical',
     nombrePanel: 'Misa dominical',
     textosTipo: {},
-    descripcion: 'Misa del domingo. La cuenta al {fiesta} aparece cuando se acerca la fiesta.',
+    descripcion: 'Misa del domingo. La cuenta a la fiesta patronal aparece cuando se acerca.',
     titulo: 'SANTA MISA DOMINICAL',
     ceja: 'CAMINO A NUESTRAS FIESTAS PATRONALES',
     cursiva: '¡Ya se acerca\nnuestra fiesta patronal!',
@@ -62,11 +73,8 @@ const TIPOS = {
     imagen: 'patrono',
     esquina: 'hoy',
     esquinaTexto: '',
-    cuenta: {
-      get hasta() { return fiestaMMDD(); },
-      texto: 'para nuestra\nFiesta Patronal',
-      get desdeDias() { return (PARROQUIA.fiesta && PARROQUIA.fiesta.cuentaDesdeDias) || 60; }
-    },
+    cuenta: _CUENTA_CERCA,
+    lejosDeFiesta: _lejosDeFiesta('Celebremos juntos\nel Día del Señor'),
     rotulos: _MISA_COMPLETA,
     datos: []
   },
@@ -195,7 +203,7 @@ const TIPOS = {
     nombre: 'Misa de otro santo',
     nombrePanel: 'Misa de otro santo',
     textosTipo: {},
-    descripcion: 'Misa en honor a un santo. Lleva la cuenta al {fiesta}.',
+    descripcion: 'Misa en honor a un santo. La cuenta a la fiesta patronal aparece cuando se acerca.',
     titulo: 'MISA EN HONOR A {santo}',
     ceja: 'CAMINO A NUESTRA FIESTA PATRONAL',
     cursiva: 'rumbo a la fiesta de\n{patrono}',
@@ -206,7 +214,8 @@ const TIPOS = {
     imagen: 'santo',
     esquina: 'hoy',
     esquinaTexto: '',
-    cuenta: _CUENTA_FIESTA,
+    cuenta: _CUENTA_CERCA,
+    lejosDeFiesta: _lejosDeFiesta('Celebremos juntos\nnuestra fe'),
     rotulos: _MISA_COMPLETA,
     datos: ['santo']
   },

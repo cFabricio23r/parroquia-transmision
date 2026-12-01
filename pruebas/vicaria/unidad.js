@@ -146,7 +146,9 @@ grupo('tipos', () => {
     assert.equal(TIPOS.procesion.tituloInicio, 'En breve\nsalimos');
     assert.equal(TIPOS.procesion.salida, true);
     assert.equal(TIPOS.dominical.cuenta.desdeDias, 60);
-    for (const k of ['otros', 'prenovena', 'novena']) {
+    assert.equal(TIPOS.otros.cuenta.hasta, '12-08');
+    assert.equal(TIPOS.otros.cuenta.desdeDias, 60);   // también solo cerca de la fiesta
+    for (const k of ['prenovena', 'novena']) {
       assert.equal(TIPOS[k].cuenta.hasta, '12-08');
       assert.ok(!('desdeDias' in TIPOS[k].cuenta), k);
     }
@@ -231,6 +233,44 @@ grupo('tipos', () => {
     const f = Object.assign({}, CONFIG_CIUDAD_ARCE, { fiesta: { dia: 8, mes: 12, cuentaDesdeDias: 30 } });
     assert.equal(conTipos(f).TIPOS.dominical.cuenta.desdeDias, 30);
   });
+  prueba('lejos de SU fiesta, ninguna misa dominical ni de otro santo habla de la fiesta', () => {
+    const con = (cfg) => cargarCon(['tipos.js', 'comun.js'], {}, cfg);
+    const agosto = Object.assign({}, CONFIG_CIUDAD_ARCE, { fiesta: { dia: 4, mes: 8 } });
+    const sinFiesta = Object.assign({}, CONFIG_CIUDAD_ARCE); delete sinFiesta.fiesta;
+    const claves = ['inicio_ceja', 'inicio_cursiva', 'gracias_ceja', 'barra_y'];
+    const habla = (c, tipo, hoy) => {
+      const s = { tipo, santo: 'San Juan' };
+      return claves.some((k) => /fiesta|camino|acerca/i.test(c.textosBase(s, hoy)[k])) || c.cuentaVisible(s, hoy);
+    };
+    const c4 = con(agosto);
+    for (const tipo of ['dominical', 'otros']) {
+      assert.equal(habla(c4, tipo, dia(2026, 12, 1)), false, tipo + ': 1 dic con fiesta el 4 de agosto');
+      assert.equal(habla(c4, tipo, dia(2026, 6, 4)), false, tipo + ': 61 días antes');
+      assert.equal(habla(c4, tipo, dia(2026, 8, 5)), false, tipo + ': el día después');
+      assert.equal(habla(c4, tipo, dia(2026, 6, 5)), true, tipo + ': 60 días antes');
+      assert.equal(habla(c4, tipo, dia(2026, 8, 4)), true, tipo + ': el mismo día');
+      assert.equal(habla(con(CONFIG_CIUDAD_ARCE), tipo, dia(2026, 12, 1)), true, tipo + ': Ciudad Arce, 1 dic');
+      assert.equal(habla(con(CONFIG_CIUDAD_ARCE), tipo, dia(2026, 12, 9)), false, tipo + ': Ciudad Arce, 9 dic');
+      assert.equal(habla(con(sinFiesta), tipo, dia(2026, 12, 1)), false, tipo + ': sin fiesta configurada');
+      const diez = con(Object.assign({}, agosto, { fiesta: { dia: 4, mes: 8, cuentaDesdeDias: 10 } }));
+      assert.equal(habla(diez, tipo, dia(2026, 7, 24)), false, tipo + ': usa sus días de cuenta');
+      assert.equal(habla(diez, tipo, dia(2026, 7, 25)), true, tipo + ': usa sus días de cuenta');
+    }
+    const t = c4.textosBase({ tipo: 'dominical' }, dia(2026, 12, 1));
+    assert.equal(t.inicio_ceja, CONFIG_CIUDAD_ARCE.nombre.toUpperCase());
+    assert.equal(t.inicio_cursiva, 'Celebremos juntos\nel Día del Señor');
+    assert.equal(t.barra_y, CONFIG_CIUDAD_ARCE.nombre);
+    // La prenovena, la novena y la patronal se eligen a propósito: siguen hablando de la fiesta.
+    for (const tipo of ['prenovena', 'novena', 'patronal']) assert.match(c4.textosBase({ tipo }, dia(2026, 12, 1)).inicio_ceja, /FIESTA|SOLEMNIDAD/);
+    // «Siempre visible» (366) es para la cuenta: las frases siguen esperando a los 90 días.
+    const siempre = con(Object.assign({}, agosto, { fiesta: { dia: 4, mes: 8, cuentaDesdeDias: 366 } }));
+    assert.equal(siempre.cuentaVisible({ tipo: 'dominical' }, dia(2026, 12, 1)), true);
+    assert.equal(siempre.textosBase({ tipo: 'dominical' }, dia(2026, 12, 1)).barra_y, CONFIG_CIUDAD_ARCE.nombre);
+    assert.match(siempre.textosBase({ tipo: 'dominical' }, dia(2026, 5, 6)).barra_y, /Camino al/);
+    // Una copia ajustada del tipo también.
+    const aj = con(Object.assign({}, agosto, { tipos: { ajustes: { dominical: { nombrePanel: 'Domingo' } } } }));
+    assert.equal(habla(aj, 'dominical', dia(2026, 12, 1)), false);
+  });
   prueba('las 11 claves de ORDEN_TIPOS siguen y las 5 de la fiesta existen', () => {
     assert.deepEqual(Array.from(ORDEN_TIPOS), ['dominical', 'semana', 'horasanta', 'sector', 'patronalsector',
       'procesion', 'otros', 'prenovena', 'novena', 'patronal', 'evento']);
@@ -255,8 +295,8 @@ grupo('textos heredados', () => {
     prueba('se pueden cargar tipos.js y comun.js', () => { throw e; });
     return;
   }
-  const hoy = new Date();
-  const anio = hoy.getFullYear() + (hoy.getMonth() === 11 && hoy.getDate() > 8 ? 1 : 0);
+  const hoy = new Date(2026, 11, 1);   // cerca de la fiesta: lejos, la dominical y «otros» usan textos sin fiesta
+  const anio = 2026;
   const comunes = {
     marca: 'Parroquia Inmaculada Concepción de María\nCiudad Arce, La Libertad',
     inicio_titulo: 'En breve\ncomenzamos',
@@ -298,7 +338,7 @@ grupo('textos heredados', () => {
     prueba(tipo + ': tituloCelebracion y textosBase no cambian', () => {
       const s = Object.assign({}, c.PREDETERMINADO, { tipo, santo: 'San José', prenovenaDia: 2, novenaDia: 3, diasManual: '5' });
       assert.equal(c.tituloCelebracion(s), e.titulo);
-      const obtenido = Object.assign({}, c.textosBase(s));
+      const obtenido = Object.assign({}, c.textosBase(s, hoy));
       const previsto = Object.assign({}, comunes, {
         inicio_pildora: e.titulo, inicio_ceja: e.ceja, inicio_cursiva: e.cursiva, inicio_cuenta: e.cuenta,
         gracias_pildora: e.titulo, gracias_ceja: e.pie, barra_y: e.barra

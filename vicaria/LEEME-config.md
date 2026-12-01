@@ -73,7 +73,7 @@ Los cambios sin una `version` nueva **no llegan** a las pantallas que ya tienen 
 | `patrono.imagen` | Imagen del patrono | Opcional: `{ "src", "alt" }`. |
 | `fiesta.dia`, `fiesta.mes` | Fecha de la fiesta patronal | Día que exista en ese mes; mes de 1 a 12. |
 | `fiesta.lema` | Frase de la fiesta | Opcional; texto. Sin lema no hay franja. |
-| `fiesta.cuentaDesdeDias` | Desde cuántos días antes cuenta regresiva | Opcional; entero desde 1 (por defecto 60). |
+| `fiesta.cuentaDesdeDias` | Desde cuántos días antes se ven la cuenta regresiva y (hasta 90) las frases de la fiesta en la misa dominical y la de otro santo | Opcional; entero desde 1 (por defecto 60). |
 
 ### Colores que salen de la paleta
 

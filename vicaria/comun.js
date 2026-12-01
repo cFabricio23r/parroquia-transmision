@@ -269,15 +269,26 @@ function titulosCamara(s, propios) {
   });
 }
 
+/* ¿Ya se acerca la fiesta de la parroquia? (los días de la cuenta, hasta 90: «Siempre visible» es solo para la cuenta; el día de la fiesta cuenta, el siguiente no) */
+function fiestaCerca(hoy = new Date()) {
+  const hasta = fiestaMMDD();
+  return hasta !== '' && diasHasta(hasta, hoy) <= Math.min((PARROQUIA.fiesta && PARROQUIA.fiesta.cuentaDesdeDias) || 60, 90);
+}
+
+/* El tipo con sus textos sin fiesta cuando todavía está lejos (los tipos que se eligen para la fiesta no cambian). */
+function _tipoSegunFiesta(tipo, hoy) {
+  return tipo.lejosDeFiesta && !fiestaCerca(hoy) ? Object.assign({}, tipo, tipo.lejosDeFiesta) : tipo;
+}
+
 /* ---------- Textos editables
    Cada texto tiene un valor automático (según la celebración). Si en el panel
    se escribe algo, eso reemplaza al automático. Salto de línea = Enter. */
-function textosBase(s) {
-  const tipo = tipoDe(s);
+function textosBase(s, hoy = new Date()) {
+  const tipo = _tipoSegunFiesta(tipoDe(s), hoy);
   const nombre = PARROQUIA.nombre || '';
   const patrono = PARROQUIA.patrono && PARROQUIA.patrono.nombre ? PARROQUIA.patrono.nombre : '';
   const mesFiesta = PARROQUIA.fiesta ? _MESES[PARROQUIA.fiesta.mes - 1] : '';
-  const d = diasFaltan(s);
+  const d = diasFaltan(s, hoy);
   const frase = typeof s.frase === 'string' ? s.frase.trim() : '';
   return {
     marca: _nombreYLugar(NL),   // F4:25: nombre y lugar en dos líneas
