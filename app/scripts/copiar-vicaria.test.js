@@ -13,7 +13,7 @@ const vercel = JSON.parse(fs.readFileSync(path.join(raizRepo, 'vicaria', 'vercel
 
 const PAGINAS = [
   'comun.js', 'estilos.css', 'guardadas-nucleo.js', 'guardadas-sync.js', 'guardadas.js', 'nube-cliente.js', 'nube.js', 'panel.html', 'pantalla.html',
-  'pantallas.js', 'parroquia.js', 'produccion.html', 'rotulos.html', 'tipos.js',
+  'pantallas.js', 'parroquia.js', 'produccion.html', 'rotulos.html', 'semana-panel.js', 'semana.js', 'tipos.js',
   'transicion.html', 'transicion.js',
 ];
 const FUENTES = [

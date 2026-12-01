@@ -4533,6 +4533,162 @@ grupo('rotulo oracion de los fieles', () => {
   });
 });
 
+grupo('semana en el panel', () => {
+  const K = (n) => 'pev_ciudad-arce_' + n;
+  const KEY = K('semana_v1');
+  const KEY_SESION = K('sesion_nube_v1');
+  const FAKE = { url: 'https://falso.supabase.co', clavePublica: 'sb_publishable_FALSA' };
+  const PAR = '11111111-1111-4111-8111-111111111111';
+  const AHORA = new Date(2026, 11, 6, 17, 5).getTime();   // domingo 6 dic, hora local
+  const FechaFija = class extends Date { static now() { return AHORA; } };
+  const ARCHIVOS = ['tipos.js', 'comun.js', 'guardadas-nucleo.js', 'guardadas.js', 'nube-cliente.js', 'guardadas-sync.js', 'semana.js', 'semana-panel.js'];
+  const plano = (x) => JSON.parse(JSON.stringify(x));
+  const fija = { id: 'f1', dia_semana: 1, hora: '18:00', tipo: 'semana', datos: {}, activa: true };
+  const unica = (id, fecha, hora, extra) => Object.assign({ id, clave: 'unica:' + id, fecha, hora, tipo: 'dominical', datos: {}, origen: 'unica', fija_id: null, serie_id: null, saltada: false, editada: false, actualizado_en: null, actualizado_desde: 'web' }, extra);
+  const VIEJA = JSON.stringify({ bajadaEn: '2026-12-01T00:00:00.000Z', fijas: [], series: [], transmisiones: [] });
+
+  /* Nube falsa: tabla → filas, o una función que devuelve { status, cuerpo } o lanza. */
+  function nube(tablas = {}) {
+    const pedidos = [];
+    const f = async (url, init) => {
+      pedidos.push({ url, init });
+      const tabla = /\/rest\/v1\/([a-z_]+)/.exec(url)[1];
+      const t = tabla === 'parroquias' ? [{ id: PAR }] : tablas[tabla];
+      const r = typeof t === 'function' ? await t() : { status: 200, cuerpo: t || [] };
+      return { status: r.status, text: async () => JSON.stringify(r.cuerpo) };
+    };
+    f.pedidos = pedidos;
+    return f;
+  }
+  const conSesionG = (almacen) => Object.assign({
+    [KEY_SESION]: JSON.stringify({ access: 'acc0', refresh: 'ref0', vence: AHORA + 3600000 }),
+    [K('guardadas_migradas_v1')]: JSON.stringify({ cuando: 1, cantidad: 0 })
+  }, almacen);
+  const nuevo = (f, almacen = {}, { archivos = ARCHIVOS, extras = {} } = {}) => cargarCon(archivos, almacen, CONFIG_CIUDAD_ARCE,
+    Object.assign({ fetch: f, NUBE: FAKE, AbortController, Date: FechaFija, setTimeout, clearTimeout }, extras));
+
+  prueba('bajar hace tres lecturas con columnas nombradas y guarda la copia', async () => {
+    const f = nube({ transmisiones_fijas: [fija], series: [], transmisiones: [unica('u1', '2026-12-06', '19:00')] });
+    const c = nuevo(f, conSesionG());
+    assert.equal(await c.bajarSemanaPanel(PAR), true);
+    assert.deepEqual(f.pedidos.map((p) => (p.init.method || 'GET') + ' ' + /v1\/([a-z_]+)/.exec(p.url)[1]).sort(),
+      ['GET series', 'GET transmisiones', 'GET transmisiones_fijas']);
+    for (const p of f.pedidos) {
+      assert.ok(!/select=(\*|%2A)/.test(p.url) && !/claves|token/.test(p.url), p.url);
+      assert.ok(p.url.includes('parroquia_id=eq.' + PAR), p.url);
+    }
+    const url = (t) => decodeURIComponent(f.pedidos.find((p) => p.url.includes('/v1/' + t + '?')).url);
+    assert.ok(url('transmisiones').includes('(fecha.gte.2026-11-30,fecha.lte.2026-12-13)'), url('transmisiones'));
+    assert.ok(url('series').includes('(inicio.gte.2026-10-02,inicio.lte.2026-12-13)'), url('series'));
+    assert.ok(url('transmisiones_fijas').includes('activa=eq.true'));
+    const copia = plano(c.leerSemanaPanel());
+    assert.equal(copia.bajadaEn, new Date(AHORA).toISOString());
+    assert.deepEqual(copia.fijas, [fija]);
+    assert.equal(copia.transmisiones.length, 1);
+  });
+  prueba('si uno de los tres falla, la copia anterior queda idéntica', async () => {
+    const fallas = [() => ({ status: 500, cuerpo: {} }), () => { throw new Error('red'); }, () => ({ status: 200, cuerpo: { no: 'lista' } }), () => ({ status: 403, cuerpo: {} })];
+    for (const tabla of ['transmisiones_fijas', 'series', 'transmisiones']) for (const falla of fallas) {
+      const c = nuevo(nube({ [tabla]: falla }), conSesionG({ [KEY]: VIEJA }));
+      assert.equal(await c.bajarSemanaPanel(PAR), false, tabla);
+      assert.equal(c.__almacen[KEY], VIEJA, tabla);
+      assert.ok(KEY_SESION in c.__almacen, 'la sesión sigue');
+    }
+  });
+  prueba('dos bajadas juntas son una', async () => {
+    const f = nube();
+    const c = nuevo(f, conSesionG());
+    assert.deepEqual(await Promise.all([c.bajarSemanaPanel(PAR), c.bajarSemanaPanel(PAR)]), [true, true]);
+    assert.equal(f.pedidos.length, 3);
+    assert.equal(await c.bajarSemanaPanel(PAR), true);
+    assert.equal(f.pedidos.length, 6);
+  });
+  prueba('salir a mitad de la bajada: no queda copia', async () => {
+    let soltar;
+    const espera = new Promise((r) => { soltar = r; });
+    const c = nuevo(nube({ series: async () => { await espera; return { status: 200, cuerpo: [] }; } }), conSesionG({ [KEY]: VIEJA }));
+    const b = c.bajarSemanaPanel(PAR);
+    await new Promise((r) => setTimeout(r, 5));
+    c.salirNube(); c.borrarSemanaPanel();
+    soltar();
+    assert.equal(await b, false);
+    assert.ok(!(KEY in c.__almacen));
+  });
+  prueba('sin copia o con una rota, leer da null', () => {
+    for (const v of [undefined, 'x', '{}', '[]', JSON.stringify({ bajadaEn: 'x', fijas: {}, series: [], transmisiones: [] })]) {
+      assert.equal(nuevo(nube(), v === undefined ? {} : { [KEY]: v }).leerSemanaPanel(), null, String(v));
+    }
+  });
+  prueba('items: hoy por hora, los próximos seis días cruzan el domingo, sin saltadas', () => {
+    const c = nuevo(nube());
+    const copia = { bajadaEn: 'x', fijas: [fija, Object.assign({}, fija, { id: 'f2', dia_semana: 2 })], series: [], transmisiones: [
+      unica('b', '2026-12-06', '19:00'), unica('a', '2026-12-06', '07:00'), unica('c', '2026-12-05', '07:00'),
+      unica('d', '2026-12-12', '07:00'), unica('e', '2026-12-13', '07:00'),
+      { id: 'x', clave: 'fija:f2:2026-12-08', fecha: '2026-12-08', hora: '18:00', tipo: 'semana', datos: {}, origen: 'fija', fija_id: 'f2', serie_id: null, saltada: true, editada: false }
+    ] };
+    const r = plano(c.itemsSemanaPanel(copia, '2026-12-06'));
+    assert.deepEqual(r.hoy.map((i) => i.clave), ['unica:a', 'unica:b']);
+    assert.deepEqual(r.proximos.map((i) => i.clave), ['fija:f1:2026-12-07', 'unica:d']);
+    assert.deepEqual(plano(c.itemsSemanaPanel(null, '2026-12-06')), { hoy: [], proximos: [] });
+  });
+  prueba('usar deja solo lo de la transmisión elegida', () => {
+    const c = nuevo(nube());
+    const antes = c.normalizarEstado(Object.assign(plano(c.PREDETERMINADO), { tipo: 'novena', celebrante: 'P. Viejo', celebranteRol: 'DIÁCONO', salmoNum: 'Salmo 9',
+      rosario: 'Gozosos', rotulosTexto: { fieles: { t: 'x' } }, sector: 'S', imagen: 'santo', rotulo: 'persona', rotuloHasta: 5, parroquia: 'Mía' }));
+    const copia = plano(antes);
+    const tipo = c.SEMANA.tipoDeClave(c.tiposSemanaPanel(), 'dominical');
+    const s = plano(c.estadoDeSemanaPanel({ tipo: 'dominical', datos: { celebrante: 'P. Nuevo' } }, tipo, antes));
+    assert.equal(s.tipo, 'dominical');
+    assert.equal(s.celebrante, 'P. Nuevo');
+    for (const k of ['celebranteRol', 'salmoNum', 'rosario', 'rotulosTexto', 'sector', 'imagen', 'rotulo', 'rotuloHasta']) {
+      assert.deepEqual(s[k], plano(c.PREDETERMINADO[k]), k);
+    }
+    assert.equal(s.parroquia, 'Mía');
+    assert.deepEqual(plano(antes), copia);
+    const nov = c.SEMANA.tipoDeClave(c.tiposSemanaPanel(), 'novena');
+    assert.equal(c.estadoDeSemanaPanel({ tipo: 'novena', datos: { dia: 12 } }, nov, antes).novenaDia, 9);
+    assert.deepEqual(plano(c.PREDETERMINADO.rotulosTexto), {}, 'PREDETERMINADO no se toca');
+  });
+  prueba('en la app o sin semana.js no hay semana ni pedidos', async () => {
+    const app = { documentElement: { classList: { contains: (x) => x === 'modo-app', add() {}, toggle() {} } } };
+    const casos = [
+      nuevo(nube(), conSesionG(), { archivos: ARCHIVOS.filter((a) => a !== 'semana.js') }),
+      nuevo(nube(), conSesionG(), { extras: { document: Object.assign({ querySelector() { return null; }, addEventListener() {}, querySelectorAll() { return []; } }, app) } })
+    ];
+    for (const c of casos) {
+      assert.equal(c.haySemanaPanel(), false);
+      assert.equal(await c.bajarSemanaPanel(PAR), false);
+      assert.equal(c.fetch.pedidos.length, 0);
+      assert.deepEqual(plano(c.itemsSemanaPanel({ fijas: [], series: [], transmisiones: [] }, '2026-12-06')), { hoy: [], proximos: [] });
+    }
+    assert.equal(nuevo(nube()).haySemanaPanel(), true);
+  });
+  prueba('el gancho corre al sincronizar bien y nunca cambia el resultado', async () => {
+    const pids = [];
+    const arrancar = (f, opciones) => { const c = nuevo(f, conSesionG()); c.iniciarSincronizacionGuardadas(opciones); return c; };
+    const bien = arrancar(nube(), { alSincronizar: (pid) => { pids.push(pid); throw new Error('semana rota'); } });
+    assert.equal(await bien.sincronizarGuardadas(), 'ok');
+    assert.deepEqual(pids, [PAR]);
+    const rechaza = arrancar(nube(), { alSincronizar: () => Promise.reject(new Error('x')) });
+    assert.equal(await rechaza.sincronizarGuardadas(), 'ok');
+    const deMal = [];
+    const mal = arrancar(nube({ guardadas: () => { throw new Error('red'); } }), { alSincronizar: (pid) => deMal.push(pid) });
+    assert.equal(await mal.sincronizarGuardadas(), 'sin-conexion');
+    assert.deepEqual(deMal, []);
+    let salio = 0;
+    const s = arrancar(nube(), { alSalir: () => { salio++; throw new Error('x'); } });
+    s.salirGuardadas();
+    assert.equal(salio, 1);
+    assert.ok(!(KEY_SESION in s.__almacen));
+  });
+  prueba('texto de la bajada y fecha local', () => {
+    const c = nuevo(nube());
+    assert.equal(c.textoBajadaPanel(new Date(2026, 10, 30, 17, 5).toISOString()), 'Actualizado el 30 nov, 17:05');
+    assert.equal(c.textoBajadaPanel('x'), '');
+    assert.equal(c.fechaLocalPanel(new Date(2026, 0, 3)), '2026-01-03');
+  });
+});
+
 /* ---------- Resultado ---------- */
 cola.then(() => {
   console.log('\n' + (total - fallos) + '/' + total + ' pruebas pasan');

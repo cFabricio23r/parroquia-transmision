@@ -2066,13 +2066,14 @@ const yaMigrado = () => ({ [CLAVE_CA('guardadas_migradas_v1')]: { cuando: 1, can
 
 /* Nube falsa para un contexto: contesta Auth y PostgREST como Supabase (con CORS) y anota lo que recibe. */
 async function nubeDePrueba(ctx, filas = [], opciones = {}) {
-  const n = { filas: filas.map((f) => Object.assign({}, f)), subidas: [], usos: [], pedidos: [] };
+  const n = { filas: filas.map((f) => Object.assign({}, f)), subidas: [], usos: [], pedidos: [], urls: [], semana: opciones.semana === undefined ? {} : opciones.semana && Object.assign({}, opciones.semana) };
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
   await ctx.route((u) => /\.supabase\.co$/.test(u.hostname), async (route) => {
     const q = route.request();
     const u = new URL(q.url());
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     n.pedidos.push(q.method() + ' ' + u.pathname);
+    n.urls.push(q.url());
     const json = (status, cuerpo) => route.fulfill({ status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors), body: cuerpo === undefined ? '' : JSON.stringify(cuerpo) });
     if (u.pathname === '/auth/v1/token') {
       const b = q.postDataJSON();
@@ -2083,6 +2084,8 @@ async function nubeDePrueba(ctx, filas = [], opciones = {}) {
     }
     if (u.pathname === '/rest/v1/parroquias') return json(200, [{ id: PAR_PRUEBA }]);
     if (u.pathname === '/rest/v1/guardadas' && q.method() === 'GET') return json(200, n.filas);
+    const tabla = (/^\/rest\/v1\/(transmisiones_fijas|series|transmisiones)$/.exec(u.pathname) || [])[1];
+    if (tabla && q.method() === 'GET') return n.semana ? json(200, n.semana[tabla] || []) : json(500, {});
     if (u.pathname === '/rest/v1/guardadas' && q.method() === 'POST') {
       const fila = q.postDataJSON()[0];
       n.subidas.push(fila);
@@ -2527,6 +2530,195 @@ async function casoMisasListas() {
     await p.click('#salir');
     igual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'titulo-guardadas', 'el foco va a #titulo-guardadas');
     await ctx.close();
+  }
+}
+
+/* ---------- Transmisiones de la semana en el panel de la PC (solo lectura) ---------- */
+async function casoSemanaPanel() {
+  console.log('Semana en el panel');
+  const dos = (n) => String(n).padStart(2, '0');
+  const dia = (mas) => { const d = new Date(); d.setDate(d.getDate() + mas); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); };
+  const diaSemana = (mas) => { const d = new Date(); d.setDate(d.getDate() + mas); return d.getDay() || 7; };
+  const unica = (id, fecha, hora, tipo, datos) => ({ id, clave: 'unica:' + id, fecha, hora, tipo, datos, origen: 'unica', fija_id: null, serie_id: null, saltada: false, editada: false, actualizado_en: new Date().toISOString(), actualizado_desde: 'web' });
+  const SEMANA_PRUEBA = {
+    transmisiones_fijas: [{ id: 'f1', dia_semana: diaSemana(0), hora: '07:00', tipo: 'dominical', datos: { celebrante: 'P. Fijo' }, activa: true }],
+    series: [],
+    transmisiones: [
+      unica('n1', dia(0), '19:00', 'novena', { celebrante: 'P. Novena', dia: 4 }),
+      unica('x1', dia(0), '20:00', 'tipo-borrado', {}),
+      unica('m1', dia(1), '18:30', 'dominical', { celebrante: 'P. Mañana' }),
+      unica('z1', dia(7), '18:30', 'dominical', {})
+    ]
+  };
+  const CLAVE = CLAVE_CA('semana_v1');
+  const abrirCon = async (opciones, valores, abrirOpciones) => {
+    const ctx = await nuevoContexto();
+    const nube = await nubeDePrueba(ctx, [], Object.assign({ semana: SEMANA_PRUEBA }, opciones));
+    const p = await abrirPanelListas(ctx, Object.assign(sesionPrueba(), yaMigrado(), valores), abrirOpciones);
+    return { ctx, nube, p };
+  };
+  const filas = (p, sel) => p.$$eval(sel + ' .rapida .nom', (els) => els.map((e) => e.textContent));
+  const esperarFilas = async (p) => { try { await p.waitForSelector('#semana-hoy .rapida', { timeout: 6000 }); } catch (e) {} };
+  const estado = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), CLAVE_CA('estado_v1'));
+  const foco = (p) => p.evaluate(() => (document.activeElement && (document.activeElement.getAttribute('aria-label') || document.activeElement.id)) || '');
+  const usar = (linea) => `#sec-semana button[aria-label="Usar esta: ${linea}"]`;
+  const apretar = async (p, sel) => { await p.click(sel, { timeout: 3000 }).catch(() => revisar(false, 'no se pudo apretar ' + sel)); await p.waitForTimeout(300); };
+  const abierto = (p) => p.evaluate(() => document.getElementById('dialogo-confirmar').open);
+  const FIJA = '07:00 · Misa dominical', NOVENA = '19:00 · Novena';
+
+  console.log(' · las de hoy salen con hora, tipo y lo que falta; «Usar esta» las carga');
+  {
+    const { ctx, nube, p } = await abrirCon();
+    await esperarFilas(p);
+    igual(await visibleEn(p, '#preparar-datos #sec-semana'), true, 'la sección está en Preparar');
+    igual(((await p.textContent('#sec-semana h3')) || '').trim(), 'Transmisiones de la semana', 'con su título');
+    igual(await p.evaluate(() => !!(document.getElementById('sec-semana').compareDocumentPosition(document.getElementById('sec-listas')) & Node.DOCUMENT_POSITION_FOLLOWING)), true, 'va arriba de «Misas listas»');
+    const hoy = await filas(p, '#semana-hoy');
+    igual(hoy.length, 3, 'hoy hay tres (' + hoy.join(' | ') + ')');
+    igual(hoy[0], FIJA, 'la primera');
+    revisar(hoy[1].startsWith('19:00 · '), 'ordenadas por hora');
+    revisar(/^● Falta/.test((await p.textContent('#semana-hoy .rapida .meta')) || ''), 'dice cuánto falta: ' + (await p.textContent('#semana-hoy .rapida .meta')));
+    revisar(/^Actualizado el \d/.test((await p.textContent('#semana-fecha')) || ''), 'dice de cuándo es: ' + (await p.textContent('#semana-fecha')));
+    igual(await p.getAttribute('#semana-fecha', 'role'), null, 'sin role status');
+    igual((await p.textContent('#semana-hoy .rapida:nth-child(3) .meta') || '').trim(), 'Este tipo ya no está en la parroquia. Cambialo en la web.', 'un tipo que ya no existe lo dice');
+    igual(await p.isDisabled('#semana-hoy .rapida:nth-child(3) button'), true, 'y no se puede usar');
+    await revisar44(p, '#sec-semana button', 'PC 420: ');
+    await captura(p, 'panel_semana_420');
+    // primera vez: no hay con qué comparar, puede preguntar
+    await apretar(p, usar(FIJA));
+    if (await abierto(p)) await apretar(p, '#confirmar-si');
+    let e = await estado(p);
+    igual(e.tipo + ' / ' + e.celebrante, 'dominical / P. Fijo', '«Usar esta» pone el tipo y los datos');
+    igual(await p.inputValue('#rot-persona-t').catch(() => '(sin campo)'), 'P. Fijo', 'y llena los campos');
+    igual(await esperarTexto(p, '#estado-sync', 'Cargada: ' + FIJA, 1000), 'Cargada: ' + FIJA, 'avisa «Cargada»');
+    igual(await foco(p), 'Usar esta: ' + FIJA, 'el foco queda en su botón');
+    igual(await p.evaluate(() => document.getElementById('hoja-preparar').classList.contains('activa')), true, 'y queda en Preparar');
+    const rot = await abrir(ctx, `/${CA}/rotulos.html`);
+    await p.evaluate(() => { s.rotulo = 'persona'; s.rotuloDesde = Date.now(); s.rotuloHasta = 0; guardar(); });
+    try { await rot.waitForFunction(() => /P\. Fijo/.test(document.body.textContent), null, { timeout: 4000 }); } catch (x) {}
+    revisar(/P\. Fijo/.test(await rot.textContent('body')), 'los rótulos de la transmisión lo muestran');
+    await rot.close();
+    // recién cargada: la otra no pregunta, apaga el rótulo y no queda nada de la anterior
+    await apretar(p, usar(hoy[1]));
+    igual(await abierto(p), false, 'sin cambios no pregunta');
+    e = await estado(p);
+    igual([e.tipo, e.celebrante, e.novenaDia, e.rotulo].join(' / '), 'novena / P. Novena / 4 / ninguno', 'cambia de transmisión y apaga el rótulo');
+    igual(nube.pedidos.filter((x) => /transmisiones|series/.test(x) && !x.startsWith('GET ')).length, 0, 'nada se escribe en la semana');
+    igual(nube.urls.filter((u) => /transmisiones|series/.test(u) && /select=(\*|%2A)|claves|token/.test(u)).length, 0, 'sin select=* ni claves');
+    await ctx.close();
+  }
+
+  console.log(' · con cambios sin guardar pregunta');
+  {
+    const { ctx, p } = await abrirCon();
+    await esperarFilas(p);
+    await apretar(p, usar(FIJA));
+    if (await abierto(p)) await apretar(p, '#confirmar-si');
+    const antes = await p.inputValue('#parroquia').catch(() => '');
+    await p.evaluate(() => { s.celebrante = 'Cambiado'; guardar(); llenar(); });
+    await apretar(p, usar(FIJA));
+    igual(await abierto(p), true, 'abre el diálogo del panel');
+    igual(((await p.textContent('#confirmar-pregunta')) || '').trim(), 'Lo que cambiaste y no guardaste se va a perder. ¿Cargar ' + FIJA + ' de todas formas?', 'con el texto de «Cargar»');
+    await apretar(p, '#confirmar-volver');
+    igual((await estado(p)).celebrante, 'Cambiado', '«Volver» no cambia nada');
+    igual(await foco(p), 'Usar esta: ' + FIJA, 'y devuelve el foco');
+    await apretar(p, usar(FIJA));
+    await apretar(p, '#confirmar-si');
+    igual((await estado(p)).celebrante, 'P. Fijo', '«Cargar igual» la carga');
+    igual(await foco(p), 'Usar esta: ' + FIJA, 'con el foco en su botón');
+    igual(await p.inputValue('#parroquia').catch(() => ''), antes, 'lo de la parroquia queda');
+    await ctx.close();
+  }
+
+  console.log(' · los próximos días se abren y se cierran; repintar no pierde el foco');
+  {
+    const { ctx, p, nube } = await abrirCon({}, {}, { ancho: 300 });
+    await esperarFilas(p);
+    igual(await visibleEn(p, '#semana-proximos'), false, 'empiezan cerrados');
+    igual(await p.getAttribute('#semana-mas', 'aria-expanded'), 'false', 'aria-expanded false');
+    igual(((await p.textContent('#semana-mas')) || '').trim(), 'Ver los próximos días', 'el botón lo dice');
+    await apretar(p, '#semana-mas');
+    igual(await visibleEn(p, '#semana-proximos'), true, 'se abren');
+    igual(await p.getAttribute('#semana-mas', 'aria-expanded'), 'true', 'aria-expanded true');
+    igual(((await p.textContent('#semana-mas')) || '').trim(), 'Ocultar los próximos días', 'y cambia el texto');
+    const prox = await filas(p, '#semana-proximos');
+    igual(prox.length, 1, 'solo los seis días siguientes (' + prox.join(' | ') + ')');
+    revisar(/^(Lun|Mar|Mié|Jue|Vie|Sáb|Dom) \d+ · 18:30 · Misa dominical$/.test(prox[0] || ''), 'con el día: ' + prox[0]);
+    await revisar44(p, '#sec-semana button', 'PC 300: ');
+    igual(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#sec-semana *')].every((x) => x.getBoundingClientRect().right <= innerWidth + 1)), true, 'a 300 px no se desborda');
+    await captura(p, 'panel_semana_300');
+    await p.focus(usar(NOVENA).replace('Novena', (await filas(p, '#semana-hoy'))[1].slice(8))).catch(() => revisar(false, 'no se pudo enfocar'));
+    const antes = await foco(p);
+    nube.semana.transmisiones = nube.semana.transmisiones.concat(unica('n2', dia(0), '10:00', 'dominical', {}));
+    await p.evaluate(() => sincronizarGuardadas());
+    await p.waitForFunction(() => document.querySelectorAll('#semana-hoy .rapida').length === 4, null, { timeout: 6000 }).catch(() => {});
+    igual((await filas(p, '#semana-hoy')).length, 4, 'la nueva aparece al sincronizar');
+    igual(await foco(p), antes, 'y el foco sigue en su «Usar esta»');
+    await p.evaluate(() => { window.__nodo = document.querySelector('#semana-hoy .rapida'); pintarSemana(); });
+    igual(await p.evaluate(() => window.__nodo.isConnected), true, 'sin cambios no se repinta');
+    await ctx.close();
+  }
+
+  console.log(' · sin internet sale la copia; al salir se borra');
+  {
+    const { ctx, p } = await abrirCon();
+    await esperarFilas(p);
+    await p.waitForFunction((k) => !!localStorage.getItem(k), CLAVE, { timeout: 4000 }).catch(() => {});
+    const fecha = await p.textContent('#semana-fecha');
+    await ctx.route((u) => /\.supabase\.co$/.test(u.hostname), (r) => r.abort());
+    await p.reload();
+    await p.waitForSelector('[data-tipo="dominical"]', { state: 'attached' });
+    await esperarFilas(p);
+    igual((await filas(p, '#semana-hoy')).length, 3, 'la copia se ve sin red');
+    igual(await p.textContent('#semana-fecha'), fecha, 'con su fecha');
+    await apretar(p, usar(FIJA));
+    if (await abierto(p)) await apretar(p, '#confirmar-si');
+    igual((await estado(p)).celebrante, 'P. Fijo', 'y «Usar esta» anda');
+    const otro = await abrir(ctx, `/${CA}/panel.html`, 420, 900);
+    await esperarFilas(otro);
+    await p.click('[data-hoja="guardadas"]');
+    await p.click('#salir');
+    igual(await p.evaluate((k) => localStorage.getItem(k), CLAVE), null, 'al salir se borra la copia');
+    igual((await filas(p, '#semana-hoy')).length, 0, 'y la lista');
+    await p.click('[data-hoja="preparar"]');
+    igual(await esperarTexto(p, '#semana-aviso', 'Entrá con tu cuenta para ver las transmisiones de la semana.', 2000), 'Entrá con tu cuenta para ver las transmisiones de la semana.', 'y pide entrar');
+    igual(await visibleEn(p, '#semana-mas'), false, 'sin el botón de los próximos días');
+    igual(await esperarTexto(otro, '#semana-aviso', 'Entrá con tu cuenta para ver las transmisiones de la semana.', 2000), 'Entrá con tu cuenta para ver las transmisiones de la semana.', 'el otro panel también se entera');
+    await ctx.close();
+  }
+
+  console.log(' · sin nada hoy y sin copia');
+  {
+    const vacia = { transmisiones_fijas: [], series: [], transmisiones: [] };
+    const a = await abrirCon({ semana: vacia });
+    igual(await esperarTexto(a.p, '#semana-aviso', 'Hoy no hay transmisiones preparadas.'), 'Hoy no hay transmisiones preparadas.', 'sin nada hoy lo dice');
+    igual(await a.p.evaluate(() => [...document.querySelectorAll('#sec-semana [role=list]')].filter((l) => l.getClientRects().length && !l.children.length).length), 0, 'no queda a la vista una lista vacía');
+    await a.ctx.close();
+    const b = await abrirCon({ semana: null });
+    igual(await esperarTexto(b.p, '#semana-aviso', 'Todavía no se bajó la semana.'), 'Todavía no se bajó la semana.', 'con sesión y sin copia lo dice');
+    igual(await esperarTexto(b.p, '#estado-sync', 'Sincronizado'), 'Sincronizado', 'y «Misas listas» se sincroniza igual');
+    await b.ctx.close();
+  }
+
+  console.log(' · modo app y sin semana.js: no hay sección y nada se rompe');
+  {
+    const a = await abrirCon({}, {}, { app: true });
+    await a.p.waitForTimeout(800);
+    igual(await visibleEn(a.p, '#sec-semana'), false, 'modo app: no se ve');
+    igual(a.nube.pedidos.filter((x) => /transmisiones|series/.test(x)).length, 0, 'modo app: no se pide');
+    await a.ctx.close();
+    for (const archivos of [/\/semana\.js/, /\/semana-panel\.js/, /\/semana(-panel)?\.js/]) {
+      const ctx = await nuevoContexto();
+      await ctx.route(archivos, (r) => r.fulfill({ status: 404, body: 'no' }));
+      await nubeDePrueba(ctx, [], { semana: SEMANA_PRUEBA });
+      const p = await abrirPanelListas(ctx, Object.assign(sesionPrueba(), yaMigrado()));
+      igual(await esperarTexto(p, '#estado-sync', 'Sincronizado'), 'Sincronizado', archivos + ' con 404: el panel anda');
+      igual(await visibleEn(p, '#sec-semana'), false, 'y no hay sección');
+      await p.click('[data-hoja="guardadas"]');
+      await p.click('#salir');
+      igual(await visibleEn(p, '#salir'), false, 'y se puede salir');
+      await ctx.close();
+    }
   }
 }
 
@@ -3529,7 +3721,7 @@ async function casoModoAppSinAnimaciones() {
   // --solo=casoX corre solo ese caso (para trabajar en él); la corrida completa es sin la marca
   const solo = (process.argv.find((a) => a.startsWith('--solo=')) || '').slice(7);
   if (solo) {
-    const casos = { casoClasicoIgual, casoPantallasIgual, casoEstiloPantallas, casoEncuadre, casoRotulosDisenos, casoRotulosLugares, casoTipografiasNuevas, casoRevisionFinal, casoPantallasRediseno, casoLineaBase, casoDisenoDatos, casoDisenoFondo, casoDisenoColores, casoDisenoRotulo, casoDisenoProduccion, casoFaltasIguales, casoMisasListas, casoTransicion, casoLetraPorPantalla, casoModoAppSinAnimaciones, casoTitulosCamara, casoFieles };
+    const casos = { casoClasicoIgual, casoPantallasIgual, casoEstiloPantallas, casoEncuadre, casoRotulosDisenos, casoRotulosLugares, casoTipografiasNuevas, casoRevisionFinal, casoPantallasRediseno, casoLineaBase, casoDisenoDatos, casoDisenoFondo, casoDisenoColores, casoDisenoRotulo, casoDisenoProduccion, casoFaltasIguales, casoMisasListas, casoSemanaPanel, casoTransicion, casoLetraPorPantalla, casoModoAppSinAnimaciones, casoTitulosCamara, casoFieles };
     try { await casos[solo](); } catch (e) { console.log('  ✘ la prueba se interrumpió: ' + (e && e.stack || e)); fallos++; }
     await browser.close(); servidor.close();
     console.log('\n(solo ' + solo + ') ' + (fallos + errores.length ? (fallos + errores.length) + ' fallo(s): ' + errores.join(' / ') : 'bien'));
@@ -3578,6 +3770,7 @@ async function casoModoAppSinAnimaciones() {
     await casoRotulosDisenos();
     await casoFaltasIguales();
     await casoMisasListas();
+    await casoSemanaPanel();
     await casoTransicion();
     await casoLetraPorPantalla();
     await casoComunion();

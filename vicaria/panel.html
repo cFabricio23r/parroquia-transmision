@@ -202,7 +202,9 @@ details label{margin-bottom:9px}
 .estado-guardadas{font-size:12px;font-weight:700;color:var(--verde-texto);min-height:16px}
 .estado-guardadas.error{color:var(--ambar)}
 /* misas listas en Preparar */
-#listas{display:flex;flex-direction:column;gap:8px}
+#listas,#semana-hoy,#semana-proximos{display:flex;flex-direction:column;gap:8px}
+#listas[hidden],#semana-hoy[hidden],#semana-proximos[hidden],#sec-semana[hidden],.modo-app #sec-semana{display:none}
+#semana-aviso{margin:0}
 .linea-sync{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .estado-sync{font-size:12px;font-weight:700;color:var(--suave);flex:1;min-width:0}
 .estado-sync.aviso-sync{color:var(--ambar)}
@@ -344,7 +346,7 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
 :root:not(.modo-app) .estado-guardadas{font-size:11px;font-weight:600}
 :root:not(.modo-app) .estado-sync{font-size:11px;font-weight:600}
 /* como en la lista de Guardadas, los botones de «Misas listas» miden 44 px (restricción de accesibilidad del plan) */
-:root:not(.modo-app) #listas button{min-height:44px}
+:root:not(.modo-app) #listas button,:root:not(.modo-app) #sec-semana button{min-height:44px}
 :root:not(.modo-app) dialog{border-radius:4px;padding:12px}
 :root:not(.modo-app) dialog h2{font-size:13px;font-weight:600}
 /* «Entrar con mi cuenta», «Ver todas las misas listas» y los botones de los diálogos miden 44 px también en la PC
@@ -405,6 +407,16 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
     </div>
 
     <div class="revision" id="revision" role="status"></div>
+
+    <!-- Lo que se prepara en la web para esta semana. Solo lectura y solo en la PC (la app tiene su propia lista) -->
+    <div class="seccion" id="sec-semana" hidden>
+      <h3 id="semana-titulo" tabindex="-1">Transmisiones de la semana</h3>
+      <p class="ayuda" id="semana-aviso" hidden></p>
+      <div id="semana-hoy" role="list" aria-label="Hoy"></div>
+      <button type="button" class="enlace" id="semana-mas" aria-expanded="false" aria-controls="semana-proximos">Ver los próximos días</button>
+      <div id="semana-proximos" role="list" aria-label="Los próximos días" hidden></div>
+      <span class="ayuda" id="semana-fecha"></span>
+    </div>
 
     <!-- Misas listas: siempre a la vista, sin apretar Cambiar -->
     <div class="seccion" id="sec-listas">
@@ -567,6 +579,8 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
 <script src="nube.js"></script>
 <script src="nube-cliente.js"></script>
 <script src="guardadas-sync.js"></script>
+<script src="semana.js"></script>
+<script src="semana-panel.js"></script>
 <script>
 /* Modo app: la app Android carga este panel con ?modo=app (o window.modoApp = true) para verlo compacto. */
 if (new URLSearchParams(location.search).get('modo') === 'app' || window.modoApp === true) document.documentElement.classList.add('modo-app');
@@ -1068,6 +1082,11 @@ function hacerCarga(id) {
   const g = leerGuardadas().find((x) => x.id === id);
   const estado = cargarTransmision(id, s);
   if (!estado) { pintarGuardadas(); return; }
+  ponerEstadoCargado(estado, g.nombre);
+  programarSincronizacionGuardadas();
+}
+/* Lo común de «Cargar» y «Usar esta»: pone el estado nuevo y queda en Preparar. */
+function ponerEstadoCargado(estado, nombre) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   s = estado;                       // reemplaza todo el estado; el rótulo queda en «ninguno»
   ultimoMostrado = null;
@@ -1079,8 +1098,7 @@ function hacerCarga(id) {
   pintarGuardadas();
   verEleccion(false);
   abrir('preparar');
-  avisarCargada(g.nombre);
-  programarSincronizacionGuardadas();
+  avisarCargada(nombre);
 }
 /* «Guardar» (o Enter en el nombre). Si el nombre ya existe, pregunta antes en el diálogo del panel; el foco vuelve
    a lo que lo abrió. */
@@ -1187,6 +1205,72 @@ $('guardar-esta').addEventListener('click', () => {
 });
 window.addEventListener('storage', (e) => { if (e.key === CLAVE_GUARDADAS || e.key === CLAVE_PENDIENTES) pintarGuardadas(); });
 
+/* ---------- transmisiones de la semana (solo en la PC y solo lectura; semana-panel.js) ---------- */
+/* Si falta semana.js o semana-panel.js (el respaldo de una app vieja), la sección no aparece y todo lo demás anda. */
+const haySemana = () => typeof haySemanaPanel === 'function' && haySemanaPanel();
+let semanaAbierta = false, firmaSemana = null;
+function filaSemana(item, tipos, conDia) {
+  const tipo = SEMANA.tipoDeClave(tipos, item.tipo);
+  const linea = (conDia ? SEMANA.textoDia(item.fecha) + ' · ' : '') + item.hora + ' · ' + (tipo ? tipo.nombre : item.tipo);
+  const meta = tipo ? SEMANA.textoEstado(SEMANA.contarFaltas(tipo, item.datos)) : 'Este tipo ya no está en la parroquia. Cambialo en la web.';
+  return { item, tipo, linea, meta };
+}
+function pintarFilasSemana(caja, filas) {
+  caja.textContent = '';
+  filas.forEach((f) => {
+    const fila = nuevo('div', 'rapida'); fila.setAttribute('role', 'listitem');
+    const txt = nuevo('div', 'txt');
+    txt.append(nuevo('span', 'nom', f.linea), nuevo('span', 'meta', f.meta));
+    const b = nuevo('button', '', 'Usar esta'); b.type = 'button'; b.dataset.clave = f.item.clave; b.disabled = !f.tipo;
+    b.setAttribute('aria-label', 'Usar esta: ' + f.linea);
+    b.addEventListener('click', () => usarDeSemana(f, b));
+    fila.append(txt, b);
+    caja.append(fila);
+  });
+}
+const botonSemana = (clave) => [...document.querySelectorAll('#sec-semana [data-clave]')].find((b) => b.dataset.clave === clave && b.getClientRects().length > 0);
+/* Se repinta solo si cambió algo que se ve o lo que «Usar esta» pondría. El foco que estaba en un «Usar esta» se conserva. */
+function pintarSemana() {
+  const hay = haySemana();
+  $('sec-semana').hidden = !hay;
+  if (!hay) return;
+  const copia = leerSemanaPanel();
+  const tipos = tiposSemanaPanel();
+  const items = itemsSemanaPanel(copia, fechaLocalPanel(new Date()));
+  const hoy = items.hoy.map((i) => filaSemana(i, tipos, false));
+  const proximos = items.proximos.map((i) => filaSemana(i, tipos, true));
+  const aviso = copia ? (hoy.length ? '' : 'Hoy no hay transmisiones preparadas.')
+    : haySesionGuardadas() ? 'Todavía no se bajó la semana.' : 'Entrá con tu cuenta para ver las transmisiones de la semana.';
+  const fecha = copia ? textoBajadaPanel(copia.bajadaEn) : '';
+  if ($('semana-fecha').textContent !== fecha) $('semana-fecha').textContent = fecha;
+  $('semana-fecha').hidden = !fecha;
+  const firma = JSON.stringify([hoy, proximos, aviso, semanaAbierta]);
+  if (firma === firmaSemana) return;
+  firmaSemana = firma;
+  const activo = document.activeElement;
+  const claveFoco = $('sec-semana').contains(activo) ? activo.dataset.clave : undefined;
+  $('semana-aviso').textContent = aviso;
+  $('semana-aviso').hidden = !aviso;
+  pintarFilasSemana($('semana-hoy'), hoy);
+  $('semana-hoy').hidden = !hoy.length;
+  pintarFilasSemana($('semana-proximos'), proximos);
+  $('semana-proximos').hidden = !semanaAbierta || !proximos.length;
+  $('semana-mas').hidden = !proximos.length;
+  $('semana-mas').textContent = semanaAbierta ? 'Ocultar los próximos días' : 'Ver los próximos días';
+  $('semana-mas').setAttribute('aria-expanded', String(semanaAbierta));
+  if (claveFoco !== undefined) enfocar(botonSemana(claveFoco) || $('semana-titulo'));
+}
+/* «Usar esta»: pone la transmisión en el panel. Con cambios sin guardar pregunta antes, como «Cargar». */
+function usarDeSemana(f, boton) {
+  const usar = () => ponerEstadoCargado(estadoDeSemanaPanel(f.item, f.tipo, s), f.linea);
+  const foco = () => (boton.isConnected ? boton : botonSemana(f.item.clave) || $('semana-titulo'));
+  if (!hayCambiosSinGuardar(s)) { usar(); enfocar(foco()); return; }
+  confirmarEnPanel('Lo que cambiaste y no guardaste se va a perder. ¿Cargar ' + f.linea + ' de todas formas?', 'Cargar igual', usar, foco);
+}
+$('semana-mas').addEventListener('click', () => { semanaAbierta = !semanaAbierta; pintarSemana(); });
+window.addEventListener('storage', (e) => { if (haySemana() && (e.key === CLAVE_SEMANA || e.key === null)) pintarSemana(); });
+setInterval(() => { if (haySemana()) pintarSemana(); }, 60000);   // a medianoche cambia «hoy»
+
 /* ---------- misas listas en la nube (solo en la PC; la app sincroniza de forma nativa) ---------- */
 function pintarSesion() {
   const con = haySesionGuardadas();
@@ -1219,6 +1303,7 @@ function estadoSync(estado, texto) {
   ultimoSync = { estado, texto, aviso: ESTADOS_AVISO.includes(estado) };
   pintarSesion();
   pintarGuardadas();   // una fila pudo pasar a rechazada sin que cambie la lista; también revisa la línea
+  pintarSemana();
 }
 function avisarCargada(nombre) {
   ponerLineaSync('Cargada: ' + nombre, false);
@@ -1447,6 +1532,7 @@ function aplicarParroquia(c) {
   $('cargos').replaceChildren();   // los cargos sugeridos salen de la configuración (o de CARGOS)
   cargosDe().forEach((cargo) => { const o = nuevo('option'); o.value = cargo; $('cargos').append(o); });
   if (!PARROQUIA_NO_EXISTE) llenar();   // refresca lo que sale de la configuración (textos con {fiesta}, etc.)
+  pintarSemana();   // los tipos y sus campos salen de la configuración
 }
 
 escucharEstado((nuevoEstado) => { s = nuevoEstado; llenar(); });
@@ -1458,6 +1544,8 @@ pintarGuardadas();
 iniciarSincronizacionGuardadas({
   alEstado: estadoSync,
   alCambiarLista: pintarGuardadas,
+  alSincronizar: (pid) => (haySemana() ? bajarSemanaPanel(pid).then(pintarSemana) : null),
+  alSalir: () => { if (haySemana()) { borrarSemanaPanel(); pintarSemana(); } },
   enVivo: () => $('hoja-vivo').classList.contains('activa')   // sin sincronización periódica con En vivo abierta
 });
 pintarSesion();
