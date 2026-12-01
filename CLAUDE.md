@@ -56,7 +56,7 @@ y los mensajes van en español.
   datos, rótulos y avisos se quedan. `ESQUEMA` define los textos editables.
 - `obs/estilos.css` — tokens de color en `:root`, componentes y la sección «ANIMACIONES».
 - `herramientas/transiciones/` — `stinger.html` y `stinger_virgen.html` (animación con `window.setFrame(t)`),
-  `render.js` (Playwright → PNG → ffmpeg VP9 con alfa + sonido sintetizado). Punto de transición = mitad de la duración.
+  `render.js` (Playwright → PNG → ffmpeg VP9 con alfa, sin sonido). Punto de transición = mitad de la duración.
   **Solo para `obs/`** (Ciudad Arce sin plataforma): arma los `.webm` de `transiciones/`.
 - `vicaria/transicion.html` + `vicaria/transicion.js` — la transición de cada parroquia de la plataforma, dibujada
   en un canvas de 1920×1080 con su identidad (colores de `paleta()`, logo blanco, nombre y lugar; versión «Con la
