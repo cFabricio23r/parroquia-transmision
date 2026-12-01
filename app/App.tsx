@@ -73,6 +73,9 @@ import { guardarElecciones, leerElecciones } from './src/facebook/elecciones';
 import { chipsFacebook, crearVivoFacebook, extrasElegidos, resumenTira } from './src/facebook/vivo';
 import { ESPERA_GIRO_MS, listoTrasCambio, orientacionPara, pantallaPara, pantallaVisible } from './src/estado/orientacion';
 import type { Escena, EstadoTransmision } from './src/estado/transmision';
+import { almacenReportes } from './src/reportes/almacen';
+import { leerPanelVisto, type PanelVisto } from './src/reportes/panel';
+import { crearSeguidor } from './src/reportes/seguir';
 import { limitarZoom, rangoValido, type RangoZoom } from './src/estado/zoom';
 import AntesDeIniciar, { type EstadoVista } from './src/pantallas/AntesDeIniciar';
 import Ajustes from './src/pantallas/Ajustes';
@@ -86,7 +89,7 @@ import { almacenSemana } from './src/semana/almacen';
 import { SEMANA, TIPOS_COMUNES, type TipoCampos } from './src/semana/nucleo';
 import { avisoBorrada, avisoPendiente, avisoSemana } from './src/semana/avisos';
 import { resumenSemana, TEXTOS_SEMANA } from './src/semana/textos';
-import { itemsHasta, transmisionNueva, type ItemApp } from './src/semana/pendientes';
+import { itemsHasta, transmisionNueva, uuid, type ItemApp } from './src/semana/pendientes';
 import { fechaLocal } from './src/semana/sincronizar';
 import { crearSeguimiento, scriptEditar, scriptUsar } from './src/semana/usar';
 import PrepararVertical from './src/pantallas/PrepararVertical';
@@ -141,6 +144,21 @@ const pantalla = {
   facebookCerro: () => {},
 };
 
+// Lo último que mandó el panel, para el reporte: solo vale para su parroquia.
+let panelVisto: { slug: string; visto: PanelVisto } | null = null;
+
+// El reporte de cada transmisión. Vive fuera de React: si App se vuelve a montar al aire, sigue el mismo.
+const seguidor = crearSeguidor({
+  almacen: almacenReportes,
+  identidad() {
+    const { parroquia, cuenta } = controlSesion.tienda.obtener();
+    return parroquia && cuenta ? { parroquiaId: parroquia.id, usuarioId: cuenta.usuarioId, transmitio: cuenta.nombre } : null;
+  },
+  panel: () => (panelVisto?.slug === controlSesion.tienda.obtener().parroquia?.slug ? (panelVisto?.visto ?? null) : null),
+  nuevoId: uuid,
+  ahora: () => new Date(),
+});
+
 const orq: Orquestador = crearOrquestador({
   // Los ajustes efectivos de la parroquia elegida (plan 3c): rechaza si no hay parroquia.
   leerAjustes: () => leerAjustesDe(controlSesion.tienda.obtener().parroquia),
@@ -156,10 +174,13 @@ const orq: Orquestador = crearOrquestador({
   estadoVivo: (id) => pantalla.estadoVivo(id),
   alFacebook: (v) => pantalla.alFacebook(v),
   facebookCerro: () => pantalla.facebookCerro(),
+  alPaso: seguidor.alPaso,
+  alRespaldo: seguidor.alRespaldo,
 });
 const tienda = orq.tienda;
 // Cerrar sesión con un arranque o un vivo guardado: se cancela y se cierra el vivo (Tarea 10).
 limpiezas.registrar('vivo-facebook', async () => orq.alLimpiarCuenta());
+limpiezas.registrar('seguir-reporte', async (a) => seguidor.soltar(a.tipo === 'parroquia' ? a.parroquia.id : undefined));
 
 // Lo último que se sabe de la batería y la subida, para el registro de rendimiento.
 // App lo actualiza en cada render; el registrador lo lee cada 30 s. Nunca lleva la clave.
@@ -168,7 +189,9 @@ const ultimo: UltimoDePantalla = { bateria: null, cargando: null, mbps: null, kb
 const registrador = crearRegistrador({
   // El armado de la muestra está en registro.ts, con tests (review M10).
   async medir(): Promise<Medida> {
-    return medidaDesde(tienda.obtener(), await medir(), ultimo, new Date());
+    const m = medidaDesde(tienda.obtener(), await medir(), ultimo, new Date());
+    seguidor.alMedida(m);
+    return m;
   },
   abrir: abrirRegistro,
   anotar: anotarRegistro,
@@ -395,6 +418,10 @@ export default function App(p: {
     if (jsonPanel.current === null) return;
     const nuevo = leerEnPanel(jsonPanel.current, tiposRef.current);
     setEnPanel((v) => (mismaEnPanel(v, nuevo) ? v : nuevo));
+    const visto = leerPanelVisto(jsonPanel.current, tiposRef.current);
+    if (visto === null) return;
+    panelVisto = { slug: slugRef.current, visto };
+    seguidor.alPanel(visto);
   }, []);
   useEffect(leerPanel, [semana.tipos, leerPanel]);
   useEffect(() => {
@@ -584,7 +611,10 @@ export default function App(p: {
   // Solo cambia el botón si el nativo lo hizo: si falla, el botón no miente sobre el micrófono.
   const cambiarSilencio = useCallback((si: boolean) => {
     silenciarMicrofono(si).then(
-      () => setSilenciado(si),
+      () => {
+        setSilenciado(si);
+        seguidor.alMicrofono(si);
+      },
       () => undefined,
     );
   }, []);
@@ -840,7 +870,10 @@ export default function App(p: {
 
   // Reloj: un tic por segundo (el reducer lo ignora fuera del aire).
   useEffect(() => {
-    const t = setInterval(() => tienda.despachar({ tipo: 'tic' }), 1000);
+    const t = setInterval(() => {
+      tienda.despachar({ tipo: 'tic' });
+      seguidor.alReloj();
+    }, 1000);
     return () => clearInterval(t);
   }, []);
 

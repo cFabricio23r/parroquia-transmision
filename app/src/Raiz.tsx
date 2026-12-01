@@ -10,7 +10,7 @@ import * as Network from 'expo-network';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, ToastAndroid, View } from 'react-native';
 
 import App from '../App';
 import { almacenAjustes } from './ajustes/almacen';
@@ -29,12 +29,14 @@ import { registrarReportes } from './reportes/subir';
 import { almacenSemana } from './semana/almacen';
 import { registrarSemana } from './semana/sincronizar';
 import { aHayRed } from './estado/red';
-import Aviso, { confirmarCerrarSesion } from './pantallas/acceso/Aviso';
+import Aviso, { avisarReporteSinSubir, confirmarCerrarSesion } from './pantallas/acceso/Aviso';
 import ElegirParroquia from './pantallas/acceso/ElegirParroquia';
 import Entrar from './pantallas/acceso/Entrar';
+import { TEXTOS } from './pantallas/acceso/textos';
 import Portada from './pantallas/Portada';
 import { ESPERA_MAXIMA_MS, fasePortada } from './portada/portada';
 import { crearClientePlataforma, type ClientePlataforma } from './plataforma/cliente';
+import { cerrarConReportes } from './sesion/cerrarConReportes';
 import { controlSesion } from './sesion/control';
 import { guardiaEnVivo } from './sesion/guardia';
 import { crearControlAbrir } from './sincronizar/abrir';
@@ -96,6 +98,20 @@ const sincronizarSemana = config.ok
 registrarLimpiezaCapa(limpiezas, { limpiarTodo });
 // Las casillas de Facebook de cada parroquia se borran con la limpieza de cuentas (Tarea 10).
 registrarElecciones(limpiezas, { borrarElecciones, borrarEleccionesDe });
+
+/** Cerrar sesión: primero se suben los reportes que faltan, o se avisa que se pierden. */
+const cerrarSesion = (): Promise<{ error?: 'en-vivo' }> =>
+  cerrarConReportes({
+    cola: async () => (await almacenReportes.leerCola()).length,
+    subir: () => {
+      ToastAndroid.show(TEXTOS.reporteSinSubir.subiendo, ToastAndroid.LONG);
+      return subidaReportes.subir();
+    },
+    plazoMs: 10_000,
+    avisar: avisarReporteSinSubir,
+    cerrar: () => controlSesion.cerrarSesion(),
+    enVivo: guardiaEnVivo.enVivo,
+  });
 
 function correrMomento(m: Momento): Promise<unknown> | void {
   const base = contextoAhora();
@@ -203,8 +219,8 @@ function Contenido() {
 
   const onMomento = useCallback((m: Momento) => correrMomento(m), []);
   const onCambiarParroquia = useCallback(() => controlSesion.cambiarParroquia(), []);
-  const onCerrarSesion = useCallback(() => controlSesion.cerrarSesion(), []);
-  const cerrarConConfirmacion = useCallback(() => confirmarCerrarSesion(() => void controlSesion.cerrarSesion()), []);
+  const onCerrarSesion = cerrarSesion;
+  const cerrarConConfirmacion = useCallback(() => confirmarCerrarSesion(() => void cerrarSesion()), []);
 
   if (!fuentes) return <View style={[estilos.raiz, { backgroundColor: colores.fondo }]} />;
 

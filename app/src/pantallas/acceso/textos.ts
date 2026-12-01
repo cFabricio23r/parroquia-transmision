@@ -51,6 +51,13 @@ export const TEXTOS = {
     cancelar: 'Cancelar',
     cerrar: 'Cerrar sesión',
   },
+  reporteSinSubir: {
+    titulo: 'Hay un reporte sin subir',
+    cuerpo: 'Si cierras sesión, se pierde.',
+    subiendo: 'Subiendo el reporte…',
+    volver: 'Volver',
+    cerrar: 'Cerrar sesión igual',
+  },
   sinParroquias: {
     titulo: 'Todavía no tienes una parroquia para transmitir',
     cuerpo: 'Pídele a la Pastoral de Comunicaciones que te asigne una.',

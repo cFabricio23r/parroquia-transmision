@@ -17,6 +17,22 @@ export function confirmarCerrarSesion(alConfirmar: () => void): void {
   ]);
 }
 
+/** Queda un reporte sin subir: true si igual se quiere cerrar la sesión. */
+export function avisarReporteSinSubir(): Promise<boolean> {
+  const t = TEXTOS.reporteSinSubir;
+  return new Promise((listo) => {
+    Alert.alert(
+      t.titulo,
+      t.cuerpo,
+      [
+        { text: t.volver, style: 'cancel', onPress: () => listo(false) },
+        { text: t.cerrar, style: 'destructive', onPress: () => listo(true) },
+      ],
+      { cancelable: true, onDismiss: () => listo(false) },
+    );
+  });
+}
+
 export default function Aviso({
   tipo,
   nombre,
