@@ -27,6 +27,7 @@ import { Segmentado } from '../../../../componentes/Segmentado';
 import { useEnvio } from '../../../../componentes/useEnvio';
 import { CabezaSeccion } from '../CabezaSeccion';
 import { useBorrador } from '../ProveedorBorrador';
+import { TarjetaDescarga } from './TarjetaDescarga';
 
 export const TEXTO_APP = 'Lo que usa la app Parroquia en Vivo al transmitir. Se guarda al tocar Guardar; no hace falta publicar.';
 export const MENSAJE_GUARDADO_APP = 'Guardado. Los celulares lo bajan la próxima vez que abren la app con internet.';
@@ -276,6 +277,7 @@ export function SeccionAppTransmision({
         </Caja>
       )}
       <CabezaSeccion titulo="App y transmisión" texto={TEXTO_APP} />
+      <TarjetaDescarga />
       <div className="apt-columnas">
         <div className="apt-izquierda">
           <Grupo

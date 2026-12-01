@@ -25,7 +25,7 @@ describe('parte de arriba del sitio', () => {
     expect(h.match(/href="\/editor\/entrar"/g)!.length).toBeGreaterThanOrEqual(2);
   });
   it('navega a las tres secciones y tiene el botón de modo', () => {
-    for (const n of ['#que-ofrece', '#como-funciona', '#vicaria']) expect(h).toContain(`href="${n}"`);
+    for (const n of ['#que-ofrece', '#como-funciona', '#vicaria', '#descarga']) expect(h).toContain(`href="${n}"`);
     expect(h).toMatch(/<header[\s>]/);
     expect(h).toMatch(/<nav[^>]*aria-label="/);
     expect(h).toMatch(/<button[^>]*type="button"[^>]*aria-label="Cambiar entre modo claro y oscuro"/);
@@ -35,7 +35,7 @@ describe('parte de arriba del sitio', () => {
   });
   it('fuera de la página de inicio, el encabezado lleva a las secciones de /', () => {
     const otra = html(<EncabezadoSitio />);
-    for (const n of ['#que-ofrece', '#como-funciona', '#vicaria']) expect(otra).toContain(`href="/${n}"`);
+    for (const n of ['#que-ofrece', '#como-funciona', '#vicaria', '#descarga']) expect(otra).toContain(`href="/${n}"`);
   });
   it('la portada avisa a la vista que es un ejemplo y no una transmisión en directo', () => {
     expect(h).toMatch(/<b>Ejemplo<\/b> Así se ve una transmisión\. No es en directo\./);

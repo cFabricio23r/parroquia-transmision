@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { GALERIA, HORARIO, IMG, NAVEGACION, OFRECE, PASOS, RUTA_ENTRAR } from '../../lib/sitio/contenido';
+import { GALERIA, HORARIO, IMG, NAVEGACION, OFRECE, PASOS, PASOS_DESCARGA, RUTA_ENTRAR } from '../../lib/sitio/contenido';
 
 const carpeta = resolve(__dirname, '..', '..', 'estaticos', 'sitio', 'img');
 
@@ -34,14 +34,15 @@ describe('contenido del sitio', () => {
     }
     expect(IMG('compartir.jpg')).toBe('/sitio/img/compartir.jpg');
   });
-  it('tres pasos, tres enlaces de navegación y la entrada al editor', () => {
+  it('tres pasos, cuatro enlaces de navegación y la entrada al editor', () => {
     expect(PASOS).toHaveLength(3);
-    expect(NAVEGACION.map((n) => n.href)).toEqual(['#que-ofrece', '#como-funciona', '#vicaria']);
+    expect(NAVEGACION.map((n) => n.href)).toEqual(['#que-ofrece', '#como-funciona', '#vicaria', '#descarga']);
+    expect(PASOS_DESCARGA).toHaveLength(3);
     expect(RUTA_ENTRAR).toBe('/editor/entrar');
   });
   it('no dice nada con fecha, con cifras de audiencia ni con voseo', () => {
-    const todo = JSON.stringify({ NAVEGACION, HORARIO, GALERIA, OFRECE, PASOS });
-    for (const mal of ['viendo', 'noviembre', 'diciembre de 20', 'Adviento', 'San José', 'Parroquia Prueba', 'Descargar', 'vos ', 'tenés', 'querés']) {
+    const todo = JSON.stringify({ NAVEGACION, HORARIO, GALERIA, OFRECE, PASOS, PASOS_DESCARGA });
+    for (const mal of ['viendo', 'noviembre', 'diciembre de 20', 'Adviento', 'San José', 'Parroquia Prueba', 'vos ', 'tenés', 'querés']) {
       expect(todo, mal).not.toContain(mal);
     }
   });

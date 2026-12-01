@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import './estilos/sitio.css';
 import { IMG } from '../lib/sitio/contenido';
 import { ComoFunciona } from './sitio/ComoFunciona';
+import { Descarga } from './sitio/Descarga';
 import { Horario } from './sitio/Horario';
 import { Invitacion } from './sitio/Invitacion';
 import { MarcoSitio } from './sitio/MarcoSitio';
@@ -35,6 +36,7 @@ export default function PaginaInicio() {
         <QueOfrece />
         <ComoFunciona />
         <Vicaria />
+        <Descarga />
         <Invitacion />
       </main>
     </MarcoSitio>

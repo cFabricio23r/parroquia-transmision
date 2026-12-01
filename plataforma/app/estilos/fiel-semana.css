@@ -171,6 +171,10 @@
 .apt-clave-guardada > .pv-boton { margin: 0 -6px 0 auto; }
 .apt-guardar { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex-wrap: wrap; }
 .apt-guardado { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--pv-verde-chip-texto); }
+.apt-descarga { display: flex; align-items: center; gap: 20px; }
+.apt-descarga-qr { flex: none; border: 1px solid var(--pv-borde); border-radius: var(--pv-radio-medio); }
+.apt-descarga-textos { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.apt-descarga-enlace { font-weight: 600; overflow-wrap: anywhere; }
 .apt-angosta { max-width: 760px; }
 
 /* ==== «¿Dónde sale la misa?» ==== */
@@ -220,6 +224,7 @@
   .sem-cajon-pie { padding: 12px 16px; flex-wrap: wrap; }
   .sem-cajon-nota { flex: 1 1 100%; }
   .sem-sueltos, .sem-par, .sem-par--ancho { grid-template-columns: minmax(0, 1fr); }
+  .apt-descarga-qr { display: none; }
   .apt-par { grid-template-columns: minmax(0, 1fr); }
   .apt-clave-guardada > .pv-boton { margin-right: -10px; }
 }

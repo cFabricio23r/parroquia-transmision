@@ -387,6 +387,20 @@ html[data-st-tema="claro"]:has(.sitio), html[data-st-tema="claro"]:has(.sitio) b
 .sitio .st-siguiente { color: var(--st-tinta-media); }
 .sitio .st-siguiente .lead { border: 1px dashed var(--st-linea-2); border-radius: 8px; width: 44px; height: 32px; }
 
+/* Descarga la app */
+.sitio .st-descarga { padding-top: 88px; padding-bottom: 88px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 72px; align-items: center; }
+.sitio .st-descarga-boton { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin-top: 28px; }
+.sitio .st-descarga-boton span { font-size: 14px; line-height: 20px; color: var(--st-tinta-suave); }
+.sitio .st-descarga-pasos { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.sitio .st-descarga-pasos li { display: flex; gap: 12px; }
+.sitio .st-descarga-numero { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--st-linea-2); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--st-primario); }
+.sitio .st-descarga-pasos h3 { font-size: 16px; line-height: 28px; font-weight: 700; }
+.sitio .st-descarga-pasos p { font-size: 14px; line-height: 22px; color: var(--st-tinta-suave); margin-top: 2px; }
+.sitio .st-descarga-qr { align-items: center; gap: 4px; padding: 24px 24px 20px; border: 1px solid var(--st-linea); border-radius: 12px; background: var(--st-fondo); text-align: center; }
+.sitio .st-descarga-qr svg { border-radius: 8px; margin-bottom: 12px; }
+.sitio .st-descarga-qr b { font-size: 16px; line-height: 24px; }
+.sitio .st-descarga-qr span { font-size: 13px; line-height: 20px; color: var(--st-tinta-suave); }
+
 /* Páginas legales (/privacidad, /terminos, /eliminar-datos) */
 .sitio .st-legal { max-width: 760px; margin: 0 auto; padding: 72px 40px 96px; }
 .sitio .st-legal-cabeza { display: flex; flex-direction: column; gap: 14px; padding-bottom: 28px; border-bottom: 1px solid var(--st-linea); }
@@ -430,6 +444,15 @@ html[data-st-tema="claro"]:has(.sitio), html[data-st-tema="claro"]:has(.sitio) b
 .sitio .chip-warn::before { background: var(--st-aviso); }
 .sitio .st-warn { background: var(--st-aviso); }
 
+/* Con cuatro enlaces el crédito no cabe al lado: pasa a la franja de abajo. */
+@media (min-width: 1101px) and (max-width: 1340px) {
+  .sitio .lp-nav { height: auto; flex-direction: column; align-items: stretch; }
+  .sitio .st-nav { height: 72px; }
+  .sitio .st-nav > span.st-solo-ancho { display: none; }
+  .sitio .st-nav > .links { margin-left: auto; }
+  .sitio .st-credito-movil { display: flex; align-items: center; min-height: 40px; padding: 8px 40px; border-top: 1px solid var(--st-linea); background: var(--st-superficie); }
+}
+
 /* ---------- Ancho medio: la portada y las secciones de dos columnas se apilan ---------- */
 @media (max-width: 1100px) {
   .sitio .lp-nav .st-solo-ancho { display: none; }
@@ -442,6 +465,8 @@ html[data-st-tema="claro"]:has(.sitio), html[data-st-tema="claro"]:has(.sitio) b
   .sitio .st-portada-aire { max-width: 640px; }
   .sitio .st-ofrece-cabeza { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .sitio .st-vicaria { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .sitio .st-descarga { gap: 48px; }
+  .sitio .st-descarga-pasos { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .sitio .st-galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sitio .st-pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 32px; }
   .sitio .how-line::before { right: 0; }
@@ -489,6 +514,10 @@ html[data-st-tema="claro"]:has(.sitio), html[data-st-tema="claro"]:has(.sitio) b
   .sitio .how-line::before { display: none; }
   .sitio .how-when { margin-top: -13px; margin-left: 18px; }
   .sitio .st-vicaria { padding-top: 56px; padding-bottom: 56px; }
+  .sitio .st-descarga { padding-top: 56px; padding-bottom: 56px; grid-template-columns: minmax(0, 1fr); }
+  /* El celular ya es donde se instala: el QR sobra. */
+  .sitio .st-descarga-qr { display: none; }
+  .sitio .st-descarga-boton .btn { width: 100%; }
   .sitio .st-banda { padding-top: 56px; padding-bottom: 56px; }
   .sitio .st-banda .btn { width: 100%; }
   .sitio .st-pie { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 32px; padding-bottom: 36px; }

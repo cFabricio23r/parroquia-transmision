@@ -18,6 +18,16 @@ const html = renderToStaticMarkup(
 );
 const input = (id: string) => html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0] ?? '';
 
+describe('App y transmisión: descarga de la app', () => {
+  it('va arriba de todo, con el enlace propio, «Copiar enlace» y el QR', () => {
+    expect(html).toMatch(/<a class="pv-boton pv-boton--primario" href="\/app" target="_blank" rel="noopener">/);
+    expect(html).toContain('Descargar para Android');
+    expect(html).toContain('Copiar enlace');
+    expect(html).toContain('aria-label="Código QR para descargar la app"');
+    expect(html.indexOf('apt-descarga')).toBeLessThan(html.indexOf('apt-facebook'));
+  });
+});
+
 describe('App y transmisión: Chrome no autocompleta', () => {
   it('no hay ningún campo de contraseña', () => {
     expect(input('app-clave')).not.toBe('');

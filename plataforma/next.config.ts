@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { NextConfig } from 'next';
+import { DRIVE_APP, RUTA_APP } from './lib/descarga-app';
 
 /*
   vicaria/vercel.json es la única fuente de verdad de los rewrites y headers de las pantallas
@@ -20,6 +21,10 @@ const config: NextConfig = {
       { source: '/:slug/guardadas-nucleo.js', destination: '/semana.js' },
     ];
     return [...(reglas.rewrites ?? []), ...appVieja];
+  },
+  async redirects() {
+    // No permanente: el navegador no la guarda, y el archivo puede cambiar de lugar.
+    return [{ source: RUTA_APP, destination: DRIVE_APP, permanent: false }];
   },
   async headers() {
     // El editor solo se deja enmarcar por el propio sitio (contra clickjacking). Solo /editor: las

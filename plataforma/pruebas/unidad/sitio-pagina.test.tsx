@@ -22,8 +22,8 @@ describe('página de inicio', () => {
     // React adelanta un <link rel="preload"> de la imagen de la portada; la raíz sigue siendo una sola.
     expect(h.match(/<div class="sitio">/g)).toHaveLength(1);
   });
-  it('las tres secciones de la navegación existen', () => {
-    for (const id of ['que-ofrece', 'como-funciona', 'vicaria']) expect(h).toContain(`id="${id}"`);
+  it('las cuatro secciones de la navegación existen', () => {
+    for (const id of ['que-ofrece', 'como-funciona', 'vicaria', 'descarga']) expect(h).toContain(`id="${id}"`);
   });
   it('lleva a iniciar sesión desde el encabezado, la portada y la invitación', () => {
     expect(h.match(/href="\/editor\/entrar"/g)!.length).toBeGreaterThanOrEqual(3);
@@ -47,14 +47,13 @@ describe('página de inicio', () => {
       expect(texto, frase).toContain(frase);
     }
   });
-  it('no dice nada falso: sin fechas, sin audiencia, sin «en vivo ahora», sin parroquias de ejemplo ni descarga', () => {
+  it('no dice nada falso: sin fechas, sin audiencia, sin «en vivo ahora», sin parroquias de ejemplo', () => {
     for (const mal of [
       'viendo',
       'noviembre',
       'Adviento',
       'San José',
       'Parroquia Prueba',
-      'Descargar la app',
       'EN VIVO',
       'En vivo ahora',
       'Borrador',
@@ -67,6 +66,13 @@ describe('página de inicio', () => {
       expect(atributos, mal).not.toContain(mal);
     }
     expect(atributos.length).toBeGreaterThan(400);
+  });
+  it('ofrece la app con el enlace propio y un QR con nombre', () => {
+    expect(h).toMatch(/<a class="btn btn-primary btn-lg[^"]*" href="\/app"[^>]*>Descargar para Android/);
+    expect(texto).toContain('Android 7 o más nuevo');
+    expect(atributos).toContain('Código QR para descargar la app');
+    expect(h.indexOf('id="descarga"')).toBeGreaterThan(h.indexOf('id="vicaria"'));
+    expect(h.indexOf('id="descarga"')).toBeLessThan(h.indexOf('st-invitacion-titulo'));
   });
   it('quien no tiene invitación tiene un enlace para pedir acceso, y las ilustraciones se anuncian como tales', () => {
     expect(h).toMatch(new RegExp(`<a class="st-banda-contacto" href="${CONTACTO.href}"[^>]*>Escríbenos por Facebook para pedir acceso</a>`));

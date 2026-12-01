@@ -20,6 +20,7 @@ const TRAZOS = {
       <path d="M8 20h8" />
     </>
   ),
+  descargar: <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
   listo: <path d="m5 12 5 5 9-10" />,
   ocultar: <path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.3 4M6.3 6.3C3.6 8 2 12 2 12s4 7 10 7c1.6 0 3-.4 4.3-1" />,
 } as const;

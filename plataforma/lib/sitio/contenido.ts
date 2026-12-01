@@ -15,6 +15,7 @@ export const NAVEGACION = [
   { href: '#que-ofrece', texto: 'Qué ofrece' },
   { href: '#como-funciona', texto: 'Cómo funciona' },
   { href: '#vicaria', texto: 'Para la vicaría' },
+  { href: '#descarga', texto: 'Descarga la app' },
 ] as const;
 
 /** Las transmisiones habituales del templo parroquial de Ciudad Arce. */
@@ -86,6 +87,12 @@ export const GALERIA = [
     titulo: 'Una despedida',
     texto: 'Gracias despide a quienes acompañaron. También hay Portada de la fiesta patronal y crédito de Producción.',
   },
+] as const;
+
+export const PASOS_DESCARGA = [
+  { titulo: 'Descarga el archivo', texto: 'En la página de Drive toca Descargar. Si avisa que es una app, acepta.' },
+  { titulo: 'Permite la instalación', texto: 'Abre el archivo. Si Android lo pregunta, permite instalar apps de este origen y toca Instalar.' },
+  { titulo: 'Entra con tu cuenta', texto: 'Usa el correo y la contraseña de tu invitación. Son los mismos del editor.' },
 ] as const;
 
 export const PASOS = [
