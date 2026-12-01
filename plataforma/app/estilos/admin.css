@@ -94,7 +94,7 @@
 
 /* ==== Rediseño, tanda 3 (segunda mitad): Administración ==== */
 /* La página no se estira sin límite en pantallas muy anchas. */
-.pv-admin { width: 100%; max-width: 1440px; margin: 0 auto; padding-top: 28px; padding-bottom: 40px; }
+.pv-admin { width: 100%; max-width: 1440px; margin: 0 auto; }
 .pv-admin--solo { margin: 0; }
 .pv-admin-cabeza { min-height: 44px; }
 /* Filas con el mismo alto. */
@@ -114,7 +114,6 @@
 .pv-admin-fb-nota { font-weight: 400; }
 .pv-admin .pv-tabla .pv-admin-fb { gap: 4px; }
 /* Registro: la hora en cifras alineadas y el «qué hizo» con aire. */
-.pv-tabla--registro .pv-tabla-fila { padding: 10px 18px; }
 .pv-tabla--registro .pv-tabla-fila:not(.pv-tabla-cabecera) { min-height: 48px; font-size: 13.5px; }
 .pv-tabla--registro [role='cell']:first-child { font-variant-numeric: tabular-nums; }
 .pv-admin-anuncio { border-left: 4px solid var(--pv-verde); }

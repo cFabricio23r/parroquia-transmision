@@ -598,8 +598,8 @@
   .pv-resumen-links:not(.pv-publicar-links) .pv-resumen-link-etiqueta { flex: 0 0 230px; font-size: 14px; color: var(--pv-texto); }
   .pv-resumen-links:not(.pv-publicar-links) .pv-resumen-link { min-height: 52px; padding: 6px 0; }
 }
-/* «Ver la última versión publicada»: la pantalla a lo ancho del diálogo, con su aro. */
-.pv-version-marco { width: 100%; height: auto; aspect-ratio: 16 / 9; box-shadow: 0 0 0 1px var(--pv-borde); }
+/* «Ver la última versión publicada»: la pantalla (448 × 252) al centro del diálogo, con su aro. */
+.pv-version-marco { margin-inline: auto; box-shadow: 0 0 0 1px var(--pv-borde); }
 
 /* Avisos del guardado: el conflicto con la raya roja y sus dos botones a la derecha del texto. */
 .pv-aviso-guardado { max-width: 880px; }
