@@ -3394,7 +3394,7 @@ async function casoTransicion() {
     await a.ctx.close();
     return d;
   })();
-  for (const [consulta, espera] of [['?duracion=1', 1], ['?version=logo&duracion=3&modo=app', 3], ['?duracion=9', deLaParroquia]]) {
+  for (const [consulta, espera] of [['?duracion=1', 1], ['?version=logo&duracion=3&modo=app', 3], ['?duracion=5', 5], ['?duracion=9', deLaParroquia]]) {
     const a = await abrirT(CA, CONFIG[CA], consulta);
     igual(await a.p.evaluate(() => window.transicion.duracion), espera, 'duración con ' + consulta);
     await a.ctx.close();

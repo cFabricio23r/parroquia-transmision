@@ -354,7 +354,7 @@ Opcional. Si viene, trae las dos claves:
 | Clave | Qué es |
 |---|---|
 | `version` | `"logo"` (solo el logo) o `"patrono"` (con la imagen del patrono). Sin imagen del patrono se dibuja la del logo, sin error. |
-| `duracion` | `1`, `2` o `3` (segundos). La pantalla queda tapada a la mitad: 500, 1000 o 1500 ms. |
+| `duracion` | `1`, `2`, `3`, `4` o `5` (segundos). La pantalla queda tapada a la mitad: de 500 a 2500 ms. |
 
 Sin este bloque es la del logo y dura 2 s.
 

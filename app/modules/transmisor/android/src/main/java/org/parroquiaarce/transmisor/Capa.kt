@@ -46,6 +46,8 @@ object Capa {
   // valores de siempre, para una copia vieja de la página que no dice su duración.
   private const val CORTE_MS = 1000L
   private const val DURACION_MS = 2000L
+  // Lo más que dura una transición, en segundos (DURACIONES_TRANSICION de vicaria/transicion.js).
+  private const val MAX_SEGUNDOS = 5
   // Si la escena nueva no terminó de cargar, se espera con el logo quieto hasta este tope.
   private const val MAX_CARGA_MS = 3000L
   private const val REVISAR_MS = 50L
@@ -109,7 +111,7 @@ object Capa {
 
   /** Elige la transición; vale desde el próximo cambio de escena. Un tipo o una duración desconocidos se rechazan. */
   fun fijarTransicion(tipo: String, segundos: Int) {
-    require(tipo in TRANSICIONES && segundos in 1..3) { "Transición desconocida." }
+    require(tipo in TRANSICIONES && segundos in 1..MAX_SEGUNDOS) { "Transición desconocida." }
     if (tipo == tipoTransicion && segundos == segundosTransicion) return
     val w = transicion
     val antes = if (w != null) urlTransicion() else null
@@ -291,19 +293,19 @@ object Capa {
 
   /**
    * `(corte, duración)` en ms a partir de lo que devuelve `reproducir() && window.transicion.duracion`
-   * (un JSON: "1", "2", "3", o "false" / "null" si no está lista o es una copia vieja de la página).
+   * (un JSON: "1" a "5", o "false" / "null" si no está lista o es una copia vieja de la página).
    * Cualquier otra cosa da los valores de siempre (1000 y 2000).
    */
   private fun tiempos(resultado: String?): Pair<Long, Long> {
     val n = resultado?.trim()?.toDoubleOrNull()
-    if (n == null || n != Math.floor(n) || n < 1 || n > 3) return Pair(CORTE_MS, DURACION_MS)
+    if (n == null || n != Math.floor(n) || n < 1 || n > MAX_SEGUNDOS) return Pair(CORTE_MS, DURACION_MS)
     val duracion = n.toLong() * 1000L
     return Pair(duracion / 2, duracion)
   }
 
   /**
    * Transición hacia `escena`, con la duración que publicó la parroquia. Llama a `listo` al terminar
-   * (1, 2 o 3 s), o enseguida si ya se ve esa escena.
+   * (1 a 5 s), o enseguida si ya se ve esa escena.
    */
   fun cambiarEscena(escena: String, listo: () -> Unit, fallo: (CodedException) -> Unit) {
     require(escena in PAGINAS) { "Escena desconocida." }

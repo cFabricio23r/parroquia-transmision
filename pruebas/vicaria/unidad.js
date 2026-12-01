@@ -4318,18 +4318,8 @@ grupo('transicion', () => {
     assert.equal(c[2], '#8a1c2b');
     assert.deepEqual(c[3], { de: '#4b0f18', a: '#8a1c2b' });
   });
-  prueba('sonidoTransicion: 96000 muestras por canal, pico 0,6 y siempre igual', () => {
-    const a = x.sonidoTransicion(48000, 2);
-    assert.equal(a.izq.length, 96000);
-    assert.equal(a.der.length, 96000);
-    let pico = 0;
-    for (let i = 0; i < 96000; i++) pico = Math.max(pico, Math.abs(a.izq[i]), Math.abs(a.der[i]));
-    assert.ok(Math.abs(pico - 0.6) <= 0.01, 'pico ' + pico);
-    const b = x.sonidoTransicion(48000, 2);
-    for (let i = 0; i < 96000; i += 997) {
-      assert.equal(a.izq[i], b.izq[i]);
-      assert.equal(a.der[i], b.der[i]);
-    }
+  prueba('la transición no tiene sonido', () => {
+    assert.equal(x.sonidoTransicion, undefined);
   });
   prueba('versionesTransicion: la del patrono solo con su imagen', () => {
     assert.deepEqual(plano(x.versionesTransicion(CONFIG_CIUDAD_ARCE)), ['logo', 'patrono']);
@@ -4348,10 +4338,10 @@ grupo('transicion elegible', () => {
   const con = (t) => Object.assign({}, CONFIG_CIUDAD_ARCE, { transicion: t });
   const errs = (t) => Array.from(p.validarConfig(con(t)).errores);
   const MSJ_VERSION = 'La versión de la transición (transicion.version) debe ser «logo» o «patrono».';
-  const MSJ_DURACION = 'La duración de la transición (transicion.duracion) debe ser 1, 2 o 3 segundos.';
+  const MSJ_DURACION = 'La duración de la transición (transicion.duracion) debe ser 1, 2, 3, 4 o 5 segundos.';
 
-  prueba('DURACIONES_TRANSICION son 1, 2 y 3', () => {
-    assert.deepEqual(plano(x.DURACIONES_TRANSICION), [1, 2, 3]);
+  prueba('DURACIONES_TRANSICION van de 1 a 5', () => {
+    assert.deepEqual(plano(x.DURACIONES_TRANSICION), [1, 2, 3, 4, 5]);
   });
   prueba('ajustesTransicion por defecto: logo y 2 s', () => {
     assert.deepEqual(plano(x.ajustesTransicion({})), { version: 'logo', duracion: 2 });
@@ -4367,14 +4357,14 @@ grupo('transicion elegible', () => {
     assert.deepEqual(plano(x.ajustesTransicion(c)), { version: 'logo', duracion: 1 });
   });
   prueba('ajustesTransicion ignora valores raros', () => {
-    for (const d of [2.5, '2', 0, 4, null]) {
+    for (const d of [2.5, '2', 0, 6, null]) {
       assert.equal(x.ajustesTransicion(con({ version: 'logo', duracion: d })).duracion, 2, 'duracion ' + d);
     }
     assert.equal(x.ajustesTransicion(con({ version: 'otra', duracion: 3 })).version, 'logo');
     assert.equal(x.ajustesTransicion(con('logo')).duracion, 2);
   });
   prueba('validarConfig acepta la transición elegida', () => {
-    assert.deepEqual(errs({ version: 'logo', duracion: 1 }), []);
+    for (const d of [1, 2, 3, 4, 5]) assert.deepEqual(errs({ version: 'logo', duracion: d }), [], 'duracion ' + d);
     assert.deepEqual(Array.from(p.validarConfig(CONFIG_CIUDAD_ARCE).errores), []);
   });
   prueba('validarConfig acepta el patrono aunque no haya imagen', () => {
@@ -4383,7 +4373,7 @@ grupo('transicion elegible', () => {
     assert.deepEqual(Array.from(p.validarConfig(c).errores), []);
   });
   prueba('validarConfig rechaza una duración rara', () => {
-    for (const d of [2.5, '2', 0, 4]) assert.deepEqual(errs({ version: 'logo', duracion: d }), [MSJ_DURACION], 'duracion ' + d);
+    for (const d of [2.5, '2', 0, 6]) assert.deepEqual(errs({ version: 'logo', duracion: d }), [MSJ_DURACION], 'duracion ' + d);
     assert.deepEqual(errs({ version: 'logo' }), [MSJ_DURACION]);
   });
   prueba('validarConfig rechaza una versión rara', () => {

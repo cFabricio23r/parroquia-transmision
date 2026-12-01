@@ -21,7 +21,7 @@ function versionesTransicion(c) {
 }
 
 /* Las duraciones que la parroquia puede elegir (mejora 6), en segundos. */
-const DURACIONES_TRANSICION = [1, 2, 3];
+const DURACIONES_TRANSICION = [1, 2, 3, 4, 5];
 
 /* La transición que eligió la parroquia: { version, duracion }. Sin elección, o con algo raro, logo y 2 s;
    el patrono solo si la parroquia tiene su imagen (si no, el logo, con la duración elegida). */
@@ -193,41 +193,4 @@ function dibujarTransicion(g, t, d) {
   }
   g.restore();
   return salida;
-}
-
-/* El sonido de la transición: el mismo de render.js (soplo suave + campanita, misma semilla), en dos canales
-   de `frecuencia` muestras por segundo durante `duracion` s, con el pico en 0,6. */
-function sonidoTransicion(frecuencia, duracion) {
-  const sr = frecuencia, D = duracion, n = Math.floor(sr * D), s = D / 1.2;
-  let semilla = 7;
-  const azar = () => { semilla = (semilla * 1664525 + 1013904223) % 4294967296; return semilla / 4294967296 * 2 - 1; };
-  const L = new Float32Array(n), R = new Float32Array(n);
-  let p = 0, q = 0, max = 0;
-  const mezcla = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const env = Math.exp(-(((t - 0.42 * s) / (0.17 * s)) ** 2)) * 0.9 + Math.exp(-(((t - 0.86 * s) / (0.15 * s)) ** 2)) * 0.6;
-    const corte = 600 + 3400 * Math.exp(-(((t - 0.45 * s) / (0.2 * s)) ** 2)) + 1800 * Math.exp(-(((t - 0.86 * s) / (0.18 * s)) ** 2));
-    const a = 1 - Math.exp(-2 * Math.PI * corte / sr);
-    p += a * (azar() - p); q += a * (p - q);
-    mezcla[i] = (p - 0.6 * q) * env;
-    max = Math.max(max, Math.abs(mezcla[i]));
-  }
-  const t0 = 0.55 * s; let maxC = 0; const camp = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const tt = i / sr - t0; if (tt < 0) continue;
-    let c = 0;
-    for (const [f, amp] of [[1318.5, 1], [1975.5, 0.45], [2637, 0.25], [659.25, 0.35]]) c += amp * Math.sin(2 * Math.PI * f * tt) * Math.exp(-tt * 3.0);
-    camp[i] = c * Math.min(1, tt / 0.004); maxC = Math.max(maxC, Math.abs(camp[i]));
-  }
-  let maxF = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const m = (0.55 * mezcla[i] / max + 0.35 * camp[i] / maxC) * Math.min(1, Math.max(0, (D - t) / 0.2));
-    const pan = 1 - t / D;
-    L[i] = m * (0.6 + 0.4 * (1 - pan)); R[i] = m * (0.6 + 0.4 * pan);
-    maxF = Math.max(maxF, Math.abs(L[i]), Math.abs(R[i]));
-  }
-  for (let i = 0; i < n; i++) { L[i] = L[i] / maxF * 0.6; R[i] = R[i] / maxF * 0.6; }
-  return { izq: L, der: R };
 }

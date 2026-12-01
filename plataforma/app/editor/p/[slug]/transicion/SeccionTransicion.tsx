@@ -6,11 +6,9 @@
 import { useEffect, useState } from 'react';
 import {
   armarTransicion,
-  FRECUENCIA_SONIDO,
   nombreArchivoTransicion,
   puedeArmarTransicion,
   transicionDeBorrador,
-  type SonidoTransicion,
   type VersionTransicion,
 } from '../../../../../lib/editor/transicion';
 import { Boton } from '../../../../componentes/Boton';
@@ -32,14 +30,13 @@ const ERROR_ARMAR = 'No se pudo armar el video. Espera a que se vea la vista pre
 /** Lo que expone vicaria/transicion.html dentro del iframe de la vista previa. */
 interface VentanaTransicion extends Window {
   transicion?: { listo: Promise<void>; cuadro(t: number): unknown; duracion?: number | null };
-  sonidoTransicion?: (frecuencia: number, duracion: number) => SonidoTransicion;
 }
 
 /** La ventana de la vista previa, cuando ya muestra la transición en la versión pedida. */
 function ventanaDeLaVistaPrevia(version: VersionTransicion): VentanaTransicion | null {
   const marco = document.querySelector<HTMLIFrameElement>('iframe.pv-previa-marco');
   const w = marco?.contentWindow as VentanaTransicion | null | undefined;
-  if (!w || !w.transicion || !w.sonidoTransicion) return null;
+  if (!w || !w.transicion) return null;
   if (!w.location.search.includes(`version=${version}`)) return null;
   return w;
 }
@@ -77,7 +74,7 @@ export function SeccionTransicion() {
     setArmando(true);
     try {
       const w = ventanaDeLaVistaPrevia(version);
-      if (!w?.transicion || !w.sonidoTransicion) throw new Error('La vista previa no está lista.');
+      if (!w?.transicion) throw new Error('La vista previa no está lista.');
       await w.transicion.listo;
       const transicion = w.transicion;
       // el borrador llega a la vista previa por mensaje: si todavía tiene la duración de antes, no se arma
@@ -89,7 +86,6 @@ export function SeccionTransicion() {
           transicion.cuadro(t);
           return lienzo;
         },
-        w.sonidoTransicion(FRECUENCIA_SONIDO, duracion),
         duracion,
       );
       bajar(archivo, nombreArchivoTransicion(datos.slug, version));
@@ -127,7 +123,7 @@ export function SeccionTransicion() {
                 {NOTA_SIN_NAVEGADOR}
               </span>
             ) : (
-              <span id="pv-transicion-formato" className="pv-campo-ayuda">{`Video .webm con transparencia · ${duracion} s`}</span>
+              <span id="pv-transicion-formato" className="pv-campo-ayuda">{`Video .webm con transparencia, sin sonido · ${duracion} s`}</span>
             )}
             {error && (
               <span className="pv-campo-error" role="alert">

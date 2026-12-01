@@ -723,7 +723,7 @@ function _validarTitulosCamara(t, errores) {
   t.forEach((x, i) => _textoCorto(x, 'titulosCamara[' + i + ']', errores, true, 40));
 }
 
-/* Transición elegible (mejora 6, 2026-11-28): opcional; si viene, { version: 'logo' | 'patrono', duracion: 1 | 2 | 3 }.
+/* Transición elegible (mejora 6, 2026-11-28): opcional; si viene, { version: 'logo' | 'patrono', duracion: 1 | 2 | 3 | 4 | 5 }.
    El patrono sin imagen es válido: transicion.js dibuja entonces la del logo. */
 function _validarTransicion(t, errores) {
   if (t === undefined) return;
@@ -735,8 +735,8 @@ function _validarTransicion(t, errores) {
   if (t.version !== 'logo' && t.version !== 'patrono') {
     errores.push('La versión de la transición (transicion.version) debe ser «logo» o «patrono».');
   }
-  if (![1, 2, 3].includes(t.duracion)) {
-    errores.push('La duración de la transición (transicion.duracion) debe ser 1, 2 o 3 segundos.');
+  if (![1, 2, 3, 4, 5].includes(t.duracion)) {
+    errores.push('La duración de la transición (transicion.duracion) debe ser 1, 2, 3, 4 o 5 segundos.');
   }
 }
 

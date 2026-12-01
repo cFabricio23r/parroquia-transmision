@@ -119,9 +119,9 @@ describe('Ajustes', () => {
     expect(falsa.cambiarTransicion).toHaveBeenCalledWith('inmaculada', { tipo: 'fundido', duracion: 2 });
     expect(onTransicion).toHaveBeenLastCalledWith({ tipo: 'fundido', duracion: 2 });
     expect(textos()).toContain('Solo en este celular');
-    falsa.cambiarTransicion.mockResolvedValue({ ...base, transicion: { tipo: 'fundido', duracion: 3 } });
-    await tocar('3 s');
-    expect(falsa.cambiarTransicion).toHaveBeenLastCalledWith('inmaculada', { tipo: 'fundido', duracion: 3 });
+    falsa.cambiarTransicion.mockResolvedValue({ ...base, transicion: { tipo: 'fundido', duracion: 5 } });
+    await tocar('5 s');
+    expect(falsa.cambiarTransicion).toHaveBeenLastCalledWith('inmaculada', { tipo: 'fundido', duracion: 5 });
     falsa.cambiarTransicion.mockResolvedValue(base);
     await tocar('La de la parroquia');
     expect(falsa.cambiarTransicion).toHaveBeenLastCalledWith('inmaculada', null);

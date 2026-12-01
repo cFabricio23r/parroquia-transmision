@@ -36,8 +36,8 @@ try {
     await w.transicion.listo;
     const puede = await m.puedeArmarTransicion();
     const t0 = performance.now();
-    // El tercer argumento es la duración (desde que la parroquia la elige: 1, 2 o 3 s). Sin él no se arma ningún cuadro.
-    const blob = await m.armarTransicion((t) => { w.transicion.cuadro(t); return w.document.getElementById('lienzo'); }, w.sonidoTransicion(48000, 2), 2);
+    // El segundo argumento es la duración (la elige la parroquia: 1 a 5 s). Sin él no se arma ningún cuadro.
+    const blob = await m.armarTransicion((t) => { w.transicion.cuadro(t); return w.document.getElementById('lienzo'); }, 2);
     const segundos = (performance.now() - t0) / 1000;
     const mb = await import('mediabunny');
     const entrada = new mb.Input({ source: new mb.BlobSource(blob), formats: mb.ALL_FORMATS });
@@ -67,7 +67,7 @@ try {
   revisar(Math.abs(r.duracion - 2) <= 0.05, `dura 2 s (${r.duracion})`);
   igual(r.esquina, 0, 'a 0,1 s la esquina es transparente');
   igual(r.centro, 255, 'a 1,0 s el centro está tapado');
-  igual(r.pistasAudio, 1, 'tiene pista de sonido');
+  igual(r.pistasAudio, 0, 'no tiene sonido');
   const carpeta = mkdtempSync(path.join(tmpdir(), 'transicion-'));
   const archivo = path.join(carpeta, 'Transicion_san-jose-ejemplo_Logo.webm');
   writeFileSync(archivo, Buffer.from(r.bytes));
@@ -178,7 +178,7 @@ try {
 
   console.log('Transición · duración elegida (mejora 6), guardada en el borrador');
   const duracion = p1.getByRole('group', { name: 'Duración', exact: true });
-  igual(JSON.stringify(await duracion.locator('button').allInnerTexts()), JSON.stringify(['1 s', '2 s', '3 s']), 'las tres duraciones');
+  igual(JSON.stringify(await duracion.locator('button').allInnerTexts()), JSON.stringify(['1 s', '2 s', '3 s', '4 s', '5 s']), 'las cinco duraciones');
   await duracion.getByRole('button', { name: '3 s' }).click();
   revisar(await p1.getByText('Punto de transición en 1500 ms', { exact: false }).isVisible(), 'con 3 s el punto de transición es 1500 ms');
   await p1.waitForFunction(() => {

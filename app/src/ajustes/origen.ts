@@ -19,7 +19,8 @@ export interface ClaveDeParroquia {
 /** La transición entre escenas elegida en este celular. Sin elegir, la de la parroquia. */
 export const TIPOS_TRANSICION = ['isotipo', 'patrono', 'fundido', 'corte'] as const;
 export type TipoTransicion = (typeof TIPOS_TRANSICION)[number];
-export type DuracionTransicion = 1 | 2 | 3;
+export const DURACIONES_TRANSICION = [1, 2, 3, 4, 5] as const;
+export type DuracionTransicion = (typeof DURACIONES_TRANSICION)[number];
 export interface Transicion {
   tipo: TipoTransicion;
   /** Segundos; en `corte` no se usa. */
@@ -30,7 +31,7 @@ export function transicionValida(x: unknown): Transicion | null {
   const { tipo, duracion } = x as { tipo?: unknown; duracion?: unknown };
   const t = TIPOS_TRANSICION.find((v) => v === tipo);
   if (!t) return null;
-  return { tipo: t, duracion: duracion === 1 || duracion === 3 ? duracion : 2 };
+  return { tipo: t, duracion: DURACIONES_TRANSICION.find((d) => d === duracion) ?? 2 };
 }
 
 export interface AjustesCelular {

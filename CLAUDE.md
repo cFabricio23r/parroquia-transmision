@@ -62,7 +62,7 @@ y los mensajes van en español.
   en un canvas de 1920×1080 con su identidad (colores de `paleta()`, logo blanco, nombre y lugar; versión «Con la
   imagen del patrono» con `?version=patrono`). Un solo código de dibujo (`dibujarTransicion(g, t, d)`) para tres usos:
   la vista previa del editor (`?repetir=1&vista-previa=1`), el video que arma el editor («Descargar transición»,
-  `plataforma/lib/editor/transicion.ts`: 120 cuadros → WebM VP9 con alfa + Opus con mediabunny, en el navegador;
+  `plataforma/lib/editor/transicion.ts`: 60 cuadros por segundo → WebM VP9 con alfa y sin sonido, con mediabunny, en el navegador;
   necesita `VideoEncoder`, o sea Chrome/Edge en https o localhost) y la capa de la app (`Capa.kt` llama a
   `reproducir()`, `pausar()`, `seguir()`). Las imágenes se cargan con `crossOrigin='anonymous'`: sin eso el logo del
   almacenamiento de Supabase contamina el canvas y el video no se puede armar.

@@ -25,18 +25,18 @@ describe('transicionDeBorrador (mejora 6)', () => {
     expect(transicionDeBorrador({ transicion: { version: 'patrono', duracion: 3 } })).toEqual({ version: 'logo', duracion: 3 });
   });
   it('valores raros: 2 s y logo', () => {
-    for (const d of [2.5, '2', 0, 4, null]) expect(transicionDeBorrador({ transicion: { version: 'logo', duracion: d } }).duracion).toBe(2);
+    for (const d of [2.5, '2', 0, 6, null]) expect(transicionDeBorrador({ transicion: { version: 'logo', duracion: d } }).duracion).toBe(2);
     expect(transicionDeBorrador({ ...CON_IMAGEN, transicion: { version: 'otra', duracion: 1 } })).toEqual({ version: 'logo', duracion: 1 });
     expect(transicionDeBorrador({ transicion: 'logo' })).toEqual({ version: 'logo', duracion: 2 });
   });
-  it('las duraciones son 1, 2 y 3', () => {
-    expect(DURACIONES_TRANSICION).toEqual([1, 2, 3]);
+  it('las duraciones van de 1 a 5', () => {
+    expect(DURACIONES_TRANSICION).toEqual([1, 2, 3, 4, 5]);
   });
 });
 
 describe('puntoTransicionMs (mejora 6)', () => {
   it('la mitad de la duración', () => {
-    expect([1, 2, 3].map((d) => puntoTransicionMs(d as 1 | 2 | 3))).toEqual([500, 1000, 1500]);
+    expect(DURACIONES_TRANSICION.map(puntoTransicionMs)).toEqual([500, 1000, 1500, 2000, 2500]);
   });
 });
 

@@ -369,10 +369,10 @@ describe('OpcionesTransicion y PasosObs (mejora 6)', () => {
     const fin = h.indexOf('>' + texto + '<');
     return h.slice(h.lastIndexOf('<button', fin), fin).includes('aria-pressed="true"');
   };
-  it('el grupo Duración con 1 s, 2 s y 3 s, y 2 s marcada por defecto', () => {
+  it('el grupo Duración de 1 a 5 s, y 2 s marcada por defecto', () => {
     const h = html(<OpcionesTransicion borrador={{}} onCambiar={nada} />);
     expect(h).toContain('Duración');
-    for (const t of ['1 s', '2 s', '3 s']) expect(h).toContain('>' + t + '<');
+    for (const t of ['1 s', '2 s', '3 s', '4 s', '5 s']) expect(h).toContain('>' + t + '<');
     expect(pulsado(h, '2 s')).toBe(true);
     expect(pulsado(h, '3 s')).toBe(false);
     expect(pulsado(h, 'Con el isotipo')).toBe(true);

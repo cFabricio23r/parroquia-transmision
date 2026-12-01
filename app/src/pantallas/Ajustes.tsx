@@ -15,6 +15,7 @@ import {
   AjustesEfectivos,
   CampoAjuste,
   CampoCelular,
+  DURACIONES_TRANSICION,
   TEXTOS_AJUSTES,
   textoOrigen,
   type DuracionTransicion,
@@ -108,11 +109,7 @@ const TRANSICIONES: readonly { valor: TipoTransicion | 'parroquia'; texto: strin
   { valor: 'fundido', texto: 'Fundido' },
   { valor: 'corte', texto: 'Corte' },
 ];
-const DURACIONES: readonly { valor: '1' | '2' | '3'; texto: string }[] = [
-  { valor: '1', texto: '1 s' },
-  { valor: '2', texto: '2 s' },
-  { valor: '3', texto: '3 s' },
-];
+const DURACIONES = DURACIONES_TRANSICION.map((d) => ({ valor: String(d) as `${DuracionTransicion}`, texto: `${d} s` }));
 const NOMBRE_CAMPO: Record<CampoCelular, string> = { servidor: 'Servidor', clave: 'Clave', calidad: 'Calidad' };
 
 /** Sin íconos cuando no caben junto al texto. */
@@ -172,7 +169,7 @@ function SeccionTransicion(p: {
           <Segmentado
             etiqueta="Duración de la transición"
             opciones={DURACIONES}
-            valor={String(p.valor.duracion) as '1' | '2' | '3'}
+            valor={String(p.valor.duracion) as `${DuracionTransicion}`}
             desactivado={!p.editable}
             onCambiar={(v) => p.valor && p.onCambiar({ ...p.valor, duracion: Number(v) as DuracionTransicion })}
           />

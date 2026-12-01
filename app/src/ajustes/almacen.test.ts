@@ -52,8 +52,8 @@ describe('guardar y leer', () => {
     expect(mapa[llavesDe('san-a').clave]).toBeUndefined();
   });
   it('guarda la transición; una que no se entiende se ignora y lo demás queda', async () => {
-    await a.guardarCelular('san-a', { calidad: '720p', transicion: { tipo: 'fundido', duracion: 3 } });
-    expect((await a.leer('san-a')).celular).toEqual({ calidad: '720p', transicion: { tipo: 'fundido', duracion: 3 } });
+    await a.guardarCelular('san-a', { calidad: '720p', transicion: { tipo: 'fundido', duracion: 5 } });
+    expect((await a.leer('san-a')).celular).toEqual({ calidad: '720p', transicion: { tipo: 'fundido', duracion: 5 } });
     mapa[llavesDe('san-a').celular] = JSON.stringify({ calidad: '720p', transicion: { tipo: 'cortina', duracion: 2 } });
     expect((await a.leer('san-a')).celular).toEqual({ calidad: '720p' });
     mapa[llavesDe('san-a').celular] = JSON.stringify({ transicion: { tipo: 'corte', duracion: '9' } });
