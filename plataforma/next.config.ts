@@ -12,7 +12,14 @@ const config: NextConfig = {
   // El repo tiene otro package-lock.json en la raíz; se fija la raíz de Turbopack aquí.
   turbopack: { root: process.cwd() },
   async rewrites() {
-    return reglas.rewrites ?? [];
+    // La app instalada antes de la lista única pide también estas tres; con un solo 404 no guarda ninguna página y deja
+    // de actualizarse. guardadas-sync.js es semana-sync.js: panel.html la carga si no tiene la otra.
+    const appVieja = [
+      { source: '/:slug/guardadas-sync.js', destination: '/semana-sync.js' },
+      { source: '/:slug/guardadas.js', destination: '/semana.js' },
+      { source: '/:slug/guardadas-nucleo.js', destination: '/semana.js' },
+    ];
+    return [...(reglas.rewrites ?? []), ...appVieja];
   },
   async headers() {
     // El editor solo se deja enmarcar por el propio sitio (contra clickjacking). Solo /editor: las

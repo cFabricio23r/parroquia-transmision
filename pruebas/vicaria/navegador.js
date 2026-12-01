@@ -2652,6 +2652,17 @@ async function casoSemanaPanel() {
     igual(await a.p.evaluate((k) => localStorage.getItem(k), CLAVE_CA('semana_pendientes_v1')), null, 'modo app: el panel no anota nada');
     igual(a.nube.pedidos.filter((x) => /transmisiones|series/.test(x)).length, 0, 'modo app: no se pide');
     await a.ctx.close();
+    {
+      // La app instalada antes no tiene semana-sync.js: bajó el mismo archivo con el nombre viejo, guardadas-sync.js.
+      const ctx = await nuevoContexto();
+      await ctx.route('**/semana-sync.js', (r) => r.fulfill({ status: 404, body: 'no' }));
+      await ctx.route('**/guardadas-sync.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(__dirname, '..', '..', 'vicaria', 'semana-sync.js'), 'utf8') }));
+      const p = await abrirPanelCon(ctx, {}, { app: true });
+      await p.fill('#rot-persona-t', 'P. App vieja');
+      await p.waitForTimeout(800);
+      igual(await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).celebrante, CLAVE_CA('estado_v1')), 'P. App vieja', 'con el nombre viejo de semana-sync.js el panel anda');
+      await ctx.close();
+    }
     for (const archivos of [/\/semana\.js/, /\/semana-panel\.js/, /\/semana(-panel)?\.js/]) {
       const ctx = await nuevoContexto();
       await ctx.route(archivos, (r) => r.fulfill({ status: 404, body: 'no' }));

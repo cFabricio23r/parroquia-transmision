@@ -568,6 +568,8 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
 <script src="nube.js"></script>
 <script src="nube-cliente.js"></script>
 <script src="semana-sync.js"></script>
+<!-- Una app instalada antes no conoce semana-sync.js: bajó el mismo archivo con el nombre viejo. -->
+<script>if (typeof iniciarSincronizacion !== 'function') document.write('<script src="guardadas-sync.js"><\/script>');</script>
 <script src="semana.js"></script>
 <script src="semana-panel.js"></script>
 <script>
