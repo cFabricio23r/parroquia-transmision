@@ -87,3 +87,52 @@
 .pv-fbt-titulo { margin: 0; font-size: 26px; line-height: 32px; font-family: var(--pv-letra-titulo); font-weight: 600; letter-spacing: -0.015em; }
 .pv-fbt-no-invitada-texto { margin: 0; font-size: 15px; line-height: 23px; font-weight: 500; color: var(--pv-texto-medio); }
 .pv-fbt-nota { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--pv-texto-suave); }
+
+/* ==== Rediseño, tanda 3 (segunda mitad): App y transmisión y «¿Dónde sale la misa?» ==== */
+
+/* Las tarjetas de la sección, en una columna que no se estira a todo el ancho (como .pv-grupo--medio). */
+.pv-app-pila { display: grid; gap: 16px; min-width: 0; }
+.pv-app { max-width: 880px; }
+.pv-app > .pv-tarjeta--22 { padding: 20px 22px 22px; }
+.pv-app-fila { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.pv-app .pv-subtitulo { line-height: 1.3; }
+.pv-fbt-texto { font-weight: 400; line-height: 1.5; }
+.pv-fbt-cuenta { line-height: 1.5; }
+/* «Sale en»: el recuadro hundido con la raya de la acción. */
+.pv-fbt-sale { padding: 14px 16px; border: 1px solid var(--pv-borde); box-shadow: inset 3px 0 0 var(--pv-primario); }
+.pv-fbt-sale-rotulo { letter-spacing: .08em; }
+/* Las notas dentro de las tarjetas van calladas: el fondo celeste queda para lo que es un aviso. */
+.pv-app .pv-info { background: transparent; padding: 0; color: var(--pv-texto-suave); }
+.pv-fbt-aviso { border-left: 4px solid var(--pv-ambar); max-width: 880px; }
+/* La clave ya guardada: un renglón hundido con la fecha y sus dos acciones. */
+.pv-app-clave-guardada {
+  padding: 10px 14px;
+  border: 1px solid var(--pv-borde);
+  border-radius: var(--pv-radio-medio);
+  background: var(--pv-superficie-2);
+  font-size: 14px;
+  font-weight: 500;
+}
+.pv-app-clave-guardada > span { flex: 1 1 220px; }
+/* Calidad y pantalla final, una al lado de la otra; el título y la nota ocupan todo el ancho. */
+.pv-app section[aria-label='Video y pantalla final'] > .pv-app-pila { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
+.pv-app section[aria-label='Video y pantalla final'] > .pv-app-pila > .pv-subtitulo,
+.pv-app section[aria-label='Video y pantalla final'] > .pv-app-pila > .pv-info { grid-column: 1 / -1; }
+.pv-app .pv-segmentado + .pv-campo-ayuda { margin: 6px 0 0; }
+/* El pie: «Guardar» y lo que dijo el guardado. */
+.pv-app-guardar { gap: 14px; padding-top: 2px; }
+.pv-app-guardar [role='status'] { font-size: 13px; font-weight: 600; color: var(--pv-verde-chip-texto); }
+@media (max-width: 760px) {
+  .pv-app > .pv-tarjeta--22 { padding: 16px; }
+  .pv-app section[aria-label='Video y pantalla final'] > .pv-app-pila { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* «¿Dónde sale la misa?»: filas más aireadas, con la línea solo entre una y otra. */
+.pv-fb > .pv-tarjeta--22 { padding: 20px 22px 22px; }
+.pv-fb-volver:hover, .pv-fb-volver:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.pv-fb-extras-texto { font-weight: 400; line-height: 1.5; margin-bottom: 10px; }
+.pv-fb-fila { padding: 8px 0; }
+.pv-fb > .pv-info { background: transparent; padding: 0 2px; color: var(--pv-texto-suave); }
+.pv-fb-acciones { padding-top: 4px; }
+.pv-fb [role='status'].pv-fb-estado { font-size: 13px; font-weight: 600; color: var(--pv-verde-chip-texto); }
+.pv-fbt-no-invitada { border-left: 4px solid var(--pv-ambar); }

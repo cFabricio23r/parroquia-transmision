@@ -54,17 +54,19 @@ export function DialogoSerie({
     <Dialogo abierto={abierto} titulo={inicial ? 'Cambiar la serie' : 'Nueva serie de días'} onCerrar={onCerrar} ancho={520}>
       <CampoTexto id="sem-serie-nombre" etiqueta="Nombre" maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} />
       <SelectTipo id="sem-serie-tipo" valor={tipo} disponibles={disponibles} onCambiar={setTipo} />
-      <CampoTexto id="sem-serie-inicio" etiqueta="Empieza el" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
-      <CampoTexto
-        id="sem-serie-dias"
-        etiqueta="Cantidad de días"
-        type="number"
-        min={1}
-        max={60}
-        value={dias}
-        onChange={(e) => setDias(e.target.value)}
-      />
-      <CampoTexto id="sem-serie-hora" etiqueta="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+      <div className="pv-fila-campos sem-fila">
+        <CampoTexto id="sem-serie-inicio" etiqueta="Empieza el" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+        <CampoTexto
+          id="sem-serie-dias"
+          etiqueta="Cantidad de días"
+          type="number"
+          min={1}
+          max={60}
+          value={dias}
+          onChange={(e) => setDias(e.target.value)}
+        />
+        <CampoTexto id="sem-serie-hora" etiqueta="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+      </div>
       <CamposTransmision tipo={SEMANA.tipoDeClave(disponibles, tipo)} datos={datos} onCambiar={setDatos} />
       <PieDialogo error={error} ocupado={ocupado} onCerrar={onCerrar} onGuardar={() => void guardar()} />
     </Dialogo>

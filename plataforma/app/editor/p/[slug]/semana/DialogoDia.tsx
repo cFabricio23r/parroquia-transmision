@@ -44,8 +44,10 @@ export function DialogoDia({
   const titulo = item ? `Editar el ${encabezadoDia(item.fecha).toLowerCase()}` : 'Editar';
   return (
     <Dialogo abierto={item !== null} titulo={titulo} onCerrar={onCerrar} ancho={520}>
-      <CampoTexto id="sem-dia-hora" etiqueta="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
-      <SelectTipo id="sem-dia-tipo" valor={tipo} disponibles={disponibles} onCambiar={setTipo} />
+      <div className="pv-fila-campos sem-fila">
+        <CampoTexto id="sem-dia-hora" etiqueta="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+        <SelectTipo id="sem-dia-tipo" valor={tipo} disponibles={disponibles} onCambiar={setTipo} />
+      </div>
       <CamposTransmision tipo={SEMANA.tipoDeClave(disponibles, tipo)} datos={datos} onCambiar={setDatos} />
       <PieDialogo error={error} ocupado={ocupado} onCerrar={onCerrar} onGuardar={() => void guardar()} />
     </Dialogo>

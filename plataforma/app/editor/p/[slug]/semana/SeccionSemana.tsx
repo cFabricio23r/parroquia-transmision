@@ -70,7 +70,8 @@ type Abierto = 'fija' | 'serie' | 'unica' | null;
 
 export function SeccionSemana() {
   const { datos: editor } = useBorrador();
-  const [lunes, setLunes] = useState(() => SEMANA.lunesDe(hoyIso()));
+  const [hoy] = useState(hoyIso);
+  const [lunes, setLunes] = useState(() => SEMANA.lunesDe(hoy));
   const semana = usarSemana(editor.slug, lunes);
   const disponibles = usarTiposDisponibles();
   const { ocupado, anuncio, error, hacer } = usarOperar(semana.operar);
@@ -91,9 +92,14 @@ export function SeccionSemana() {
 
   return (
     <>
-      <CabezaSeccion titulo="Transmisiones de la semana" texto={TEXTO_SEMANA}>
-        <CajaInfo>Esto se guarda al momento y la app lo baja. No hace falta publicar. Los tipos propios aparecen aquí cuando se publican.</CajaInfo>
-      </CabezaSeccion>
+      <div className="sem-cabeza">
+        <CabezaSeccion titulo="Transmisiones de la semana" texto={TEXTO_SEMANA}>
+          <CajaInfo>Esto se guarda al momento y la app lo baja. No hace falta publicar. Los tipos propios aparecen aquí cuando se publican.</CajaInfo>
+        </CabezaSeccion>
+        <Link href={`/editor/p/${encodeURIComponent(editor.slug)}/semana/fijas`} className={clasesBoton('secundario')}>
+          Administrar fijas
+        </Link>
+      </div>
 
       <div className="sem-barra">
         <div className="sem-navegar">
@@ -115,9 +121,6 @@ export function SeccionSemana() {
           <Boton variante="secundario" compacto onClick={() => setAbierto('unica')}>
             + Una transmisión
           </Boton>
-          <Link href={`/editor/p/${encodeURIComponent(editor.slug)}/semana/fijas`} className={clasesBoton('secundario', true)}>
-            Administrar fijas
-          </Link>
         </div>
       </div>
 
@@ -130,14 +133,14 @@ export function SeccionSemana() {
         </div>
       )}
 
-      {semana.datos && items.length === 0 && <p className="sem-vacia">{TEXTO_SEMANA_VACIA}</p>}
+      {semana.datos && items.length === 0 && <p className="sem-vacia pv-vacio">{TEXTO_SEMANA_VACIA}</p>}
 
       <div className="sem-lista" aria-busy={semana.cargando || undefined}>
         {fechas.map((f) => {
           const delDia = items.filter((it) => it.fecha === f);
           return (
-            <section key={f} className="sem-dia" aria-labelledby={`sem-dia-${f}`}>
-              <h2 id={`sem-dia-${f}`} className="sem-dia-titulo">
+            <section key={f} className={f === hoy ? 'sem-dia sem-dia--hoy' : 'sem-dia'} aria-labelledby={`sem-dia-${f}`}>
+              <h2 id={`sem-dia-${f}`} className="sem-dia-titulo" aria-current={f === hoy ? 'date' : undefined}>
                 {encabezadoDia(f)}
               </h2>
               {delDia.length === 0 && <p className="sem-sin">Sin transmisiones</p>}

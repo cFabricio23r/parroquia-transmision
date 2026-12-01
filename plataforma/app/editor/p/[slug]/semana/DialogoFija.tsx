@@ -50,14 +50,16 @@ export function DialogoFija({
 
   return (
     <Dialogo abierto={abierto} titulo={inicial ? 'Cambiar la fija' : 'Nueva fija (todas las semanas)'} onCerrar={onCerrar} ancho={520}>
-      <CampoSelect id="sem-fija-dia" etiqueta="Día de la semana" value={String(dia)} onChange={(e) => setDia(Number(e.target.value))}>
-        {DIAS_SEMANA.map((d, i) => (
-          <option key={d} value={String(i + 1)}>
-            {d}
-          </option>
-        ))}
-      </CampoSelect>
-      <CampoTexto id="sem-fija-hora" etiqueta="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+      <div className="pv-fila-campos sem-fila">
+        <CampoSelect id="sem-fija-dia" etiqueta="Día de la semana" value={String(dia)} onChange={(e) => setDia(Number(e.target.value))}>
+          {DIAS_SEMANA.map((d, i) => (
+            <option key={d} value={String(i + 1)}>
+              {d}
+            </option>
+          ))}
+        </CampoSelect>
+        <CampoTexto id="sem-fija-hora" etiqueta="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+      </div>
       <SelectTipo id="sem-fija-tipo" valor={tipo} disponibles={disponibles} onCambiar={setTipo} />
       <CamposTransmision tipo={SEMANA.tipoDeClave(disponibles, tipo)} datos={datos} onCambiar={setDatos} />
       <PieDialogo error={error} ocupado={ocupado} onCerrar={onCerrar} onGuardar={() => void guardar()} />

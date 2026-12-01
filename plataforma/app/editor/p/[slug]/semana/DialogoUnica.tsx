@@ -43,8 +43,10 @@ export function DialogoUnica({
 
   return (
     <Dialogo abierto={abierto} titulo="Una transmisión (una sola vez)" onCerrar={onCerrar} ancho={520}>
-      <CampoTexto id="sem-unica-fecha" etiqueta="Fecha de la transmisión" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
-      <CampoTexto id="sem-unica-hora" etiqueta="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+      <div className="pv-fila-campos sem-fila">
+        <CampoTexto id="sem-unica-fecha" etiqueta="Fecha de la transmisión" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        <CampoTexto id="sem-unica-hora" etiqueta="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+      </div>
       <SelectTipo id="sem-unica-tipo" valor={tipo} disponibles={disponibles} onCambiar={setTipo} />
       <CamposTransmision tipo={SEMANA.tipoDeClave(disponibles, tipo)} datos={datos} onCambiar={setDatos} />
       <PieDialogo error={error} ocupado={ocupado} onCerrar={onCerrar} onGuardar={() => void guardar()} />

@@ -67,8 +67,6 @@ async function pedir(url: string, metodo: 'PUT' | 'DELETE', cuerpo?: unknown): P
   return { estado: r.status, cuerpo: c };
 }
 
-const pila = { display: 'grid', gap: 16 } as const;
-const fila = { display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' } as const;
 
 const FB_VACIO: FacebookApp = { estado: 'sin-conectar', cuenta: null, conectadoPor: null, conectadoEn: null, principal: null, extras: [] };
 
@@ -258,7 +256,7 @@ export function SeccionAppTransmision({
         </div>
       )}
       <CabezaSeccion titulo="App y transmisión" texto={TEXTO_APP} />
-      <div style={pila}>
+      <div className="pv-app-pila pv-app">
         <Tarjeta como="section" etiqueta="Facebook de la parroquia" relleno={22}>
           <div className="pv-fbt-tarjeta">
             <div className="pv-fbt-cabeza">
@@ -333,7 +331,7 @@ export function SeccionAppTransmision({
         </Tarjeta>
 
         <Tarjeta como="section" etiqueta="Clave de transmisión de respaldo" relleno={22}>
-          <div style={pila}>
+          <div className="pv-app-pila">
             <h2 className="pv-subtitulo">Clave de transmisión de respaldo</h2>
             {facebook?.estado === 'sin-conectar' && <p className="pv-fbt-texto">{NOTA_RESPALDO_SIN_CONECTAR}</p>}
             {facebook?.estado === 'conectado' && <CajaInfo>{notaRespaldoConectado(facebook.principal)}</CajaInfo>}
@@ -353,7 +351,7 @@ export function SeccionAppTransmision({
               }}
             />
             {conCampo ? (
-              <div style={pila}>
+              <div className="pv-app-pila">
                 <CampoTexto
                   id="app-clave"
                   etiqueta="Clave de transmisión de la página"
@@ -371,7 +369,7 @@ export function SeccionAppTransmision({
                     setErrorClave(undefined);
                   }}
                 />
-                <div style={fila}>
+                <div className="pv-app-fila">
                   <Boton variante="secundario" ocupado={envioClave.ocupado} onClick={guardarLaClave}>
                     {reemplazando ? 'Guardar la clave nueva' : 'Guardar la clave'}
                   </Boton>
@@ -391,7 +389,7 @@ export function SeccionAppTransmision({
                 </div>
               </div>
             ) : (
-              <div style={fila}>
+              <div className="pv-app-fila pv-app-clave-guardada">
                 <span>Clave guardada el {fechaCompleta(guardadaEn as string)} ·</span>
                 <Boton id="app-reemplazar" variante="secundario" compacto onClick={() => setReemplazando(true)}>
                   Reemplazar
@@ -410,7 +408,7 @@ export function SeccionAppTransmision({
         </Tarjeta>
 
         <Tarjeta como="section" etiqueta="Video y pantalla final" relleno={22}>
-          <div style={pila}>
+          <div className="pv-app-pila">
             <h2 className="pv-subtitulo">Video y pantalla final</h2>
             <div>
               <Segmentado<CalidadApp>
@@ -437,7 +435,7 @@ export function SeccionAppTransmision({
           </div>
         </Tarjeta>
 
-        <div style={fila}>
+        <div className="pv-app-fila pv-app-guardar">
           <Boton ocupado={envioAjustes.ocupado} onClick={guardarAjustes}>
             Guardar
           </Boton>
