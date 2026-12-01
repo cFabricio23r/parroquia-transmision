@@ -55,6 +55,7 @@ export const TEXTOS = {
     titulo: 'Hay un reporte sin subir',
     cuerpo: 'Si cierras sesión, se pierde.',
     subiendo: 'Subiendo el reporte…',
+    cancelar: 'Cancelar',
     volver: 'Volver',
     cerrar: 'Cerrar sesión igual',
   },

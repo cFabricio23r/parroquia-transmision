@@ -10,7 +10,7 @@ import * as Network from 'expo-network';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { StyleSheet, ToastAndroid, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import App from '../App';
 import { almacenAjustes } from './ajustes/almacen';
@@ -32,7 +32,7 @@ import { aHayRed } from './estado/red';
 import Aviso, { avisarReporteSinSubir, confirmarCerrarSesion } from './pantallas/acceso/Aviso';
 import ElegirParroquia from './pantallas/acceso/ElegirParroquia';
 import Entrar from './pantallas/acceso/Entrar';
-import { TEXTOS } from './pantallas/acceso/textos';
+import SubiendoReporte, { mostrarSubiendo } from './pantallas/acceso/SubiendoReporte';
 import Portada from './pantallas/Portada';
 import { ESPERA_MAXIMA_MS, fasePortada } from './portada/portada';
 import { crearClientePlataforma, type ClientePlataforma } from './plataforma/cliente';
@@ -102,11 +102,9 @@ registrarElecciones(limpiezas, { borrarElecciones, borrarEleccionesDe });
 /** Cerrar sesión: primero se suben los reportes que faltan, o se avisa que se pierden. */
 const cerrarSesion = (): Promise<{ error?: 'en-vivo' }> =>
   cerrarConReportes({
-    cola: async () => (await almacenReportes.leerCola()).length,
-    subir: () => {
-      ToastAndroid.show(TEXTOS.reporteSinSubir.subiendo, ToastAndroid.LONG);
-      return subidaReportes.subir();
-    },
+    cola: almacenReportes.contar,
+    subir: () => subidaReportes.subir(),
+    mostrar: mostrarSubiendo,
     plazoMs: 10_000,
     avisar: avisarReporteSinSubir,
     cerrar: () => controlSesion.cerrarSesion(),
@@ -125,6 +123,7 @@ export default function Raiz() {
   return (
     <TemaProvider>
       <Contenido />
+      <SubiendoReporte />
     </TemaProvider>
   );
 }

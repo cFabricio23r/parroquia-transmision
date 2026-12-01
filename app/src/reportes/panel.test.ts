@@ -34,6 +34,12 @@ describe('leerPanelVisto', () => {
     });
   });
 
+  it('no parte un emoji al recortar el nombre, y un tipo sin nombre es «Transmisión»', () => {
+    const con = (nombre: string) => leerPanelVisto('{"tipo":"dominical"}', [{ ...TIPOS[0], nombre }])!.tipoNombre;
+    expect(con('a'.repeat(119) + '😀')).toBe('a'.repeat(119));
+    expect(con(' ')).toBe('Transmisión');
+  });
+
   it.each(['', '{', 'null', '[]', '"x"', '{"tipo":3}'])('ilegible (%s): null', (j) => {
     expect(leerPanelVisto(j, TIPOS)).toBeNull();
   });

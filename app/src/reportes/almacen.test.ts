@@ -204,6 +204,56 @@ describe('almacén de reportes', () => {
     m.fallar.leer = true;
     await a.terminar(reporte('r2'));
     m.fallar.leer = false;
+    expect((await a.leerCola()).map((r) => r.id)).toEqual(['r1', 'r2']);
+  });
+
+  it('si la cola no se pudo guardar, el reporte sigue a la vista y no lo pisa el siguiente en curso', async () => {
+    const m = enMemoria();
+    const a = crearAlmacenReportes(m.nativo);
+    await a.guardarCurso(curso('r1'));
+    m.fallar.guardar = true;
+    await a.terminar(reporte('r1'));
     expect((await a.leerCola()).map((r) => r.id)).toEqual(['r1']);
+    await a.guardarCurso(curso('r2'));
+    m.fallar.guardar = false;
+    expect(JSON.parse(m.archivos.get('reporte-curso')!).id).toBe('r1');
+    await a.guardarCurso(curso('r2'));
+    expect(JSON.parse(m.archivos.get('reporte-curso')!).id).toBe('r2');
+    expect(JSON.parse(m.archivos.get('reportes-cola')!).map((r: Reporte) => r.id)).toEqual(['r1']);
+    expect((await a.leerCola()).map((r) => r.id)).toEqual(['r1']);
+  });
+
+  it('el que no se pudo guardar se quita al subirlo y lo borra una limpieza', async () => {
+    const m = enMemoria();
+    const a = crearAlmacenReportes(m.nativo);
+    m.fallar.guardar = true;
+    await a.terminar(reporte('r1'));
+    await a.terminar(reporte('r2', { parroquiaId: 'p2' }));
+    await a.terminar(reporte('r3'));
+    await a.quitar('r1', 'subido');
+    expect((await a.leerCola()).map((r) => r.id)).toEqual(['r2', 'r3']);
+    await a.borrarParroquia('p2');
+    expect((await a.leerCola()).map((r) => r.id)).toEqual(['r3']);
+    await a.borrarTodo();
+    expect(await a.leerCola()).toEqual([]);
+  });
+
+  it('dice cómo terminó cada uno, aunque no se haya podido quitar del archivo', async () => {
+    const m = enMemoria();
+    const a = crearAlmacenReportes(m.nativo);
+    await a.terminar(reporte('r1'));
+    expect(a.final('r1')).toBeNull();
+    m.fallar.leer = true;
+    await a.quitar('r1', 'subido');
+    expect(a.final('r1')).toBe('subido');
+  });
+
+  it('contar espera lo que está en fila y falla si no se puede leer', async () => {
+    const m = enMemoria();
+    const a = crearAlmacenReportes(m.nativo);
+    void a.terminar(reporte('r1'));
+    expect(await a.contar()).toBe(1);
+    m.fallar.leer = true;
+    await expect(a.contar()).rejects.toThrow();
   });
 });

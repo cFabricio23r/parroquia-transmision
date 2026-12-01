@@ -6,6 +6,7 @@ export const ESTADOS_SUBIDA = {
   subido: 'Reporte subido',
   sinRed: 'Sin internet. El reporte quedó guardado en este celular y se sube solo cuando vuelva la conexión.',
   fallo: 'No se pudo subir. Se intenta de nuevo al abrir la app.',
+  rechazado: 'La plataforma no aceptó este reporte.',
 } as const;
 export type EstadoSubida = keyof typeof ESTADOS_SUBIDA;
 

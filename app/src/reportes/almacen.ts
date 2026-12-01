@@ -8,6 +8,9 @@ const CURSO = 'reporte-curso';
 const COLA = 'reportes-cola';
 export const MAX_COLA = 20;
 
+/** Cómo salió de la cola. */
+export type Final = 'subido' | 'rechazado';
+
 export interface AlmacenReportes {
   guardarCurso(c: EnCurso): Promise<void>;
   /** Pone el reporte en la cola y borra el curso, en ese orden. */
@@ -15,7 +18,11 @@ export interface AlmacenReportes {
   /** Al arrancar el proceso: si quedó uno en curso, lo cierra como 'cerrada' a su última hora y lo pone en la cola. */
   recuperar(): Promise<void>;
   leerCola(): Promise<Reporte[]>;
-  quitar(id: string): Promise<void>;
+  /** Cuántos faltan subir, después de lo que está en fila; falla si no se puede leer. */
+  contar(): Promise<number>;
+  quitar(id: string, final?: Final): Promise<void>;
+  /** null: no salió de la cola en este proceso. */
+  final(id: string): Final | null;
   borrarParroquia(parroquiaId: string): Promise<void>;
   borrarTodo(): Promise<void>;
   /** Espera lo que está en fila. */
@@ -46,6 +53,9 @@ export function crearAlmacenReportes(nativo: NativoDatos): AlmacenReportes {
   // Los que ya terminaron y los que borró una limpieza: nada de lo que llegue después los revive.
   const cerrados = new Set<string>();
   const borrados = new Set<string>();
+  // Los que no se pudieron guardar (celular lleno): se suben igual y se reintenta guardarlos.
+  let sueltos: Reporte[] = [];
+  const finales = new Map<string, Final>();
   let ultimoCurso: { id: string; parroquiaId: string } | null = null;
 
   function encolar(fn: () => Promise<void>): Promise<void> {
@@ -73,15 +83,28 @@ export function crearAlmacenReportes(nativo: NativoDatos): AlmacenReportes {
     return cursoValido(v) ? v : null;
   }
 
+  function avisar() {
+    for (const cb of [...oyentes]) cb();
+  }
+
   async function ponerCola(lista: Reporte[]): Promise<void> {
     if (lista.length === 0) await nativo.borrarDatosApp(COLA);
     else await nativo.guardarDatosApp(COLA, JSON.stringify(lista));
-    for (const cb of [...oyentes]) cb();
+    avisar();
   }
+
+  const conSueltos = (lista: Reporte[]) => [...lista, ...sueltos.filter((s) => !lista.some((x) => x.id === s.id))];
 
   async function agregar(r: Reporte): Promise<void> {
     const lista = await cola();
     if (!lista.some((x) => x.id === r.id)) await ponerCola([...lista, r].slice(-MAX_COLA));
+  }
+
+  async function guardarSueltos(): Promise<void> {
+    for (const r of [...sueltos]) {
+      await agregar(r);
+      sueltos = sueltos.filter((x) => x.id !== r.id);
+    }
   }
 
   return {
@@ -95,6 +118,8 @@ export function crearAlmacenReportes(nativo: NativoDatos): AlmacenReportes {
         const p = pendiente;
         pendiente = null;
         if (p === null || cerrados.has(p.id) || borrados.has(p.id)) return;
+        // El archivo del curso puede ser la única copia de uno suelto: primero se guarda ese.
+        await guardarSueltos();
         await nativo.guardarDatosApp(CURSO, JSON.stringify(p));
       });
     },
@@ -104,7 +129,13 @@ export function crearAlmacenReportes(nativo: NativoDatos): AlmacenReportes {
       cerrados.add(r.id);
       return encolar(async () => {
         if (borrados.has(r.id)) return;
-        await agregar(r);
+        try {
+          await agregar(r);
+        } catch (e) {
+          sueltos = [...sueltos, r].slice(-MAX_COLA);
+          avisar();
+          throw e;
+        }
         const c = await curso();
         if (c === null || c.id === r.id) await nativo.borrarDatosApp(CURSO);
       });
@@ -121,20 +152,32 @@ export function crearAlmacenReportes(nativo: NativoDatos): AlmacenReportes {
 
     async leerCola() {
       try {
-        return await cola();
+        return conSueltos(await cola());
       } catch {
-        return [];
+        return [...sueltos];
       }
     },
 
-    quitar(id) {
-      return encolar(async () => ponerCola((await cola()).filter((x) => x.id !== id)));
+    async contar() {
+      await fila;
+      return conSueltos(await cola()).length;
     },
+
+    quitar(id, final) {
+      if (final !== undefined) finales.set(id, final);
+      return encolar(async () => {
+        sueltos = sueltos.filter((x) => x.id !== id);
+        await ponerCola((await cola()).filter((x) => x.id !== id));
+      });
+    },
+
+    final: (id) => finales.get(id) ?? null,
 
     borrarParroquia(parroquiaId) {
       if (ultimoCurso?.parroquiaId === parroquiaId) borrados.add(ultimoCurso.id);
       if (pendiente?.parroquiaId === parroquiaId) pendiente = null;
       return encolar(async () => {
+        sueltos = sueltos.filter((x) => x.parroquiaId !== parroquiaId);
         if ((await curso())?.parroquiaId === parroquiaId) await nativo.borrarDatosApp(CURSO);
         await ponerCola((await cola()).filter((x) => x.parroquiaId !== parroquiaId));
       });
@@ -144,6 +187,7 @@ export function crearAlmacenReportes(nativo: NativoDatos): AlmacenReportes {
       if (ultimoCurso !== null) borrados.add(ultimoCurso.id);
       pendiente = null;
       return encolar(async () => {
+        sueltos = [];
         try {
           await nativo.borrarDatosApp(CURSO);
         } finally {

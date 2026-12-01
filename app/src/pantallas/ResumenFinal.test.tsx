@@ -12,7 +12,7 @@ const curso = empezar({ id: 'r1', parroquiaId: 'p1', usuarioId: 'u1', transmitio
 const REPORTE: Reporte = cerrar(curso, 'despedida', new Date(H0.getTime() + 4360_000));
 
 async function mostrar(o: { enCola?: boolean; hayRed?: boolean; reporte?: Reporte; trabada?: boolean } = {}) {
-  const cola = { hay: o.enCola ?? true };
+  const cola = { hay: o.enCola ?? true, final: null as 'subido' | 'rechazado' | null };
   const oyentes = new Set<() => void>();
   let soltar: () => void = () => {};
   const subir = jest.fn(() => (o.trabada ? new Promise<void>((r) => (soltar = r)) : Promise.resolve()));
@@ -26,6 +26,7 @@ async function mostrar(o: { enCola?: boolean; hayRed?: boolean; reporte?: Report
           hayRed={hayRed}
           almacen={{
             esperar: async () => {},
+            final: () => cola.final,
             leerCola: async () => (cola.hay ? [REPORTE] : []),
             suscribir: (cb) => {
               oyentes.add(cb);
@@ -53,9 +54,10 @@ async function mostrar(o: { enCola?: boolean; hayRed?: boolean; reporte?: Report
     act(async () => {
       boton(nombre).props.onClick({});
     });
-  const salioDeLaCola = () =>
+  const salioDeLaCola = (final: 'subido' | 'rechazado' | null = 'subido') =>
     act(async () => {
       cola.hay = false;
+      cola.final = final;
       for (const cb of oyentes) cb();
     });
   return { raiz, texto, boton, tocar, subir, onListo, pintar, salioDeLaCola, soltar: () => act(async () => soltar()) };
@@ -82,6 +84,16 @@ describe('ResumenFinal', () => {
     await x.soltar();
     expect(x.texto()).toContain('Reporte subido');
     expect(x.boton('Intentar ahora')).toBeUndefined();
+  });
+
+  it('fuera de la cola no es «subido»: si la base lo rechazó o no se pudo guardar, lo dice', async () => {
+    const x = await mostrar();
+    await x.salioDeLaCola('rechazado');
+    expect(x.texto()).toContain('La plataforma no aceptó este reporte.');
+    expect(x.boton('Intentar ahora')).toBeUndefined();
+    const y = await mostrar({ enCola: false });
+    expect(y.texto()).not.toContain('Reporte subido');
+    expect(y.texto()).toContain('No se pudo subir.');
   });
 
   it('sin internet: queda guardado, y al volver la red se sube solo', async () => {

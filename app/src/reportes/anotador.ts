@@ -4,7 +4,7 @@
 import { ESCENAS } from '../componentes/TiraEscenas';
 import type { EstadoTransmision, Evento } from '../estado/transmision';
 import type { Medida } from '../registro/registro';
-import { SIN_TIPO, type PanelVisto } from './panel';
+import { recortar, SIN_TIPO, type PanelVisto } from './panel';
 import type { EnCurso, Motivo, Reporte, Suceso } from './tipos';
 
 export const MAX_SUCESOS = 300;
@@ -34,12 +34,6 @@ export function bytesUtf8(s: string): number {
     n += p < 0x80 ? 1 : p < 0x800 ? 2 : p < 0x10000 ? 3 : 4;
   }
   return n;
-}
-
-/** Los primeros `max` caracteres, sin dejar un emoji por la mitad. */
-function recortar(s: string, max: number): string {
-  const r = s.slice(0, max);
-  return /[\uD800-\uDBFF]$/.test(r) ? r.slice(0, -1) : r;
 }
 
 function anotar(c: EnCurso, s: Suceso): EnCurso {

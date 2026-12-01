@@ -98,7 +98,6 @@ describe('subir', () => {
   });
 
   it.each<ErrorSupabase>([
-    { tipo: 'servidor', estado: 400 },
     { tipo: 'servidor', estado: 400, codigo: '23514' },
     { tipo: 'servidor', estado: 422, codigo: '22P02' },
     { tipo: 'servidor', estado: 422, codigo: '22023' },
@@ -107,6 +106,18 @@ describe('subir', () => {
     expect(await x.s.subir()).toBe('subido');
     expect(await x.cola()).toEqual([]);
     expect(aviso.mock.calls).toEqual([['reportes: uno no sirve y se descartó']]);
+  });
+
+  it('un 400 sin código (un filtro de la red, por ejemplo) no descarta nada', async () => {
+    const x = await armar([mal({ tipo: 'servidor', estado: 400 })]);
+    expect(await x.s.subir()).toBe('queda');
+    expect(await x.cola()).toEqual(['r1']);
+  });
+
+  it('queda dicho cuál se subió y cuál se rechazó', async () => {
+    const x = await armar([bien, mal({ tipo: 'servidor', estado: 400, codigo: '23514' })], ['r1', 'r2']);
+    await x.s.subir();
+    expect([x.a.final('r1'), x.a.final('r2')]).toEqual(['subido', 'rechazado']);
   });
 
   it('un 400 de la sesión vencida no descarta nada', async () => {

@@ -38,10 +38,9 @@ function clasificar(r: Resultado<unknown>, deAuth: boolean): 'ok' | 'descartar' 
   if (deAuth || e.tipo === 'sin-conexion' || e.tipo === 'sesion-invalida') return 'cortar';
   if (e.tipo !== 'servidor') return 'sigue';
   if (PASAJEROS.includes(e.estado)) return 'cortar';
-  const codigo = e.codigo ?? '';
-  if (/^22/.test(codigo) || codigo === '23514' || codigo === '23502') return 'descartar';
-  // PGRST…: lo que no calza es la app con la base (una columna que falta), no el reporte.
-  return e.estado === 400 && codigo === '' ? 'descartar' : 'sigue';
+  if (/^(22|23514$|23502$)/.test(e.codigo ?? '')) return 'descartar';
+  // Lo demás no es culpa del reporte: PGRST… es la app con la base, y un 400 sin código viene de la red.
+  return 'sigue';
 }
 
 export function crearSubida(d: {
@@ -81,7 +80,7 @@ export function crearSubida(d: {
         continue;
       }
       if (k === 'descartar') console.warn('reportes: uno no sirve y se descartó');
-      await d.almacen.quitar(r.id);
+      await d.almacen.quitar(r.id, k === 'ok' ? 'subido' : 'rechazado');
     }
   }
 

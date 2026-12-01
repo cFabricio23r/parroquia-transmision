@@ -23,7 +23,7 @@ import type { Reporte } from '../reportes/tipos';
 interface Props {
   reporte: Reporte;
   hayRed: boolean;
-  almacen: Pick<AlmacenReportes, 'esperar' | 'leerCola' | 'suscribir'>;
+  almacen: Pick<AlmacenReportes, 'esperar' | 'leerCola' | 'final' | 'suscribir'>;
   subir(): Promise<unknown>;
   onListo(): void;
 }
@@ -40,26 +40,30 @@ export function resumenALaVista(d: {
   return d.fase === 'terminado' && d.reporte?.parroquiaId === d.parroquiaId && !d.conPortada && !d.enAjustes && !d.cerroFb;
 }
 
-const ICONOS = { subiendo: 'upload', subido: 'check', sinRed: 'wifioff', fallo: 'alert' } as const;
+const ICONOS = { subiendo: 'upload', subido: 'check', sinRed: 'wifioff', fallo: 'alert', rechazado: 'alert' } as const;
 
-/** Sigue si el reporte ya salió de la cola del celular, y lo intenta subir al mostrarse y al cambiar la red. */
+/** Sigue si la base ya aceptó el reporte, y lo intenta subir al mostrarse y al cambiar la red. */
 function useSubida(p: Props): { estado: EstadoSubida; fallo: boolean; intentar(): void } {
   const { almacen, subir, hayRed } = p;
   const id = p.reporte.id;
   const subirRef = useRef(subir);
   subirRef.current = subir;
   const vivo = useRef(true);
-  // null: todavía no se sabe.
-  const [pendiente, setPendiente] = useState<boolean | null>(null);
+  const [final, setFinal] = useState(almacen.final(id));
+  // Todavía no se miró.
+  const [mirado, setMirado] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
   const [fallo, setFallo] = useState(false);
   const enVuelo = useRef(0);
 
   const mirar = useCallback(async () => {
     await almacen.esperar();
-    const hay = (await almacen.leerCola()).some((r) => r.id === id);
-    if (vivo.current) setPendiente(hay);
-    return hay;
+    const f = almacen.final(id);
+    if (vivo.current) {
+      setFinal(f);
+      setMirado(true);
+    }
+    return f;
   }, [almacen, id]);
 
   const intentar = useCallback(async () => {
@@ -71,11 +75,11 @@ function useSubida(p: Props): { estado: EstadoSubida; fallo: boolean; intentar()
     } catch {
       // Sigue en la cola: se ve abajo.
     }
-    const hay = await mirar();
+    const f = await mirar();
     enVuelo.current -= 1;
     if (!vivo.current || enVuelo.current > 0) return;
     setSubiendo(false);
-    if (hay) setFallo(true);
+    if (f === null) setFallo(true);
   }, [almacen, mirar]);
 
   useEffect(() => {
@@ -91,7 +95,7 @@ function useSubida(p: Props): { estado: EstadoSubida; fallo: boolean; intentar()
     void intentar();
   }, [intentar, hayRed]);
 
-  const estado: EstadoSubida = pendiente === false ? 'subido' : subiendo || pendiente === null ? 'subiendo' : hayRed ? 'fallo' : 'sinRed';
+  const estado: EstadoSubida = final ?? (subiendo || !mirado ? 'subiendo' : hayRed ? 'fallo' : 'sinRed');
   return { estado, fallo, intentar: () => void intentar() };
 }
 
@@ -106,7 +110,7 @@ export default function ResumenFinal(p: Props) {
     ['Señal', textoSenal(r.cortes)],
     ['Batería', textoBateriaReporte(r.bateria)],
   ];
-  const aviso = estado === 'sinRed' || estado === 'fallo';
+  const aviso = estado !== 'subiendo' && estado !== 'subido';
   return (
     <Hoja
       visible
@@ -132,7 +136,7 @@ export default function ResumenFinal(p: Props) {
           {ESTADOS_SUBIDA[estado]}
         </Text>
       </View>
-      {estado !== 'subido' && fallo ? (
+      {(estado === 'subiendo' || estado === 'sinRed' || estado === 'fallo') && fallo ? (
         <Boton grande icono="refresh" texto="Intentar ahora" desactivado={estado === 'subiendo'} onPress={intentar} />
       ) : null}
     </Hoja>
