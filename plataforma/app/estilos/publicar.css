@@ -116,3 +116,51 @@
 @media (max-width: 1100px) {
   .pv-publicar { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ==== Rediseño, tanda 3 (segunda mitad) ==== */
+.pv-publicar-izquierda { gap: 16px; }
+.pv-publicar-derecha { gap: 16px; }
+/* La columna derecha empieza a la altura de la primera tarjeta, no del título. */
+@media (min-width: 1101px) {
+  .pv-publicar-derecha { padding-top: 48px; }
+}
+.pv-publicar-tarjeta { padding: 20px 22px; }
+.pv-publicar-tarjeta--lista { padding-bottom: 10px; }
+.pv-publicar-tarjeta--lista > .pv-subtitulo { margin-bottom: 4px; }
+/* Las filas de «Antes de publicar» y de las versiones: la línea solo entre una y otra. */
+.pv-publicar-revision-fila { padding: 14px 0; min-height: 52px; }
+.pv-publicar-revision-fila:last-child,
+.pv-publicar-version:last-child { border-bottom: 0; }
+.pv-publicar-revision-texto b { display: block; font-weight: 700; line-height: 1.35; }
+.pv-publicar-revision-detalle { line-height: 1.45; }
+.pv-publicar-enlace { text-underline-offset: 3px; }
+/* «Qué cambia»: la frase en el color del texto; el verde queda en la marca. */
+.pv-publicar-cambios { gap: 8px; }
+.pv-publicar-cambios li { align-items: flex-start; gap: 10px; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--pv-texto); }
+.pv-publicar-cambios svg { color: var(--pv-verde); margin-top: 2px; }
+.pv-publicar-nada { font-size: 14px; line-height: 1.5; }
+/* El botón de publicar en su tarjeta, con el porqué del bloqueo al lado. */
+.pv-publicar-boton {
+  background: var(--pv-superficie);
+  border: 1px solid var(--pv-borde);
+  border-radius: var(--pv-radio-grande);
+  padding: 16px 22px;
+}
+.pv-publicar-bloqueo { flex: 1 1 220px; line-height: 1.45; }
+.pv-publicar-estado-fila { padding: 0 2px; }
+.pv-publicar-estado { font-size: 14px; }
+/* Versiones */
+.pv-publicar-version { min-height: 48px; padding: 8px 0; gap: 12px; }
+.pv-publicar-version b { width: auto; min-width: 30px; font-variant-numeric: tabular-nums; }
+.pv-publicar-version-texto { font-size: 13px; overflow-wrap: anywhere; }
+.pv-publicar-volver { margin: -8px 0; text-underline-offset: 3px; border-radius: var(--pv-radio-chico); }
+.pv-publicar-volver:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
+.pv-publicar-nota { border-top: 1px solid var(--pv-borde); padding: 10px 0 2px; line-height: 1.5; }
+.pv-publicar-nada--versiones { padding: 6px 0 10px; }
+/* Links: una fila por escena, con una línea entre una y otra. */
+.pv-publicar-links .pv-resumen-links-lista { gap: 0; }
+.pv-publicar-links { padding-bottom: 8px; gap: 6px; }
+@media (max-width: 760px) {
+  .pv-publicar-tarjeta { padding: 16px; }
+  .pv-publicar-boton { padding: 14px 16px; }
+}

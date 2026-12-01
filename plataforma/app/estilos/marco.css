@@ -386,3 +386,33 @@
   .pv-elegir { padding: 24px 16px; }
   .pv-elegir-fila { flex-wrap: wrap; }
 }
+
+/* ==== Rediseño, tanda 3 (segunda mitad): Mi cuenta, la lista de parroquias y el muestrario ==== */
+
+/* Mi cuenta: cada tarjeta mide lo que su contenido (no se estiran a la más alta). */
+.pv-cuenta { align-items: start; }
+.pv-cuenta-subtitulo { font-size: 18px; line-height: 1.3; }
+.pv-cuenta-acciones { flex-wrap: wrap; }
+
+/* La lista de parroquias: filas que responden al pasar y la nota callada debajo. */
+.pv-elegir-fila { min-height: 72px; transition: background-color 160ms ease; }
+.pv-elegir-fila:hover { background: var(--pv-superficie-2); }
+.pv-elegir > .pv-info { background: transparent; padding: 0 2px; color: var(--pv-texto-suave); }
+
+/* Muestrario: nada se sale de la página en pantallas angostas (el menú y la tabla se desplazan por dentro). */
+.pv-muestra { min-width: 0; }
+.pv-muestra-cuerpo { min-width: 0; }
+.pv-muestra-columnas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pv-muestra-menu { max-width: 100%; height: 640px; }
+.pv-muestra .pv-tabla { overflow-x: auto; }
+.pv-muestra .pv-tabla-fila { min-width: 720px; }
+.pv-muestra .pv-pestanas { max-width: 100%; overflow-x: auto; }
+.pv-muestra-vacio { margin: 0; padding: 22px 20px; font-size: 14px; color: var(--pv-texto-suave); }
+@media (max-width: 900px) {
+  .pv-muestra-columnas { grid-template-columns: minmax(0, 1fr); }
+  .pv-muestrario-grilla { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .pv-muestrario, .pv-muestrario-mensajes { padding: 24px 16px; }
+  .pv-muestra { padding: 16px; }
+}

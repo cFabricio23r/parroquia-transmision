@@ -240,6 +240,7 @@ export function PaginaPublicar() {
             </span>
           )}
         </div>
+        {/* La línea de estado va pegada al botón: es lo que dice qué pasó al publicar. */}
         <div className="pv-publicar-estado-fila">
           <p ref={lineaEstadoRef} role="status" tabIndex={-1} className="pv-publicar-estado">
             {lineaEstado}
@@ -253,14 +254,6 @@ export function PaginaPublicar() {
       </section>
 
       <div className="pv-publicar-derecha">
-        <LinksObs
-          slug={slug}
-          links={LINKS_OBS_PUBLICAR}
-          titulo="Links para OBS"
-          idTitulo="pv-publicar-links"
-          className="pv-publicar-tarjeta pv-publicar-links"
-          claseTitulo="pv-subtitulo"
-        />
         <section className="pv-publicar-tarjeta pv-publicar-tarjeta--lista" aria-labelledby="pv-publicar-versiones">
           <h2 id="pv-publicar-versiones" className="pv-subtitulo">
             Versiones publicadas
@@ -300,6 +293,14 @@ export function PaginaPublicar() {
             </>
           )}
         </section>
+        <LinksObs
+          slug={slug}
+          links={LINKS_OBS_PUBLICAR}
+          titulo="Links para OBS"
+          idTitulo="pv-publicar-links"
+          className="pv-publicar-tarjeta pv-publicar-links"
+          claseTitulo="pv-subtitulo"
+        />
       </div>
 
       <Dialogo abierto={restaurar !== null} titulo={`Volver a la versión ${restaurar ?? ''}`} onCerrar={() => setRestaurar(null)}>

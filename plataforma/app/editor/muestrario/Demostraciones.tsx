@@ -2,7 +2,10 @@
 import { useState, type ReactNode } from 'react';
 import { contraste } from '../../../lib/contraste';
 import { requisitosClave } from '../../../lib/clave';
-import { Boton } from '../../componentes/Boton';
+import { Boton, clasesBoton } from '../../componentes/Boton';
+import { Grupo } from '../../componentes/Grupo';
+import { Credito, MarcaPalabra, Visor } from '../../componentes/Marcas';
+import { BotonTema } from '../../sitio/BotonTema';
 import { CajaInfo } from '../../componentes/CajaInfo';
 import { CampoClave } from '../../componentes/CampoClave';
 import { CampoColor } from '../../componentes/CampoColor';
@@ -22,18 +25,20 @@ import { Segmentado } from '../../componentes/Segmentado';
 import { Tabla } from '../../componentes/Tabla';
 import { Tarjeta } from '../../componentes/Tarjeta';
 
-// Las 10 entradas del menú de AB/VicEdIdentidad, con sus puntos.
+// El menú del editor como quedó en el rediseño: Resumen arriba y tres grupos con título, con sus puntos.
 const MENU: ItemMenu[] = [
   { href: '#resumen', texto: 'Resumen', estado: 'listo' },
-  { href: '#identidad', texto: 'Identidad', estado: 'listo', actual: true },
-  { href: '#patrono', texto: 'Patrono y fiesta', estado: 'listo' },
-  { href: '#pantallas', texto: 'Pantallas', estado: 'listo' },
-  { href: '#rotulos', texto: 'Rótulos y estilo', estado: 'revisar' },
-  { href: '#tipos', texto: 'Tipos de transmisión', estado: 'listo' },
-  { href: '#galeria', texto: 'Galería', estado: 'falta' },
-  { href: '#horarios', texto: 'Horarios y redes', estado: 'listo' },
-  { href: '#avisos', texto: 'Avisos fijos', estado: 'opcional' },
-  { href: '#publicar', texto: 'Publicar' },
+  { href: '#identidad', texto: 'Identidad', estado: 'listo', actual: true, grupo: 'Parroquia' },
+  { href: '#patrono', texto: 'Patrono y fiesta', estado: 'listo', grupo: 'Parroquia' },
+  { href: '#horarios', texto: 'Horarios y redes', estado: 'listo', grupo: 'Parroquia' },
+  { href: '#avisos', texto: 'Avisos fijos', estado: 'opcional', grupo: 'Parroquia' },
+  { href: '#pantallas', texto: 'Pantallas', estado: 'listo', grupo: 'En pantalla' },
+  { href: '#rotulos', texto: 'Rótulos y estilo', estado: 'revisar', grupo: 'En pantalla' },
+  { href: '#transicion', texto: 'Transición', estado: 'listo', grupo: 'En pantalla' },
+  { href: '#tipos', texto: 'Tipos de transmisión', estado: 'listo', grupo: 'En pantalla' },
+  { href: '#galeria', texto: 'Galería', estado: 'falta', grupo: 'En pantalla' },
+  { href: '#semana', texto: 'Transmisiones de la semana', grupo: 'Cada semana' },
+  { href: '#app', texto: 'App y transmisión', grupo: 'Cada semana' },
 ];
 
 function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -66,6 +71,42 @@ export function Demostraciones() {
       <p className="pv-muestrario-texto">
         Solo en desarrollo. Los mensajes de acceso (A5) están en <EnlaceTexto href="/editor/muestrario?seccion=mensajes">?seccion=mensajes</EnlaceTexto>.
       </p>
+
+      <Seccion titulo="Marcas y modo">
+        <div className="pv-muestra-fila">
+          <Visor tamano={30} />
+          <MarcaPalabra tamano={20} />
+          <BotonTema className={clasesBoton('secundario', false, false, 'pv-boton-icono')} />
+          <span className="pv-muestra-sub">El botón cambia entre claro y oscuro; la elección vale también para la página de inicio.</span>
+        </div>
+        <div className="pv-muestra-fila">
+          <Credito tamano="chico" clase="pv-credito" />
+          <Credito tamano="medio" clase="pv-credito" />
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Grupo de campos">
+        <Grupo
+          id="m-grupo"
+          titulo={
+            <span className="pv-seccion-titulo-fila">
+              Títulos en cámara <span className="pv-conteo">0 de 12</span>
+            </span>
+          }
+          texto="Una tarjeta con su título, un texto de ayuda y, a la derecha, una acción."
+          accion={
+            <Boton variante="secundario" compacto>
+              + Agregar
+            </Boton>
+          }
+        >
+          <div className="pv-fila-campos">
+            <CampoTexto id="m-grupo-a" etiqueta="Nombre corto" ayuda="Para el panel y la app." />
+            <CampoTexto id="m-grupo-b" etiqueta="Lugar" />
+          </div>
+          <p className="pv-vacio pv-muestra-vacio">Así se ve una lista vacía.</p>
+        </Grupo>
+      </Seccion>
 
       <Seccion titulo="Botones">
         <div className="pv-muestra-fila">
@@ -102,7 +143,7 @@ export function Demostraciones() {
 
       <Seccion titulo="Menú lateral y pestañas">
         <div className="pv-muestra-menu">
-          <MenuLateral items={MENU} pie="Todo se guarda solo como borrador. En OBS no cambia nada hasta que publiques." />
+          <MenuLateral items={MENU} pie="Todo se guarda solo como borrador. En OBS no cambia nada hasta que publiques." credito />
         </div>
         <Pestanas
           items={[
