@@ -120,7 +120,7 @@ try {
   const esperado = { tipografia: 'lora', colorLado: 'oscuro', colorLinea: 'acento', logoEsquina: false, cargos: ['Párroco', 'Vicario', 'Diácono', 'Lector', 'Coro'] };
   const c1 = await esperarEnBase(P.id, (c) => iguales(c.rotulos, esperado));
   revisar(iguales(c1.rotulos, esperado), `la base tiene los rótulos (${JSON.stringify(c1.rotulos)})`);
-  igual(await estadoMenu(p), 'Listo', 'con el fondo oscuro, «Rótulos y estilo» dice «Listo»');
+  igual(await estadoMenu(p), 'Sin errores', 'con el fondo oscuro, «Rótulos y estilo» dice «Sin errores»');
 
   console.log('F6 · Vista previa');
   revisar((await p.locator('iframe.pv-previa-marco').getAttribute('src')).endsWith('rotulos.html?vista-previa=1'), 'la vista previa es rotulos.html');

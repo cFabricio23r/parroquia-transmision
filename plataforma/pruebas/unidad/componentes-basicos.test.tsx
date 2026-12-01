@@ -63,7 +63,7 @@ describe('PuntoEstado', () => {
     expect(h).toContain('title="Falta algo"');
     expect(h).toContain('aria-hidden="true"');
     expect(h).toContain('<span class="pv-solo-lectores">Falta algo</span>');
-    expect(TEXTO_ESTADO).toEqual({ listo: 'Listo', revisar: 'Revisar', falta: 'Falta algo', opcional: 'Opcional' });
+    expect(TEXTO_ESTADO).toEqual({ listo: 'Sin errores', revisar: 'Revisar', falta: 'Falta algo', opcional: 'Opcional' });
   });
 });
 

@@ -96,7 +96,7 @@ try {
     .getByRole('link', { name: /^Tipos de transmisión/ })
     .locator('.pv-solo-lectores')
     .innerText();
-  igual(estadoTipos, 'Listo', '«Tipos de transmisión» dice «Listo»');
+  igual(estadoTipos, 'Sin errores', '«Tipos de transmisión» dice «Sin errores»');
   await interruptor(p, 'Novena y fiesta patronal').click();
   await esperarGuardado(p);
   const c1 = await esperarEnBase(P.id, (c) => c.tipos?.apagados?.length === 4);

@@ -77,8 +77,8 @@ try {
   const estados = await enlaces.evaluateAll((l) => l.map((a) => a.querySelector('.pv-solo-lectores')?.textContent ?? null));
   const de = (nombre) => estados[SECCIONES.indexOf(nombre)];
   const conPunto = estados.filter((_, i) => !['Transmisiones de la semana', 'App y transmisión'].includes(SECCIONES[i]));
-  revisar(conPunto.every((e) => ['Listo', 'Revisar', 'Falta algo', 'Opcional'].includes(e)), 'cada ítem salvo Semana y App tiene su estado para lectores');
-  igual(de('Transición'), 'Listo', '«Transición» tiene punto (edita el borrador, mejora 6)');
+  revisar(conPunto.every((e) => ['Sin errores', 'Revisar', 'Falta algo', 'Opcional'].includes(e)), 'cada ítem salvo Semana y App tiene su estado para lectores');
+  igual(de('Transición'), 'Sin errores', '«Transición» tiene punto (edita el borrador, mejora 6)');
   igual(de('Transmisiones de la semana'), null, '«Transmisiones de la semana» no tiene punto');
   igual(de('App y transmisión'), null, '«App y transmisión» no tiene punto');
   igual(de('Identidad'), 'Falta algo', 'con el borrador mínimo, «Identidad» dice «Falta algo»');

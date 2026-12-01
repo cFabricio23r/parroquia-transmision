@@ -88,7 +88,7 @@ try {
   await editar.getByRole('button', { name: 'Guardar' }).click();
   await esperarGuardado(pagina);
   revisar(!(await pagina.getByRole('button', { name: 'Editar Fondo navideño' }).innerText()).includes('Sin descripción'), 'la tarjeta ya no dice «Sin descripción»');
-  igual(await pagina.locator('nav a', { hasText: 'Galería' }).locator('.pv-solo-lectores').textContent(), 'Listo', 'el punto de Galería pasa a «Listo»');
+  igual(await pagina.locator('nav a', { hasText: 'Galería' }).locator('.pv-solo-lectores').textContent(), 'Sin errores', 'el punto de Galería pasa a «Sin errores»');
 
   console.log('Borrar una imagen en uso');
   await pagina.getByRole('button', { name: 'Editar Sagrado Corazón' }).click();

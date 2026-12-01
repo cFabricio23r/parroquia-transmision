@@ -1,7 +1,8 @@
 export type Estado = 'listo' | 'revisar' | 'falta' | 'opcional';
 
 export const TEXTO_ESTADO: Record<Estado, string> = {
-  listo: 'Listo',
+  // «Sin errores», no «Listo»: una sección sin errores puede tener cambios sin publicar (QA del rediseño).
+  listo: 'Sin errores',
   revisar: 'Revisar',
   falta: 'Falta algo',
   opcional: 'Opcional',
