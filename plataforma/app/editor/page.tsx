@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { logosDeParroquias } from '../../lib/logo-parroquia';
 import { misParroquias } from '../../lib/mis-parroquias';
 import { etiquetaUsuario, inicial } from '../../lib/persona';
 import { clienteServidor } from '../../lib/supabase/servidor';
@@ -6,6 +7,7 @@ import { usuarioActual } from '../../lib/usuario-actual';
 import { Boton } from '../componentes/Boton';
 import { CajaInfo } from '../componentes/CajaInfo';
 import { Chip } from '../componentes/Chip';
+import { EmblemaParroquia } from '../componentes/EmblemaParroquia';
 import { ID_CONTENIDO } from '../componentes/Encabezado';
 import { Icono } from '../componentes/Icono';
 import { MarcoPagina } from '../componentes/MarcoPagina';
@@ -67,6 +69,11 @@ export default async function ElegirParroquia() {
     );
   }
 
+  const logos = await logosDeParroquias(
+    sesion,
+    parroquias.map((p) => ({ id: p.id, slug: p.slug, publicada: p.version !== null, logos: p.logos })),
+  );
+
   return (
     <MarcoPagina usuario={usuario}>
       <main id={ID_CONTENIDO} tabIndex={-1} className="pv-elegir">
@@ -90,7 +97,7 @@ export default async function ElegirParroquia() {
               {parroquias.map((p, i) => (
                 <li key={p.id} className="pv-elegir-fila">
                   <span className="pv-elegir-emblema">
-                    <Icono nombre="church" tamano={22} grosor={1.75} />
+                    <EmblemaParroquia logo={logos[p.id]} tamano={22} grosor={1.75} />
                   </span>
                   <span className="pv-elegir-datos">
                     <span className="pv-elegir-nombre">{p.nombre}</span>

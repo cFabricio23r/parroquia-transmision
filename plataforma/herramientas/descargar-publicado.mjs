@@ -29,7 +29,7 @@ import { validarConfig } from '../lib/validar-nucleo.mjs';
 
 // Mismas reglas que lib/slug.ts (que es TypeScript y este script no puede importar).
 const RE_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-export const RESERVADOS = ['editor', 'api', 'auth', '_next', 'fuentes', 'img', 'medios'];
+export const RESERVADOS = ['editor', 'api', 'auth', '_next', 'fuentes', 'img', 'medios', 'sitio'];
 // El formato que publica lib/publicar.ts: medios/v<N>-<campo>-<8 hex>.<ext>
 const RE_MEDIO = /^medios\/v\d+-[a-z0-9-]+-[0-9a-f]{8}\.(png|jpg|webp|svg)$/;
 const TAM_PAGINA = 100;

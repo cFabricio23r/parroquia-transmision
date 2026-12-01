@@ -2,7 +2,7 @@
   Copia vicaria/ a plataforma/public/ para que Next sirva las pantallas tal cual.
   No copia vercel.json (lo lee next.config.ts) ni LEEME-config.md (es una guía para humanos).
   Escribe en lib/generado/ (junto a `public/`):
-   - slugs-del-repo.json, con las carpetas que tienen config.json;
+   - slugs-del-repo.json, con las carpetas que tienen config.json, y logos-del-repo.json, con sus logos;
    - fuentes-vicaria.mjs, con el texto de parroquia.js, tipos.js y comun.js como constantes. Lo importa
      lib/validar-nucleo.mjs de forma estática: así el texto entra al bundle de las funciones de Vercel
      (un readFileSync de ../vicaria en tiempo de ejecución no se rastrea y falla en Vercel);
@@ -35,6 +35,10 @@ export function copiarVicaria(origen, destino) {
   const carpetaGenerada = path.join(path.dirname(destino), 'lib', 'generado');
   mkdirSync(carpetaGenerada, { recursive: true });
   writeFileSync(path.join(carpetaGenerada, 'slugs-del-repo.json'), JSON.stringify(slugsDelRepo, null, 2) + '\n');
+  const logosDelRepo = Object.fromEntries(
+    slugsDelRepo.map((s) => [s, JSON.parse(readFileSync(path.join(origen, s, 'config.json'), 'utf8')).logos ?? null]),
+  );
+  writeFileSync(path.join(carpetaGenerada, 'logos-del-repo.json'), JSON.stringify(logosDelRepo, null, 2) + '\n');
 
   const fuentes = ARCHIVOS_VALIDACION.map((a) => readFileSync(path.join(origen, a), 'utf8'));
   writeFileSync(

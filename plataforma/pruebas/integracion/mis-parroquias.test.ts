@@ -14,7 +14,7 @@ beforeAll(async () => {
   A = await crearParroquia('mis-a');
   B = await crearParroquia('mis-b');
   for (const numero of [1, 2]) {
-    const { error } = await servicio.from('versiones').insert({ parroquia_id: A.id, numero, config: { nombre: 'A' } });
+    const { error } = await servicio.from('versiones').insert({ parroquia_id: A.id, numero, config: { nombre: 'A', lugar: 'Lugar A', logos: { blanco: { src: `medios/v${numero}.png`, alt: 'x' } } } });
     if (error) throw new Error(error.message);
   }
   coord = await crearUsuario(`mis-c-${sufijo()}@prueba.test`, CLAVE);
@@ -26,7 +26,7 @@ beforeAll(async () => {
 describe('misParroquias', () => {
   it('un coordinador de A ve solo A, con su última versión', async () => {
     const lista = await misParroquias(coord.cliente);
-    expect(lista).toEqual([{ id: A.id, slug: A.slug, nombre: `Parroquia ${A.slug}`, version: 2, desactivada: false }]);
+    expect(lista).toEqual([{ id: A.id, slug: A.slug, nombre: `Parroquia ${A.slug}`, version: 2, lugar: 'Lugar A', logos: { blanco: { src: 'medios/v2.png', alt: 'x' } }, desactivada: false }]);
     expect(await idsDeMisMembresias(coord.cliente, coord.id)).toEqual([A.id]);
   });
   it('un admin ve las dos; la que no tiene versiones da null', async () => {

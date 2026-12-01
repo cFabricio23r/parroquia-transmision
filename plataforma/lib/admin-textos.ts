@@ -1,5 +1,6 @@
 // Textos y estados de la administración (D1 y D2), puros: sin Supabase ni Next, así los usan también
 // los componentes de cliente. lib/admin-parroquias.ts y lib/admin-coordinadores.ts los reexportan.
+import type { LogoParroquia } from './logo-parroquia';
 import type { TonoChip } from '../app/componentes/Chip';
 import { revisarSlug } from './slug';
 
@@ -85,6 +86,8 @@ export interface FilaParroquia {
   nombre: string;
   /** `lugar` de la última versión publicada o, si no hay, del borrador. */
   lugar: string | null;
+  /** El logo de la última versión publicada o, si no hay, del borrador. */
+  logo?: LogoParroquia | null;
   estado: EstadoParroquia;
   /** `nombreVisible` de cada miembro, en orden alfabético. */
   coordinadores: string[];

@@ -1,18 +1,45 @@
-// «¿Desde qué parroquia vas a transmitir?» (P-elegir), con el celular parado. De cada parroquia solo se
-// sabe el nombre: ni lugar, ni rol, ni próxima transmisión, ni logo, así que no se dibujan.
-import { useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+// «¿Desde qué parroquia vas a transmitir?» (P-elegir), con el celular parado. El logo y el lugar salen de lo
+// que la parroquia tiene publicado; el rol y la próxima transmisión no se saben acá y no se dibujan.
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SvgUri } from 'react-native-svg';
 
 import Boton from '../../componentes/Boton';
 import Icono from '../../componentes/Icono';
 import { MarcaPalabra, Visor } from '../../componentes/Marca';
-import { crearEstilos, useTema } from '../../componentes/temaApp';
-import { F } from '../../componentes/tema';
+import { crearEstilos, useApariencia, useTema } from '../../componentes/temaApp';
+import { F, TEMAS } from '../../componentes/tema';
 import type { ControlSesion } from '../../sesion/control';
+import { leerEmblemas, logoPara, type Emblema } from '../../sesion/emblemas';
 import Marco, { NotaError } from './Marco';
 import { TEXTOS, textoContinuar, textoElegir } from './textos';
 
-export default function ElegirParroquia({ control }: { control: ControlSesion }) {
+/** El logo de la parroquia, o la iglesia punteada mientras no llega, si no tiene o si no se pudo leer. */
+function EmblemaParroquia({ emblema }: { emblema: Emblema | null }) {
+  const { colores: t, tema } = useApariencia();
+  const e = usarEstilos();
+  const [fallida, setFallida] = useState<string | null>(null);
+  const logo = logoPara(emblema, tema);
+  if (!logo || logo.uri === fallida) {
+    return (
+      <View style={[e.emblema, e.sinLogo]}>
+        <Icono nombre="church" color={t.suave} tamano={18} />
+      </View>
+    );
+  }
+  const alFallar = () => setFallida(logo.uri);
+  return (
+    <View style={[e.emblema, logo.fondo === 'oscuro' && e.fondoOscuro, logo.fondo === 'claro' && e.fondoClaro]}>
+      {/.svg$/i.test(logo.uri) ? (
+        <SvgUri uri={logo.uri} width="100%" height="100%" onError={alFallar} />
+      ) : (
+        <Image source={{ uri: logo.uri }} style={e.logo} resizeMode="contain" onError={alFallar} accessible={false} />
+      )}
+    </View>
+  );
+}
+
+export default function ElegirParroquia({ control, origen }: { control: ControlSesion; origen: string }) {
   const t = useTema();
   const e = usarEstilos();
   const estado = useSyncExternalStore(control.tienda.suscribir, control.tienda.obtener);
@@ -20,6 +47,20 @@ export default function ElegirParroquia({ control }: { control: ControlSesion })
   const [ocupado, setOcupado] = useState(false);
 
   const lista = estado.parroquias;
+  const [emblemas, setEmblemas] = useState<Record<string, Emblema>>({});
+  const slugs = lista.map((p) => p.slug).join(',');
+  useEffect(() => {
+    let vigente = true;
+    if (slugs !== '') {
+      const d = { origen, fetch: (...a: Parameters<typeof fetch>) => fetch(...a) };
+      void leerEmblemas(slugs.split(','), d, (slug, em) => {
+        if (vigente) setEmblemas((m) => ({ ...m, [slug]: em }));
+      });
+    }
+    return () => {
+      vigente = false;
+    };
+  }, [slugs, origen]);
   const seleccion = lista.find((p) => p.id === elegida) ?? null;
 
   async function continuar() {
@@ -60,20 +101,22 @@ export default function ElegirParroquia({ control }: { control: ControlSesion })
         <View accessibilityRole="radiogroup" accessibilityLabel={TEXTOS.elegir.grupo} style={e.grupo}>
           {lista.map((p) => {
             const marcada = p.id === elegida;
+            const emblema = emblemas[p.slug] ?? null;
             return (
               <Pressable
                 key={p.id}
                 accessibilityRole="radio"
-                accessibilityLabel={p.nombre}
+                accessibilityLabel={emblema?.lugar ? `${p.nombre}, ${emblema.lugar}` : p.nombre}
                 accessibilityState={{ checked: marcada, disabled: ocupado }}
                 disabled={ocupado}
                 onPress={() => setElegida(p.id)}
                 style={[e.opcion, marcada && e.opcionMarcada]}
               >
-                <View style={e.emblema}>
-                  <Icono nombre="church" color={t.suave} tamano={18} />
+                <EmblemaParroquia emblema={emblema} />
+                <View style={e.datos}>
+                  <Text style={e.nombre}>{p.nombre}</Text>
+                  {emblema?.lugar ? <Text style={e.lugar}>{emblema.lugar}</Text> : null}
                 </View>
-                <Text style={e.nombre}>{p.nombre}</Text>
                 <View style={[e.circulo, marcada && e.circuloMarcado]}>
                   {marcada ? <Icono nombre="check" color={t.sobrePrimario} tamano={14} grosor={3} /> : null}
                 </View>
@@ -127,17 +170,15 @@ const usarEstilos = crearEstilos((t) =>
       backgroundColor: t.superficie,
     },
     opcionMarcada: { borderWidth: 2, paddingHorizontal: 12, borderColor: t.primario, backgroundColor: t.primarioSuave },
-    emblema: {
-      width: 52,
-      height: 36,
-      borderRadius: 4,
-      borderWidth: 1,
-      borderStyle: 'dashed',
-      borderColor: t.linea2,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    nombre: { flex: 1, fontFamily: F.negrita, fontSize: 16, lineHeight: 20, color: t.tinta },
+    emblema: { width: 52, height: 36, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
+    sinLogo: { borderWidth: 1, borderStyle: 'dashed', borderColor: t.linea2 },
+    // Solo si falta el logo de este modo: el otro, sobre el fondo del modo para el que se hizo.
+    fondoOscuro: { backgroundColor: TEMAS.oscuro.superficie, padding: 3 },
+    fondoClaro: { backgroundColor: TEMAS.claro.superficie, padding: 3 },
+    logo: { width: '100%', height: '100%' },
+    datos: { flex: 1, gap: 2 },
+    lugar: { fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: t.suave },
+    nombre: { fontFamily: F.negrita, fontSize: 16, lineHeight: 20, color: t.tinta },
     circulo: {
       width: 22,
       height: 22,

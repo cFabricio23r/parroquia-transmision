@@ -10,6 +10,7 @@ import { Boton } from '../../componentes/Boton';
 import { CabezaSeccion } from '../../componentes/CabezaSeccion';
 import { Chip } from '../../componentes/Chip';
 import { Dialogo } from '../../componentes/Dialogo';
+import { EmblemaParroquia } from '../../componentes/EmblemaParroquia';
 import { Icono } from '../../componentes/Icono';
 import { Interruptor } from '../../componentes/Interruptor';
 import { Tabla } from '../../componentes/Tabla';
@@ -124,7 +125,7 @@ export function TablaParroquias({ filas, facebook = {} }: { filas: FilaParroquia
             celdas: [
               <span key="n" className="pv-admin-parroquia">
                 <span className="pv-admin-emblema" aria-hidden="true">
-                  <Icono nombre="church" tamano={24} />
+                  <EmblemaParroquia logo={f.logo} tamano={24} />
                 </span>
                 <span className={apagada ? 'pv-admin-nombre pv-admin-nombre--apagada' : 'pv-admin-nombre'}>
                   <b>{f.nombre}</b>

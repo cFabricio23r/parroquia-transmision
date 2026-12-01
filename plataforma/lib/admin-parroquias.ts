@@ -1,6 +1,7 @@
 // Administración de parroquias (D1): desactivar, reactivar, el listado con su estado y las ayudas
 // puras del diálogo «Nueva parroquia». Sin dependencias de Next; recibe los clientes inyectados como
 // lib/admin.ts. Los envoltorios 'use server' están en app/editor/admin/acciones.ts.
+import { logosDeParroquias } from './logo-parroquia';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { exigirAdmin, fallo, MENSAJE_SOLO_ADMIN, RE_UUID, registrar, type DepsAdmin, type Resultado } from './admin';
 import { avisarDespliegue, type EstadoHook } from './despliegue';
@@ -180,9 +181,9 @@ export async function listarParroquias(servicio: SupabaseClient, ahora: Date = n
   if (!lista.length) return [];
 
   const [versiones, miembros, invitaciones] = await Promise.all([
-    // Solo el número y el lugar (alias con flecha JSON de PostgREST, verificado contra el Supabase local).
-    todasLasFilas<{ parroquia_id: string; numero: number; lugar: string | null }>((d, h) =>
-      servicio.from('versiones').select('parroquia_id, numero, lugar:config->>lugar').order('parroquia_id').order('numero').range(d, h),
+    // Solo el número, el lugar y los logos (alias con flecha JSON de PostgREST, verificado contra el Supabase local).
+    todasLasFilas<{ parroquia_id: string; numero: number; lugar: string | null; logos: unknown }>((d, h) =>
+      servicio.from('versiones').select('parroquia_id, numero, lugar:config->>lugar, logos:config->logos').order('parroquia_id').order('numero').range(d, h),
     ),
     todasLasFilas<{ parroquia_id: string; usuario_id: string }>((d, h) =>
       servicio.from('miembros').select('parroquia_id, usuario_id').order('parroquia_id').order('usuario_id').range(d, h),
@@ -200,10 +201,10 @@ export async function listarParroquias(servicio: SupabaseClient, ahora: Date = n
     ),
   ]);
 
-  const ultima = new Map<string, { numero: number; lugar: string | null }>();
+  const ultima = new Map<string, { numero: number; lugar: string | null; logos: unknown }>();
   for (const v of versiones) {
     const previa = ultima.get(v.parroquia_id);
-    if (!previa || v.numero > previa.numero) ultima.set(v.parroquia_id, { numero: v.numero, lugar: v.lugar });
+    if (!previa || v.numero > previa.numero) ultima.set(v.parroquia_id, { numero: v.numero, lugar: v.lugar, logos: v.logos });
   }
   // El borrador solo hace falta para las que no publicaron (su estado y su lugar).
   const sinPublicar = lista.filter((p) => !ultima.has(p.id)).map((p) => p.id);
@@ -225,6 +226,15 @@ export async function listarParroquias(servicio: SupabaseClient, ahora: Date = n
   }
   const pendientes = new Set(invitaciones.map((i) => i.parroquia_id));
 
+  const logos = await logosDeParroquias(
+    servicio,
+    lista.map((p) => {
+      const version = ultima.get(p.id);
+      const borrador = borradorDe.get(p.id);
+      return { id: p.id, slug: p.slug, publicada: Boolean(version), logos: version ? version.logos : esObjeto(borrador) ? borrador.logos : null };
+    }),
+  );
+
   return lista
     .map((p): FilaParroquia => {
       const version = ultima.get(p.id) ?? null;
@@ -235,6 +245,7 @@ export async function listarParroquias(servicio: SupabaseClient, ahora: Date = n
         slug: p.slug,
         nombre: p.nombre,
         lugar,
+        logo: logos[p.id] ?? null,
         estado: estadoParroquia({
           desactivadaEn: p.desactivada_en,
           version: version?.numero ?? null,

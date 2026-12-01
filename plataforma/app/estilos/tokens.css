@@ -75,6 +75,9 @@ html[data-st-tema="claro"] {
 
   /* Letras: Hanken Grotesk para todo; Newsreader solo en los títulos de página y en la marca. */
   --pv-letra: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Detrás de un logo que no tiene versión para el modo que se ve (los dos modos). */
+  --pv-fondo-logo-blanco: #0C1B33;
+  --pv-fondo-logo-color: #FFFFFF;
   --pv-letra-titulo: 'Newsreader', Georgia, 'Times New Roman', serif;
 
   color-scheme: light;

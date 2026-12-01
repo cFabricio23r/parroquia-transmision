@@ -17,6 +17,8 @@ export interface ParroquiaElegible extends ParroquiaVisible {
   version: number | null;
   /** El lugar de esa versión; null si nunca se publicó o no lo tiene. */
   lugar: string | null;
+  /** `config.logos` de esa versión o, si nunca se publicó, del borrador (ver lib/logo-parroquia.ts). */
+  logos: unknown;
 }
 
 /** Id, slug, nombre y si está desactivada, por nombre. Sin versiones (lo que necesita Mi cuenta). */
@@ -43,12 +45,20 @@ export async function misParroquias(sesion: SupabaseClient): Promise<ParroquiaEl
     // tampoco sirve: PostgREST las corta en max_rows (1000) y el chip mostraría una versión vieja.
     const { data, error } = await sesion
       .from('parroquias')
-      .select('id, slug, nombre, desactivada_en, versiones(numero, lugar:config->>lugar)')
+      .select('id, slug, nombre, desactivada_en, versiones(numero, lugar:config->>lugar, logos:config->logos), borradores(logos:config->logos)')
       .order('nombre')
       .order('numero', { referencedTable: 'versiones', ascending: false })
       .limit(1, { referencedTable: 'versiones' });
     if (error) return null;
-    type Fila = { id: string; slug: string; nombre: string; desactivada_en: string | null; versiones: { numero: number; lugar?: string | null }[] | null };
+    type Fila = {
+      id: string;
+      slug: string;
+      nombre: string;
+      desactivada_en: string | null;
+      versiones: { numero: number; lugar?: string | null; logos?: unknown }[] | null;
+      // Uno a uno: PostgREST da un objeto.
+      borradores?: { logos?: unknown } | null;
+    };
     return ((data ?? []) as Fila[]).map((p) => ({
       id: p.id,
       slug: p.slug,
@@ -56,6 +66,7 @@ export async function misParroquias(sesion: SupabaseClient): Promise<ParroquiaEl
       desactivada: Boolean(p.desactivada_en),
       version: p.versiones?.[0]?.numero ?? null,
       lugar: p.versiones?.[0]?.lugar?.trim() || null,
+      logos: (p.versiones?.[0] ? p.versiones[0].logos : p.borradores?.logos) ?? null,
     }));
   } catch {
     return null;

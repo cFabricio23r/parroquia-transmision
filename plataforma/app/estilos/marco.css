@@ -59,6 +59,12 @@ a.pv-encabezado-parroquia:hover { background: var(--pv-superficie-2); }
 .pv-logo-oscuro { display: var(--pv-ver-logo-oscuro); }
 .pv-logo-claro { display: var(--pv-ver-logo-claro); }
 
+/* El logo en las listas de parroquias (C1 y D1). Uno solo lleva un fondo que lo deja ver en los dos modos. */
+.pv-elegir-emblema img { max-width: 44px; max-height: 32px; object-fit: contain; }
+.pv-admin-emblema img { max-width: 36px; max-height: 28px; object-fit: contain; }
+.pv-elegir-emblema .pv-logo-solo-blanco, .pv-admin-emblema .pv-logo-solo-blanco { background: var(--pv-fondo-logo-blanco); border-radius: 4px; padding: 2px; }
+.pv-elegir-emblema .pv-logo-solo-color, .pv-admin-emblema .pv-logo-solo-color { background: var(--pv-fondo-logo-color); border-radius: 4px; padding: 2px; }
+
 /* Lo de la derecha: estado · Abrir en OBS · modo · «Revisar y publicar» · cuenta. */
 .pv-encabezado-acciones { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: 0 0 auto; }
 .pv-usuario-zona { min-width: 0; }

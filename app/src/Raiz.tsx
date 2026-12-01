@@ -232,7 +232,7 @@ function Contenido() {
         contenido = <Entrar control={controlSesion} plataforma={plataforma!} aviso={estado.aviso} />;
         break;
       case 'elegir':
-        contenido = <ElegirParroquia control={controlSesion} />;
+        contenido = <ElegirParroquia control={controlSesion} origen={config.config.origenPlataforma} />;
         break;
       case 'sin-parroquias':
         contenido = <Aviso tipo="sin-parroquias" onCerrarSesion={cerrarConConfirmacion} />;
