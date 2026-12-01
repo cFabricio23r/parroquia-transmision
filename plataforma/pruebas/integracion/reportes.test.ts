@@ -2,6 +2,7 @@
 // contra el Supabase LOCAL con sesiones reales.
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { borrarReporte, listarReportes, unReporte } from '../../lib/reportes';
 import { clienteAnonimo, clienteServicio, crearParroquia, crearUsuario, hacerAdmin, hacerMiembro, sufijo, type UsuarioPrueba } from './ayudas';
 
 const servicio = clienteServicio();
@@ -175,5 +176,58 @@ describe('reportes: 12 meses, registro y cuentas borradas', () => {
     expect((await z.cliente.from('reportes').insert(f)).error).toBeNull();
     expect((await servicio.auth.admin.deleteUser(z.id)).error).toBeNull();
     expect(await leer(f.id)).toMatchObject({ usuario_id: null, transmitio: null, tipo_nombre: 'Misa dominical' });
+  });
+});
+
+describe('reportes: lo que lee el editor', () => {
+  const cuerpo = (r: { cuerpo: unknown }) => r.cuerpo as Record<string, unknown>;
+
+  it('la lista trae solo los de la parroquia y del mes, del más nuevo al más viejo', async () => {
+    const C = await crearParroquia('rep-l');
+    await hacerMiembro(C.id, a.id);
+    const de = (empezo: string, termino: string) => fila({ parroquia_id: C.id, empezo, termino });
+    // 1 de noviembre a las 00:00 de El Salvador, 30 de noviembre a las 23:00, y 1 de diciembre a las 00:00.
+    const uno = de('2026-11-01T06:00:00Z', '2026-11-01T07:00:00Z');
+    const dos = de('2026-12-01T05:00:00Z', '2026-12-01T05:30:00Z');
+    const fuera = de('2026-12-01T06:00:00Z', '2026-12-01T07:00:00Z');
+    for (const f of [uno, dos, fuera]) expect((await a.cliente.from('reportes').insert(f)).error).toBeNull();
+    const r = await listarReportes(a.cliente, C.slug, '2026-11');
+    expect(r.estado).toBe(200);
+    expect((r.cuerpo as { id: string }[]).map((x) => x.id)).toEqual([dos.id, uno.id]);
+    expect((await listarReportes(b.cliente, C.slug, '2026-11')).estado).toBe(403);
+    expect((await listarReportes(clienteAnonimo(), C.slug, '2026-11')).estado).toBe(401);
+  });
+
+  it('los subidos hace más de 12 meses no salen, aunque nadie los haya borrado', async () => {
+    const C = await crearParroquia('rep-v');
+    await hacerMiembro(C.id, a.id);
+    const hace13 = new Date();
+    hace13.setMonth(hace13.getMonth() - 13);
+    const f = fila({ parroquia_id: C.id, subido_en: hace13.toISOString() });
+    expect((await servicio.from('reportes').insert(f)).error).toBeNull();
+    expect((await listarReportes(a.cliente, C.slug, '2026-11')).cuerpo).toEqual([]);
+    expect((await unReporte(a.cliente, C.slug, f.id)).estado).toBe(404);
+  });
+
+  it('un id de otra parroquia, inexistente o mal escrito es 404 al leer y al borrar', async () => {
+    const f = fila();
+    await a.cliente.from('reportes').insert(f);
+    // x es administrador: la RLS lo dejaría, la ruta no.
+    for (const id of [f.id, randomUUID(), 'x', "1' or '1"]) {
+      expect((await unReporte(x.cliente, B.slug, id)).estado).toBe(404);
+      expect((await borrarReporte(x.cliente, B.slug, id)).estado).toBe(404);
+    }
+    expect(await leer(f.id)).not.toBeNull();
+    expect((await borrarReporte(b.cliente, A.slug, f.id)).estado).toBe(403);
+  });
+
+  it('el detalle trae los sucesos leídos, y borrar dos veces es 404 la segunda', async () => {
+    const f = fila({ sucesos: [{ t: '2026-11-29T16:58:00Z', tipo: 'empezo' }, { t: 'x', tipo: 'raro' }] });
+    await a.cliente.from('reportes').insert(f);
+    const r = await unReporte(a.cliente, A.slug, f.id);
+    expect(r.estado).toBe(200);
+    expect(cuerpo(r)).toMatchObject({ id: f.id, tipoNombre: 'Misa dominical', transmitio: 'Ana', sucesos: [{ tipo: 'empezo' }] });
+    expect((await borrarReporte(a.cliente, A.slug, f.id)).cuerpo).toEqual({ borrado: true });
+    expect((await borrarReporte(a.cliente, A.slug, f.id)).estado).toBe(404);
   });
 });

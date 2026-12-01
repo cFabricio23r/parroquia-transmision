@@ -62,7 +62,7 @@ export default async function Registro({ searchParams }: { searchParams: Promise
       />
       {filas.length === 0 && <p className="pv-admin-nota">Todavía no hay cambios registrados.</p>}
       <CajaInfo icono="lock">
-        Solo los administradores de la vicaría ven este registro. No guarda contraseñas ni datos de las transmisiones.
+        Solo los administradores de la vicaría ven este registro. No guarda contraseñas ni el contenido de las transmisiones.
       </CajaInfo>
     </main>
   );

@@ -3,7 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { TonoChip } from '../app/componentes/Chip';
 import { personasPorId, porLotes, todasLasFilas } from './admin-parroquias';
-import { cuandoRegistro } from './fecha';
+import { cuandoRegistro, hoyIso, MESES } from './fecha';
 import { nombreVisible } from './persona';
 import { NOMBRES_CAMPOS_APP, type CampoApp } from './app-transmision-reglas';
 import { unirLista } from './editor/estados';
@@ -23,6 +23,7 @@ export const ACCIONES_VISIBLES = [
   'cambiar_visible',
   'cambiar_clave_transmision',
   'cambiar_ajustes_app',
+  'borrar_reporte',
 ] as const;
 
 const CHIPS: Record<string, { texto: 'Publicación' | 'Acceso' | 'Parroquia'; tono: TonoChip }> = {
@@ -39,6 +40,7 @@ const CHIPS: Record<string, { texto: 'Publicación' | 'Acceso' | 'Parroquia'; to
   cambiar_visible: { texto: 'Parroquia', tono: 'gris' },
   cambiar_clave_transmision: { texto: 'Parroquia', tono: 'gris' },
   cambiar_ajustes_app: { texto: 'Parroquia', tono: 'gris' },
+  borrar_reporte: { texto: 'Parroquia', tono: 'ambar' },
 };
 
 export function chipRegistro(accion: string): { texto: 'Publicación' | 'Acceso' | 'Parroquia'; tono: TonoChip } | null {
@@ -51,7 +53,11 @@ const texto = (v: unknown): string => (typeof v === 'string' || typeof v === 'nu
  * La frase de una fila, sin la parroquia (tiene su columna). `persona` da el nombre visible de un
  * `usuario_id` del detalle, o null si la cuenta ya no existe. Una acción desconocida se devuelve tal cual.
  */
-export function fraseRegistro(f: { accion: string; detalle: Record<string, unknown> }, persona: (usuarioId: string) => string | null): string {
+export function fraseRegistro(
+  f: { accion: string; detalle: Record<string, unknown> },
+  persona: (usuarioId: string) => string | null,
+  ahora: Date = new Date(),
+): string {
   const d = f.detalle ?? {};
   const quien = () => (typeof d.usuario_id === 'string' ? persona(d.usuario_id) : null) ?? 'una cuenta borrada';
   switch (f.accion) {
@@ -86,6 +92,12 @@ export function fraseRegistro(f: { accion: string; detalle: Record<string, unkno
         .filter((c): c is CampoApp => typeof c === 'string' && Object.prototype.hasOwnProperty.call(NOMBRES_CAMPOS_APP, c))
         .map((c) => NOMBRES_CAMPOS_APP[c]);
       return campos.length ? `Cambió los ajustes de la app: ${unirLista(campos)}` : 'Cambió los ajustes de la app';
+    }
+    case 'borrar_reporte': {
+      const m = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.exec(typeof d.fecha === 'string' ? d.fecha : '');
+      if (!m) return 'Borró un reporte';
+      const anio = m[1] === hoyIso(ahora).slice(0, 4) ? '' : ` de ${m[1]}`;
+      return `Borró el reporte del ${Number(m[3])} de ${MESES[Number(m[2]) - 1]}${anio}`;
     }
     default:
       return f.accion;

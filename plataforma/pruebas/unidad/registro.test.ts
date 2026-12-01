@@ -23,6 +23,12 @@ describe('fraseRegistro (Decisión 16)', () => {
     expect(f('cambiar_visible', { nombre: 'X', visible: true })).toBe('Mostró la parroquia en la app');
     expect(f('cambiar_visible', { nombre: 'X', visible: false })).toBe('Quitó la parroquia de la app');
   });
+  it('borrar un reporte dice su fecha, con el año si no es el actual', () => {
+    const f = (detalle: Record<string, unknown>) => fraseRegistro({ accion: 'borrar_reporte', detalle }, sinNadie, new Date('2026-12-01T12:00:00Z'));
+    expect(f({ fecha: '2026-11-29' })).toBe('Borró el reporte del 29 de noviembre');
+    expect(f({ fecha: '2025-11-01' })).toBe('Borró el reporte del 1 de noviembre de 2025');
+    for (const fecha of [undefined, null, 'x', '2026-13-01', 20261129]) expect(f({ fecha })).toBe('Borró un reporte');
+  });
   it('una acción desconocida se devuelve tal cual', () => {
     expect(fraseRegistro({ accion: 'otra_cosa', detalle: {} }, sinNadie)).toBe('otra_cosa');
   });
@@ -47,10 +53,11 @@ describe('chipRegistro', () => {
     expect(chipRegistro('anular_invitacion')!.tono).toBe('ambar');
     expect(chipRegistro('crear_parroquia')).toEqual({ texto: 'Parroquia', tono: 'gris' });
     expect(chipRegistro('cambiar_visible')).toEqual({ texto: 'Parroquia', tono: 'gris' });
+    expect(chipRegistro('borrar_reporte')).toEqual({ texto: 'Parroquia', tono: 'ambar' });
     expect(chipRegistro('guardar_borrador')).toBeNull();
   });
-  it('ACCIONES_VISIBLES son las 13 y todas tienen chip', () => {
-    expect(ACCIONES_VISIBLES).toHaveLength(13);
+  it('ACCIONES_VISIBLES son las 14 y todas tienen chip', () => {
+    expect(ACCIONES_VISIBLES).toHaveLength(14);
     expect(ACCIONES_VISIBLES).toContain('cambiar_visible');
     for (const a of ACCIONES_VISIBLES) expect(chipRegistro(a)).not.toBeNull();
     expect(ACCIONES_VISIBLES).not.toContain('guardar_borrador');
