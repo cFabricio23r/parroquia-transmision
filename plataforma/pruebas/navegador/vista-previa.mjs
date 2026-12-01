@@ -58,7 +58,9 @@ try {
   await pagina.waitForURL(`${BASE}/editor/p/${P.slug}/patrono`);
   await pagina.waitForFunction(() => document.querySelector('iframe.pv-previa-marco')?.getAttribute('src')?.includes('tipo=portada'));
   igual(await marco.getAttribute('data-montado'), montado, 'es el mismo iframe (no se volvió a montar)');
-  igual(await pagina.locator('#pv-previa-titulo').innerText(), 'Vista previa · Portada de la fiesta', 'el título es «Vista previa · Portada de la fiesta»');
+  // El título se dibuja en mayúsculas por CSS (rediseño): se compara el texto del documento, no el dibujado.
+  igual(await pagina.locator('#pv-previa-titulo').textContent(), 'Vista previa · Portada de la fiesta', 'el título es «Vista previa · Portada de la fiesta»');
+  igual(await pagina.locator('#pv-previa-titulo').evaluate((e) => getComputedStyle(e).textTransform), 'uppercase', 'dibujado en mayúsculas');
   await pagina.getByRole('link', { name: /^Galería/ }).click();
   await pagina.waitForURL(`${BASE}/editor/p/${P.slug}/galeria`);
   revisar(!(await pagina.locator('section.pv-previa').isVisible()), 'en Galería la vista previa está oculta');
@@ -73,7 +75,7 @@ try {
   await pagina.waitForFunction(() => document.querySelector('iframe.pv-previa-marco')?.getAttribute('src')?.includes('tipo=avisos'));
   const cajaAvisos = await marco.boundingBox();
   revisar(cerca(cajaAvisos.width, 560) && cerca(cajaAvisos.height, 315), `en Avisos mide 560 × 315 (mide ${cajaAvisos.width} × ${cajaAvisos.height})`);
-  igual(await pagina.locator('#pv-previa-titulo').innerText(), 'Vista previa · Avisos', 'el título es «Vista previa · Avisos»');
+  igual(await pagina.locator('#pv-previa-titulo').textContent(), 'Vista previa · Avisos', 'el título es «Vista previa · Avisos»');
 
   console.log('Pantallas, una pantalla y rótulos (plan 4)');
   await pagina.getByRole('link', { name: /^Pantallas/ }).click();

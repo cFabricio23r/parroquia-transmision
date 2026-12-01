@@ -47,6 +47,9 @@ try {
   console.log('Grilla y filtros');
   const tarjetas = pagina.locator('.pv-galeria-tarjeta');
   igual(await tarjetas.count(), 6, 'hay 6 tarjetas');
+  // El conteo al lado del título: a la vista «6 de 30»; para lectores de pantalla, «6 de 30 imágenes».
+  igual(await pagina.locator('.pv-conteo').textContent(), '6 de 30 imágenes', 'el conteo se lee «6 de 30 imágenes»');
+  igual(await pagina.locator('.pv-conteo .pv-solo-lectores').textContent(), ' imágenes', 'con «imágenes» solo para lectores');
   revisar((await pagina.getByRole('button', { name: 'Editar Fondo navideño' }).innerText()).includes('Sin descripción'), '«Fondo navideño» dice «Sin descripción»');
   const filtros = pagina.getByRole('group', { name: 'Filtrar por etiqueta' });
   await filtros.getByRole('button', { name: 'Fondos' }).click();

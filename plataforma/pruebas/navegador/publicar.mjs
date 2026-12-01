@@ -111,8 +111,9 @@ try {
   const boton = () => pagina.getByRole('button', { name: /^Publicar versión \d+$|^Publicando…$/ });
   const filaVersion = (n) => pagina.locator('.pv-publicar-version').filter({ has: pagina.locator('b', { hasText: new RegExp(`^v${n}$`) }) });
   const estado = pagina.locator('[role="status"].pv-publicar-estado');
+  // Rediseño: «Publicar» ya no es un ítem del menú. Se llega por el botón «Revisar y publicar» de la barra.
   const irAPublicar = async () => {
-    await pagina.locator('nav[aria-label="Secciones del editor"]').getByRole('link', { name: /^Publicar/ }).click();
+    await pagina.locator('header.pv-encabezado').getByRole('link', { name: 'Revisar y publicar' }).click();
     await pagina.waitForURL(URL_PUBLICAR);
   };
 
@@ -150,8 +151,18 @@ try {
   igual(await pagina.locator('main h1').textContent(), 'Revisar y publicar', 'h1 «Revisar y publicar»');
   igual(
     (await pagina.locator('main h2:visible').allTextContents()).join('|'),
-    'Antes de publicar|Qué se publica|Links para OBS|Versiones publicadas',
+    'Antes de publicar|Qué se publica|Versiones publicadas|Links para OBS',
     'los cuatro h2',
+  );
+  igual(
+    await pagina.locator('header.pv-encabezado').getByRole('link', { name: 'Revisar y publicar' }).getAttribute('aria-current'),
+    'page',
+    'en Publicar, el botón «Revisar y publicar» de la barra es la página actual',
+  );
+  igual(
+    await pagina.locator('nav[aria-label="Secciones del editor"] a[aria-current="page"]').count(),
+    0,
+    'y ningún ítem del menú queda marcado como actual',
   );
   revisar(await pagina.locator('.pv-publicar-revision-fila', { hasText: 'Todo listo' }).isVisible(), 'la fila «Todo listo»');
   revisar(await pagina.getByText('Es la primera versión: se publica todo lo que configuraste.').isVisible(), '«Es la primera versión…»');
@@ -288,8 +299,10 @@ try {
   igual(await pagina.evaluate(() => navigator.clipboard.readText()), `${BASE}/${P.slug}/panel.html`, '«Copiar» de «Panel» deja el link');
   igual(
     (await pagina.locator('.pv-publicar-links .pv-resumen-link-etiqueta').allTextContents()).join('|'),
-    'Pantallas|Panel|Rótulos',
-    'las etiquetas del artboard',
+    // Un link por escena (lib/editor/links-obs.ts, el mismo listado del Resumen). Es anterior al rediseño:
+    // esta prueba todavía esperaba los tres del artboard («Pantallas|Panel|Rótulos»).
+    'Panel de control (dock de OBS)|Inicio (en breve comenzamos)|Portada|Avisos|Comunión espiritual|Horarios|Gracias|Producción (azul)|Producción (claro)|Rótulos (sobre la cámara)',
+    'un link por escena, con sus etiquetas',
   );
 
   igual((await camposSinEtiqueta(pagina)).length, 0, 'sin campos sin etiqueta');

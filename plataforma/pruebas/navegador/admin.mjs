@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { chromium } from 'playwright';
 import { BASE, CLAVE, VIEWPORT, camposSinEtiqueta, entrar, igual, revisar, servicio, sufijo, terminar } from './lib/editor.mjs';
+import { CLARO, OSCURO } from './lib/tokens.mjs';
 
 const creadas = { parroquias: [], usuarios: [], correos: [] };
 const estilo = (loc, prop) => loc.evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop);
@@ -80,13 +81,13 @@ try {
   // ---------------- Marco ----------------
   console.log('Marco del admin');
   await p.goto(`${BASE}/editor/admin`);
-  revisar((await p.locator('header').textContent()).includes('Pastoral de Comunicaciones · Ciudad Arce'), 'encabezado con el subtítulo');
+  igual(await p.locator('header .pv-encabezado-sub').textContent(), 'Comunicaciones Parroquia Ciudad Arce', 'encabezado con el subtítulo');
   const nav = p.locator('nav[aria-label="Secciones"]');
   igual(await nav.locator('a').allTextContents().then((t) => t.join('|')), 'Parroquias|Coordinadores|Registro', 'las tres pestañas');
   const actual = nav.locator('a[aria-current="page"]');
   igual(await actual.textContent(), 'Parroquias', 'Parroquias es la actual');
   igual(await estilo(actual, 'border-bottom-width'), '3px', 'la actual con borde inferior de 3px');
-  igual(await estilo(actual, 'border-bottom-color'), 'rgb(17, 85, 164)', 'la actual en azul');
+  igual(await estilo(actual, 'border-bottom-color'), CLARO.primario, 'la actual en azul');
   igual(await estilo(p.locator('main'), 'padding'), '26px 40px', 'main con relleno 26 40');
   igual((await camposSinEtiqueta(p)).length, 0, 'D1 sin campos sin etiqueta');
   await p.goto(`${BASE}/editor/admin/coordinadores`);
@@ -182,7 +183,17 @@ try {
   const fila = (pq) => p.locator('[role="row"]', { hasText: pq.slug });
   const chipPub = fila(pub).locator('.pv-chip').first();
   igual(await chipPub.textContent(), 'Publicada · v1', 'chip de la publicada');
-  igual(await estilo(chipPub, 'background-color'), 'rgb(226, 246, 236)', 'chip verde');
+  igual(await estilo(chipPub, 'background-color'), CLARO.verdeChip, 'chip verde');
+  igual(await estilo(chipPub, 'color'), CLARO.verdeChipTexto, 'con el texto verde');
+  {
+    // Modo oscuro (el del sistema): el mismo chip, la barra y la pestaña actual con los colores oscuros.
+    await p.emulateMedia({ colorScheme: 'dark' });
+    igual(await estilo(chipPub, 'background-color'), OSCURO.verdeChip, 'oscuro: chip verde');
+    igual(await estilo(chipPub, 'color'), OSCURO.verdeChipTexto, 'oscuro: texto del chip');
+    igual(await estilo(p.locator('header.pv-encabezado'), 'background-color'), OSCURO.superficie, 'oscuro: barra');
+    igual(await estilo(p.locator('nav[aria-label="Secciones"] a[aria-current="page"]'), 'border-bottom-color'), OSCURO.primario, 'oscuro: la pestaña actual');
+    await p.emulateMedia({ colorScheme: 'light' });
+  }
   const lugarPub = fila(pub).locator('.pv-admin-sub');
   igual(await lugarPub.textContent(), 'Lugar uno', 'el lugar sale de la versión publicada');
   igual(await estilo(lugarPub, 'font-size'), '12px', 'lugar en 12 px');
@@ -302,7 +313,7 @@ try {
   igual(await p.evaluate(() => document.activeElement?.getAttribute('aria-label')), `Reactivar ${deAna.nombre}`, 'tras desactivar, el foco va a «Reactivar» de esa fila');
   revisar(await enPantalla(p.getByRole('status').filter({ hasText: 'quedó desactivada' })), 'el anuncio de la desactivación se ve en pantalla');
   igual((await fila(deAna).getByRole('button').allTextContents()).join('|'), 'Reactivar', 'solo el botón «Reactivar»');
-  igual(await estilo(fila(deAna).locator('b').first(), 'color'), 'rgb(74, 85, 104)', 'nombre en gris');
+  igual(await estilo(fila(deAna).locator('b').first(), 'color'), CLARO.grisChipTexto, 'nombre en gris');
 
   const pa = await nuevaPagina();
   await pa.goto(`${BASE}/editor/entrar`);
@@ -423,12 +434,12 @@ try {
   const filaVig = filaDe(vigente);
   igual(await filaVig.locator('b').first().textContent(), vigente, 'la invitación con el correo en negrita');
   igual(await filaVig.locator('.pv-chip').textContent(), 'Invitación enviada', 'chip «Invitación enviada»');
-  igual(await estilo(filaVig.locator('.pv-chip'), 'background-color'), 'rgb(230, 241, 251)', 'chip azul');
+  igual(await estilo(filaVig.locator('.pv-chip'), 'background-color'), CLARO.infoFondo, 'chip azul');
   revisar((await filaVig.locator('[role="cell"]').nth(3).textContent()) === '—', 'sin última entrada: «—»');
   igual((await filaVig.getByRole('button').allTextContents()).join('|'), 'Reenviar|Quitar', 'botones Reenviar y Quitar');
   const filaVen = filaDe(vencida);
   igual(await filaVen.locator('.pv-chip').textContent(), 'Invitación vencida', 'chip «Invitación vencida»');
-  igual(await estilo(filaVen.locator('.pv-chip'), 'background-color'), 'rgb(255, 244, 214)', 'chip ámbar');
+  igual(await estilo(filaVen.locator('.pv-chip'), 'background-color'), CLARO.ambarChip, 'chip ámbar');
 
   // Invitar
   await p.getByRole('button', { name: '+ Invitar coordinador' }).click();
@@ -566,13 +577,13 @@ try {
   igual(await filaDes.locator('.pv-chip').textContent(), 'Parroquia', '«Desactivó …» con el chip «Parroquia»');
   const filaInv = filaReg(`Invitó a ${nuevo} a ${B.nombre}`);
   igual(await filaInv.locator('.pv-chip').textContent(), 'Acceso', '«Invitó a …» con el chip «Acceso»');
-  igual(await estilo(filaInv.locator('.pv-chip'), 'background-color'), 'rgb(230, 241, 251)', '«Invitó» en azul');
+  igual(await estilo(filaInv.locator('.pv-chip'), 'background-color'), CLARO.infoFondo, '«Invitó» en azul');
   const filaQui = filaReg(`Quitó el acceso de Ana Pérez a ${B.nombre}`);
   igual(await filaQui.locator('.pv-chip').textContent(), 'Acceso', '«Quitó el acceso…» con el chip «Acceso»');
-  igual(await estilo(filaQui.locator('.pv-chip'), 'background-color'), 'rgb(255, 244, 214)', '«Quitó» en ámbar');
+  igual(await estilo(filaQui.locator('.pv-chip'), 'background-color'), CLARO.ambarChip, '«Quitó» en ámbar');
   const primeraCelda = filaInv.locator('[role="cell"]').first();
   revisar((await primeraCelda.textContent()).startsWith('Hoy '), 'el cuándo empieza con «Hoy »');
-  igual(await estilo(primeraCelda, 'color'), 'rgb(86, 101, 122)', 'el cuándo en gris');
+  igual(await estilo(primeraCelda, 'color'), CLARO.textoSuave, 'el cuándo en gris');
   revisar((await filaInv.locator('[role="cell"]').nth(1).textContent()).endsWith('(admin)'), 'el quién termina en «(admin)»');
   revisar(!(await p.locator('main').textContent()).includes('guardar_borrador'), 'ninguna fila dice «guardar_borrador»');
   igual(await estilo(filaInv, 'padding'), '14px 18px', 'relleno de fila 14 18');

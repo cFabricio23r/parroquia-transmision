@@ -3,6 +3,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { chromium } from 'playwright';
+import { CLARO } from './lib/tokens.mjs';
 
 const BASE = process.env.BASE_URL;
 const servicio = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
@@ -82,14 +83,14 @@ try {
   igual(await pagina.locator('h1').textContent(), 'Te invitaron a coordinar', 'h1 de A2');
   igual(
     await pagina.locator('p.pv-texto-acceso').textContent(),
-    `La Pastoral de Comunicaciones te invitó a coordinar la parroquia ${p.nombre}.`,
+    `Comunicaciones Parroquia Ciudad Arce te invitó a coordinar la parroquia ${p.nombre}.`,
     'texto con el nombre real de la parroquia',
   );
   igual(await pagina.locator('.pv-pie-acceso').textContent(), 'La invitación vence el 14 de noviembre.', 'pie con la fecha de vencimiento');
   const campoCorreo = pagina.getByLabel('Correo');
   igual(await campoCorreo.inputValue(), correo, 'el correo de la invitación');
   revisar(await campoCorreo.evaluate((e) => e.readOnly), 'de solo lectura');
-  igual(await fondo(campoCorreo), 'rgb(238, 242, 247)', 'con el fondo de solo lectura');
+  igual(await fondo(campoCorreo), CLARO.campoLectura, 'con el fondo de solo lectura');
   igual(Math.round((await pagina.locator('.pv-tarjeta-acceso').boundingBox()).width), 480, 'tarjeta de 480 px');
   revisar(await pagina.getByText('Así te ven en el registro de cambios.').isVisible(), 'ayuda de «Tu nombre»');
 

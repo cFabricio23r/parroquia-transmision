@@ -17,6 +17,7 @@ import {
   terminar,
   VIEWPORT,
 } from './lib/editor.mjs';
+import { CLARO, OSCURO, razon } from './lib/tokens.mjs';
 
 const HORARIOS = [
   { dia: 'Domingo', horas: [{ hora: '7:00 a. m.' }, { hora: '9:00 a. m.' }, { hora: '6:00 p. m.' }], lugar: 'Templo parroquial' },
@@ -127,22 +128,36 @@ try {
   const anchosRango = await pa.locator('.pv-aviso-rango').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().width)));
   revisar(anchosRango.every((w) => w <= 190), `la columna de la fecha mide como mucho 190 px (${anchosRango.join(', ')})`);
   await pa.locator('.pv-aviso-rango').nth(1).evaluate((e, t) => (e.textContent = t), rangoOriginal);
-  // El tirador: blanco de 44 px y contraste de 3:1 sobre la fila blanca y sobre la elegida.
+  // El tirador: blanco de 44 px y contraste de 3:1 sobre el fondo de la fila (la superficie) y sobre el de la
+  // fila elegida (superficie 2), en claro y en oscuro. Los fondos son los del rediseño (antes eran fijos).
   const caja = await pa.getByRole('button', { name: 'Mover Colecta para el techo' }).boundingBox();
   revisar(caja.width >= 44 && caja.height >= 44, `el tirador mide al menos 44×44 (${caja.width}×${caja.height})`);
-  const contrasteTirador = await pa.evaluate(() => {
-    const lum = (c) => {
-      const [r, g, b] = c.match(/\d+/g).slice(0, 3).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const razon = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-    const color = getComputedStyle(document.querySelector('.pv-tirador')).color;
-    return { blanco: razon(color, 'rgb(255, 255, 255)'), elegida: razon(color, 'rgb(244, 247, 251)') };
-  });
-  revisar(
-    contrasteTirador.blanco >= 3 && contrasteTirador.elegida >= 3,
-    `el tirador tiene contraste de 3:1 (${contrasteTirador.blanco.toFixed(2)} y ${contrasteTirador.elegida.toFixed(2)})`,
-  );
+  for (const [modo, colores] of [
+    ['light', CLARO],
+    ['dark', OSCURO],
+  ]) {
+    await pa.emulateMedia({ colorScheme: modo });
+    await pa.waitForTimeout(400); // los colores cambian con una transición de 160 ms
+    const colorTirador = await pa.locator('.pv-tirador').first().evaluate((e) => getComputedStyle(e).color);
+    const elegida = pa.locator('.pv-aviso-fila--elegido');
+    if (await elegida.count()) igual(await elegida.first().evaluate((e) => getComputedStyle(e).backgroundColor), colores.superficie2, `${modo}: la fila elegida va sobre «superficie 2»`);
+    const fondoLista = await pa.locator('.pv-aviso-fila:not(.pv-aviso-fila--elegido)').first().evaluate((e) => {
+      // El fondo que se ve detrás de la fila: el primero opaco subiendo por sus contenedores.
+      for (let n = e; n; n = n.parentElement) {
+        const c = getComputedStyle(n).backgroundColor;
+        if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c;
+      }
+      return null;
+    });
+    igual(fondoLista, colores.superficie, `${modo}: las filas van sobre la superficie`);
+    const sobreFila = razon(colorTirador, colores.superficie);
+    const sobreElegida = razon(colorTirador, colores.superficie2);
+    revisar(sobreFila >= 3 && sobreElegida >= 3, `${modo}: el tirador tiene contraste de 3:1 (${sobreFila.toFixed(2)} y ${sobreElegida.toFixed(2)})`);
+  }
+  await pa.emulateMedia({ colorScheme: 'light' });
+  // El conteo al lado del título dice qué cuenta para los lectores de pantalla («3 de 10 avisos»).
+  revisar(/^\d+ de 10 avisos$/.test(await pa.locator('.pv-conteo').textContent()), 'el conteo se lee «N de 10 avisos»');
+  igual(await pa.locator('.pv-conteo .pv-solo-lectores').textContent(), ' avisos', 'con «avisos» solo para lectores');
 
   console.log('F11 · Vista previa');
   const previa = pa.frameLocator('iframe.pv-previa-marco');

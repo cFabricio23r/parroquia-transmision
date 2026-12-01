@@ -81,7 +81,11 @@ try {
   await pagina.goto(`${BASE}/editor/p/${P.slug}`);
 
   console.log('Pantallas y Tipos (plan 4)');
-  revisar((await tarjeta(pagina, 'Pantallas').innerText()).includes('2 de 7 personalizadas; el resto, como vienen.'), '«Pantallas» dice «2 de 7 personalizadas; el resto, como vienen.»');
+  // Ocho pantallas desde que existe la de Comunión (anterior al rediseño; esta prueba decía siete).
+  {
+    const textoPantallas = await tarjeta(pagina, 'Pantallas').innerText();
+    revisar(textoPantallas.includes('2 de 8 personalizadas; el resto, como vienen.'), `«Pantallas» dice «2 de 8 personalizadas; el resto, como vienen.» (${JSON.stringify(textoPantallas)})`);
+  }
   const T = await prepararParroquia({ config: { ...CONFIG, tipos: { apagados: ['procesion'], propios: [{ clave: 'rosario-aurora', nombre: 'Rosario de la aurora' }] } } });
   const pt = await (await navegador.newContext({ viewport: VIEWPORT })).newPage();
   await entrar(pt, T.correo);
@@ -102,9 +106,15 @@ try {
 
   console.log('Sin versión publicada');
   igual(await pagina.getByRole('button', { name: 'Ver la última versión publicada' }).count(), 0, 'sin versión no hay «Ver la última versión publicada»');
-  await pagina.getByRole('link', { name: 'Revisar y publicar' }).click();
+  // Hay dos «Revisar y publicar»: el del Resumen (en el contenido) y, desde el rediseño, el de la barra.
+  igual(
+    await pagina.locator('header.pv-encabezado').getByRole('link', { name: 'Revisar y publicar' }).getAttribute('href'),
+    `/editor/p/${P.slug}/publicar`,
+    'el «Revisar y publicar» de la barra lleva a /publicar',
+  );
+  await pagina.locator('main').getByRole('link', { name: 'Revisar y publicar' }).click();
   await pagina.waitForURL(`${BASE}/editor/p/${P.slug}/publicar`);
-  revisar(true, '«Revisar y publicar» lleva a /publicar');
+  revisar(true, 'el «Revisar y publicar» del Resumen lleva a /publicar');
 
   console.log('Con versión publicada');
   const V = await prepararParroquia({ config: CONFIG, versiones: [{ numero: 1, config: { ...CONFIG, nombre: 'Nombre de la versión uno' } }] });

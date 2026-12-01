@@ -57,7 +57,7 @@ try {
   revisar(await p.getByText('Los que aparecen en el panel al preparar una transmisión. Los apagados no se ven.').isVisible(), 'el texto del artboard');
   revisar(
     await p
-      .getByText('Los comunes los mantiene la Pastoral de Comunicaciones para todas las parroquias. Si cambias sus textos o su imagen, el cambio es solo para tu parroquia.')
+      .getByText('Los comunes los mantiene Comunicaciones Parroquia Ciudad Arce para todas las parroquias. Si cambias sus textos o su imagen, el cambio es solo para tu parroquia.')
       .isVisible(),
     'la nota del artboard',
   );
@@ -272,7 +272,7 @@ try {
   await pc.getByRole('button', { name: 'Volver a como venía' }).click();
   igual(
     await pc.getByRole('dialog').locator('.pv-dialogo-texto').innerText(),
-    '«Hora Santa» vuelve a como lo mantiene la Pastoral. Tus cambios a este tipo se borran.',
+    '«Hora Santa» vuelve a como lo mantiene Comunicaciones Parroquia Ciudad Arce. Tus cambios a este tipo se borran.',
     'el texto de «Volver a como venía» es el de la Decisión 4',
   );
   await pc.getByRole('dialog').getByRole('button', { name: 'Sí, volver' }).click();

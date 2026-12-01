@@ -141,6 +141,9 @@ try {
   console.log('Recargar');
   await pagina.reload();
   igual(await pagina.locator('#principal').inputValue(), ID.arce, 'después de recargar sigue la principal');
+  // Al recargar, la sección muestra primero su silueta de carga (loading.tsx, del rediseño) y el contenido
+  // llega oculto hasta que se cambia por ella: se espera a que la fila se vea antes de mirarla.
+  await pagina.locator('.pv-fb-fila').filter({ hasText: 'Sector 5' }).waitFor({ timeout: 15_000 }).catch(() => {});
   revisar(await pagina.locator('.pv-fb-fila').filter({ hasText: 'Sector 5' }).getByText('Falta permitir que comparta').isVisible(), 'y los chips');
 
   console.log('Error de principal ajena');
@@ -166,8 +169,18 @@ try {
   let chicos = 0;
   for (const m of await marcas.all()) if ((await alto(m)) < 44) chicos++;
   igual(chicos, 0, 'cada fila de página mide 44 px o más');
-  igual((await alto(pagina.getByRole('button', { name: 'Guardar páginas' }))) >= 44, true, '«Guardar páginas» mide 44 px o más');
-  igual((await alto(pagina.getByRole('link', { name: 'Cancelar' }))) >= 44, true, '«Cancelar» mide 44 px o más');
+  // Rediseño (plan, tanda 1): los botones miden 40 px en la computadora y 44 px en pantallas de hasta 720 px
+  // (la zona de toque). Se mide cada caso en su ancho.
+  igual((await alto(pagina.getByRole('button', { name: 'Guardar páginas' }))) >= 40, true, '«Guardar páginas» mide 40 px o más en la computadora');
+  igual((await alto(pagina.getByRole('link', { name: 'Cancelar' }))) >= 40, true, '«Cancelar» mide 40 px o más en la computadora');
+  await pagina.setViewportSize({ width: 375, height: 812 });
+  igual((await alto(pagina.getByRole('button', { name: 'Guardar páginas' }))) >= 44, true, 'en el celular «Guardar páginas» mide 44 px o más');
+  igual((await alto(pagina.getByRole('link', { name: 'Cancelar' }))) >= 44, true, 'en el celular «Cancelar» mide 44 px o más');
+  let chicosCelular = 0;
+  for (const m of await marcas.all()) if ((await alto(m)) < 44) chicosCelular++;
+  igual(chicosCelular, 0, 'en el celular cada fila de página mide 44 px o más');
+  igual(await pagina.evaluate(() => document.documentElement.scrollWidth), 375, 'en el celular la página no se corre de lado');
+  await pagina.setViewportSize(VIEWPORT);
   igual((await camposSinEtiqueta(pagina)).length, 0, 'todo campo tiene etiqueta');
   const html = await pagina.content();
   revisar(!html.includes(MARCA_TOKEN) && !SOBRE.test(html), 'el HTML no trae ningún token');
@@ -212,7 +225,8 @@ try {
   revisar((await tarjeta.locator('ol > li').first().innerText()).includes('«tester»'), 'el primero habla de «tester»');
   const htmlAdmin = await pa.content();
   revisar(!htmlAdmin.includes(MARCA_TOKEN) && !SOBRE.test(htmlAdmin) && !htmlAdmin.includes(sfx), 'el HTML del admin no trae tokens ni page_id');
-  igual(await pa.locator('h1').evaluate((e) => getComputedStyle(e).fontSize), '24px', 'el título de Parroquias no cambió (pantalla vieja)');
+  // El título de Parroquias es el de toda la administración (rediseño: 28 px, en la letra de los títulos).
+  igual(await pa.locator('h1').evaluate((e) => getComputedStyle(e).fontSize), '28px', 'el título de Parroquias es el de la administración (28 px)');
 } catch (e) {
   revisar(false, `excepción: ${e instanceof Error ? e.message : e}`);
 } finally {

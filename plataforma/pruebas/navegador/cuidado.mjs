@@ -18,6 +18,7 @@ import {
   terminar,
   VIEWPORT,
 } from './lib/editor.mjs';
+import { CLARO } from './lib/tokens.mjs';
 
 const PNG = await sharp({ create: { width: 40, height: 30, channels: 3, background: '#8a1c2b' } }).png().toBuffer();
 const AVISOS = [
@@ -44,7 +45,11 @@ try {
   const filaColecta = pa.locator('.pv-aviso-fila').filter({ hasText: 'Colecta para el techo' });
   revisar(await filaColecta.locator('.pv-aviso-rango--vencido').isVisible(), 'la fila vencida tiene la fecha en ámbar');
   const color = await filaColecta.locator('.pv-aviso-rango').evaluate((e) => getComputedStyle(e).color);
-  revisar(color !== 'rgb(86, 101, 122)', `y no el gris de las demás (${color})`);
+  // Se compara con el color real de las demás fechas (antes, con un gris fijo que el rediseño cambió).
+  const colorDeLasDemas = await pa.locator('.pv-aviso-rango:not(.pv-aviso-rango--vencido)').first().evaluate((e) => getComputedStyle(e).color);
+  igual(colorDeLasDemas, CLARO.textoSuave, 'las demás fechas van en el gris del texto suave');
+  igual(color, CLARO.ambar, 'la vencida va en ámbar');
+  revisar(color !== colorDeLasDemas, `y no el gris de las demás (${color})`);
   igual(await pa.locator('.pv-aviso-rango--vencido').count(), 1, 'solo la vencida');
 
   console.log('Formulario con cambios sin guardar');

@@ -29,13 +29,16 @@ const iguales = (a, b) => {
     Array.isArray(v) ? v.map(orden) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, orden(v[k])])) : v;
   return JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 };
-const NOMBRES = ['Inicio', 'Portada de la fiesta', 'Portada de evento', 'Avisos', 'Gracias', 'Producción', 'Capa EN VIVO'];
-const VISTAS = ['inicio', 'portada', 'evento', 'avisos', 'gracias', 'produccion', 'envivo'];
+// Ocho pantallas: la de Comunión (lib/editor/pantallas.ts) se sumó al editor antes del rediseño y esta
+// prueba todavía decía siete.
+const NOMBRES = ['Inicio', 'Portada de la fiesta', 'Portada de evento', 'Avisos', 'Comunión', 'Gracias', 'Producción', 'Capa EN VIVO'];
+const VISTAS = ['inicio', 'portada', 'evento', 'avisos', 'comunion', 'gracias', 'produccion', 'envivo'];
 const DESCRIPCIONES = [
   'Antes de empezar: «En breve comenzamos», con cuenta regresiva.',
   'Para la fiesta patronal y la novena.',
   'Para un evento especial con fecha y lugar.',
   'Avisos fijos, horarios y redes.',
+  'La oración de comunión espiritual, para quienes no pueden comulgar.',
   'Al terminar la transmisión.',
   'Cierre: «Una producción de…».',
   'Encima de la cámara: logo y barra.',
@@ -66,22 +69,22 @@ try {
   igual(await pagina.locator('h1').innerText(), 'Pantallas de OBS', 'el título es «Pantallas de OBS»');
   revisar(await pagina.getByText('Cada una viene lista con tu identidad. Personaliza solo las que quieras.').isVisible(), 'el texto del artboard');
   const tarjetas = pagina.locator('main article');
-  igual(await tarjetas.count(), 7, 'hay 7 tarjetas');
+  igual(await tarjetas.count(), 8, 'hay 8 tarjetas');
   igual(JSON.stringify(await tarjetas.locator('h2').allInnerTexts()), JSON.stringify(NOMBRES), 'los nombres, en orden');
   const descripciones = await tarjetas.locator('.pv-pantalla-descripcion').allInnerTexts();
   igual(JSON.stringify(descripciones), JSON.stringify(DESCRIPCIONES), 'las descripciones exactas');
   const chips = await tarjetas.locator('.pv-chip').allInnerTexts();
   igual(
     JSON.stringify(chips),
-    JSON.stringify(['Personalizada', 'Personalizada', 'Como viene', 'Como viene', 'Como viene', 'Como viene', 'Como viene']),
+    JSON.stringify(['Personalizada', 'Personalizada', 'Como viene', 'Como viene', 'Como viene', 'Como viene', 'Como viene', 'Como viene']),
     '«Inicio» y «Portada de la fiesta» personalizadas, el resto como viene',
   );
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < NOMBRES.length; i++) {
     const enlace = pagina.getByRole('link', { name: `Editar ${NOMBRES[i]}`, exact: true });
     igual(await enlace.getAttribute('href'), `/editor/p/${P.slug}/pantallas/${VISTAS[i]}`, `«Editar ${NOMBRES[i]}» lleva a su pantalla`);
   }
   const marcos = pagina.locator('main article iframe');
-  igual(await marcos.count(), 7, 'hay 7 miniaturas');
+  igual(await marcos.count(), 8, 'hay 8 miniaturas');
   const atributos = await marcos.evaluateAll((l) => l.map((m) => [m.getAttribute('aria-hidden'), m.getAttribute('loading'), m.getAttribute('tabindex')].join('|')));
   revisar(atributos.every((a) => a === 'true|lazy|-1'), `las miniaturas son aria-hidden, lazy y sin foco (${atributos[0]})`);
   const caja = await marcos.first().boundingBox();
@@ -339,7 +342,7 @@ try {
   revisar(iguales(c7.estiloPantallas, { logo: 'grande' }), `volver a Montserrat borra la clave (${JSON.stringify(c7.estiloPantallas)})`);
   igual(
     JSON.stringify(await p4.locator('main article .pv-chip').allInnerTexts()),
-    JSON.stringify(Array(7).fill('Como viene')),
+    JSON.stringify(Array(NOMBRES.length).fill('Como viene')),
     'el estilo no hace «Personalizada» ninguna pantalla',
   );
   igual((await camposSinEtiqueta(p4)).length, 0, 'todo campo de la lista tiene etiqueta');

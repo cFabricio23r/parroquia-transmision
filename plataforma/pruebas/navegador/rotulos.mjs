@@ -52,6 +52,29 @@ try {
     await p.getByText('Cómo se ven los rótulos encima de la cámara: celebrante, lecturas, salmo, oración y los demás.').isVisible(),
     'el texto del artboard',
   );
+  {
+    // Revisión de QA del rediseño. Títulos en cámara: la sección se llama solo «Títulos en cámara» (el conteo
+    // va al lado del título, no adentro) y el conteo dice qué cuenta para los lectores de pantalla.
+    const titulos = p.getByRole('region', { name: 'Títulos en cámara', exact: true });
+    igual(await titulos.count(), 1, 'la sección se llama «Títulos en cámara», sin el conteo pegado');
+    igual(await titulos.locator('h2').textContent(), 'Títulos en cámara', 'el h2 dice solo «Títulos en cámara»');
+    igual(await titulos.locator('.pv-conteo').textContent(), '0 de 12 títulos', 'el conteo se lee «0 de 12 títulos»');
+    // «Fondo del rótulo» y «Línea de acento»: uno debajo del otro, y la opción elegida entra entera.
+    const medidas = await p.evaluate(() =>
+      ['rotulos-lado', 'rotulos-linea'].map((id) => {
+        const s = document.getElementById(id);
+        const cs = getComputedStyle(s);
+        const g = document.createElement('canvas').getContext('2d');
+        g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const r = s.closest('.pv-campo').getBoundingClientRect();
+        return { texto: s.options[s.selectedIndex].text, anchoTexto: g.measureText(s.options[s.selectedIndex].text).width, anchoSelect: s.clientWidth, arriba: r.top, izquierda: r.left };
+      }),
+    );
+    revisar(medidas[1].arriba > medidas[0].arriba && medidas[0].izquierda === medidas[1].izquierda, 'los dos colores van uno debajo del otro');
+    for (const m of medidas)
+      // 28 px: la flecha del desplegable nativo y su relleno.
+      revisar(m.anchoTexto + 28 <= m.anchoSelect, `«${m.texto}» entra entero en su desplegable (${Math.round(m.anchoTexto)} de ${m.anchoSelect} px)`);
+  }
   const botones = (grupo) => p.getByRole('group', { name: grupo, exact: true }).locator('button').allInnerTexts();
   igual(JSON.stringify(await botones('Diseño')), JSON.stringify(['Clásico', 'Tarjeta', 'Minimal', 'Etiqueta']), 'los botones de «Diseño»');
   igual(await apretado(p, 'Diseño'), 'Clásico', 'apretado «Clásico»');

@@ -2,6 +2,7 @@
 // Se corren con `npm run test:navegador -- muestrario.mjs` (herramientas/navegador.mjs pasa BASE_URL y las llaves).
 import { createClient } from '@supabase/supabase-js';
 import { chromium } from 'playwright';
+import { CLARO, OSCURO } from './lib/tokens.mjs';
 
 const BASE = process.env.BASE_URL;
 const servicio = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
@@ -61,7 +62,12 @@ try {
   });
   igual(medidas.ancho, '48px', 'interruptor de 48 px de ancho');
   igual(medidas.alto, '28px', 'interruptor de 28 px de alto');
-  igual(medidas.fondo, 'rgb(17, 85, 164)', 'interruptor encendido en el azul primario');
+  igual(medidas.fondo, CLARO.primario, 'interruptor encendido en el azul primario');
+  await pagina.emulateMedia({ colorScheme: 'dark' });
+  await pagina.waitForTimeout(400); // el color cambia con una transición
+  igual(await logo.evaluate((e) => getComputedStyle(e).backgroundColor), OSCURO.primario, 'oscuro: interruptor encendido en el primario oscuro');
+  await pagina.emulateMedia({ colorScheme: 'light' });
+  await pagina.waitForTimeout(400);
   await logo.click();
   igual(await logo.getAttribute('aria-checked'), 'false', 'un clic lo apaga');
   await logo.focus();
@@ -92,7 +98,8 @@ try {
   revisar(await abrir.evaluate((e) => e === document.activeElement), 'el foco vuelve al botón que lo abrió');
 
   const actual = pagina.locator('.pv-menu-item[aria-current="page"]');
-  igual(await actual.evaluate((e) => getComputedStyle(e).backgroundColor), 'rgb(230, 238, 248)', 'el ítem actual del menú tiene el fondo del artboard');
+  igual(await actual.evaluate((e) => getComputedStyle(e).backgroundColor), CLARO.primarioSuave, 'el ítem actual del menú tiene el fondo «primario suave»');
+  igual(await actual.evaluate((e) => getComputedStyle(e).color), CLARO.primarioTexto, 'y el texto en el primario');
 
   console.log('Mensajes de acceso (A5)');
   await pagina.goto(`${BASE}/editor/muestrario?seccion=mensajes`);

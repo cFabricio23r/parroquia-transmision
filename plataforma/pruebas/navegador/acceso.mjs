@@ -2,6 +2,7 @@
 // contra `next dev` + Supabase local. Correos con sufijo aleatorio: la base local se comparte.
 import { createClient } from '@supabase/supabase-js';
 import { chromium } from 'playwright';
+import { CLARO, OSCURO } from './lib/tokens.mjs';
 
 const BASE = process.env.BASE_URL;
 const servicio = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
@@ -95,32 +96,102 @@ try {
   revisar(await tarjeta.getByRole('link', { name: 'Olvidé mi contraseña' }).isVisible(), 'enlace «Olvidé mi contraseña»');
   igual(
     (await tarjeta.locator('.pv-info').textContent())?.trim(),
-    'Solo pueden entrar las personas invitadas por la Pastoral de Comunicaciones. ¿Te llegó una invitación? Ábrela desde el correo para crear tu contraseña.',
+    'Solo pueden entrar las personas invitadas por Comunicaciones Parroquia Ciudad Arce. ¿Te llegó una invitación? Ábrela desde el correo para crear tu contraseña.',
     'caja de información de A1',
   );
 
+  // Rediseño (2026-11-30): tarjeta de superficie con radio 12 y la sombra de acceso; el h1 en Newsreader 600;
+  // campos con borde de 1 px en «borde fuerte»; botón primario y barra con los colores nuevos (modo claro).
   const caja = await tarjeta.boundingBox();
   igual(Math.round(caja.width), 440, 'tarjeta de 440 px');
-  const et = await estilo(tarjeta, ['border-radius', 'box-shadow']);
-  igual(et['border-radius'], '18px', 'tarjeta con radio 18');
-  igual(et['box-shadow'], 'rgba(12, 53, 98, 0.08) 0px 12px 32px 0px', 'sombra de la tarjeta');
-  const eh = await estilo(tarjeta.locator('h1'), ['font-size', 'font-weight']);
-  igual(eh['font-size'], '26px', 'h1 de 26 px');
-  igual(eh['font-weight'], '800', 'h1 en 800');
+  const et = await estilo(tarjeta, ['border-radius', 'box-shadow', 'background-color']);
+  igual(et['border-radius'], '12px', 'tarjeta con radio 12');
+  igual(et['box-shadow'], 'rgba(5, 23, 51, 0.05) 0px 1px 2px 0px, rgba(5, 23, 51, 0.18) 0px 12px 28px -14px', 'sombra de la tarjeta');
+  igual(et['background-color'], CLARO.superficie, 'tarjeta sobre la superficie');
+  const eh = await estilo(tarjeta.locator('h1'), ['font-size', 'font-weight', 'font-family']);
+  igual(eh['font-size'], '30px', 'h1 de 30 px');
+  igual(eh['font-weight'], '600', 'h1 en 600');
+  revisar(/^"?Newsreader/.test(eh['font-family']), 'h1 en Newsreader');
   const correoInput = pagina.getByLabel('Correo');
   revisar((await correoInput.boundingBox()).height >= 44, 'campo de al menos 44 px');
-  igual(await bordeDeclarado(correoInput), '1.5px', 'borde del campo de 1.5 px (declarado, como el artboard)');
-  igual(
-    (await estilo(pagina.getByRole('button', { name: 'Entrar', exact: true }), ['background-color']))['background-color'],
-    'rgb(17, 85, 164)',
-    'botón primario azul',
-  );
+  igual(await bordeDeclarado(correoInput), '1px', 'borde del campo de 1 px (declarado)');
+  igual((await estilo(correoInput, ['border-top-color']))['border-top-color'], CLARO.bordeFuerte, 'borde del campo en «borde fuerte»');
+  const botonEntrar = pagina.getByRole('button', { name: 'Entrar', exact: true });
+  const eb = await estilo(botonEntrar, ['background-color', 'color']);
+  igual(eb['background-color'], CLARO.primario, 'botón primario azul');
+  igual(eb.color, CLARO.sobrePrimario, 'con el texto blanco');
+  revisar((await botonEntrar.boundingBox()).height >= 40, 'botón de al menos 40 px');
   const encabezado = pagina.locator('header.pv-encabezado');
   igual(Math.round((await encabezado.boundingBox()).height), 64, 'encabezado de 64 px');
-  igual((await estilo(encabezado, ['background-color']))['background-color'], 'rgb(12, 53, 98)', 'encabezado azul oscuro');
-  revisar((await estilo(pagina.locator('body'), ['font-family']))['font-family'].startsWith('Montserrat'), 'el cuerpo usa Montserrat');
-  revisar(await pagina.evaluate(() => document.fonts.check('800 16px Montserrat')), 'Montserrat 800 cargada');
-  revisar(await pagina.getByRole('img', { name: 'Logo de la Pastoral de Comunicaciones' }).isVisible(), 'logo con su alt');
+  const ee = await estilo(encabezado, ['background-color', 'border-bottom-color', 'border-bottom-width']);
+  igual(ee['background-color'], CLARO.superficie, 'encabezado sobre la superficie (ya no es una franja azul)');
+  igual(ee['border-bottom-width'], '1px', 'con una línea abajo');
+  igual(ee['border-bottom-color'], CLARO.borde, 'del color del borde');
+  igual((await estilo(pagina.locator('body'), ['background-color']))['background-color'], CLARO.fondo, 'fondo de la página');
+  revisar(/^"?Hanken Grotesk/.test((await estilo(pagina.locator('body'), ['font-family']))['font-family']), 'el cuerpo usa Hanken Grotesk');
+  revisar(await pagina.evaluate(() => document.fonts.check('600 16px "Hanken Grotesk"')), 'Hanken Grotesk 600 cargada');
+  revisar(await pagina.evaluate(() => document.fonts.check('600 30px Newsreader')), 'Newsreader 600 cargada');
+  // Montserrat sigue declarada (la usan las opciones de letra de los rótulos), aunque ya no sea la de la interfaz.
+  revisar(
+    await pagina.evaluate(() => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'Montserrat')),
+    'Montserrat sigue declarada',
+  );
+  // La marca: el Visor (dibujo decorativo) y el nombre en texto; ya no hay un logo PNG con alt.
+  const visor = encabezado.locator('svg[viewBox="0 0 120 120"]');
+  revisar(await visor.isVisible(), 'la marca Visor en la barra');
+  igual(await visor.getAttribute('aria-hidden'), 'true', 'el Visor es decorativo');
+  igual((await encabezado.locator('.pv-encabezado-titulo').textContent())?.trim(), 'Parroquia en Vivo', 'el nombre «Parroquia en Vivo» en texto');
+  igual(await encabezado.locator('.pv-encabezado-sub').textContent(), 'Comunicaciones Parroquia Ciudad Arce', 'con el subtítulo');
+  igual(await encabezado.locator('img').count(), 0, 'sin logo en imagen');
+  revisar(await encabezado.getByRole('button', { name: 'Cambiar entre modo claro y oscuro' }).isVisible(), 'botón de modo claro/oscuro');
+  // Dos columnas desde 900 px: el panel de marca, con el crédito.
+  const panel = pagina.locator('aside.pv-acceso-panel');
+  revisar(await panel.isVisible(), 'panel de marca al lado de la tarjeta');
+  revisar(await panel.getByRole('img', { name: 'Hecho por Comunicaciones Parroquia Ciudad Arce' }).isVisible(), 'con el crédito');
+
+  // «Saltar al contenido»: lo primero que recibe el foco; lleva al <main>.
+  {
+    await pagina.keyboard.press('Tab');
+    const saltar = pagina.getByRole('link', { name: 'Saltar al contenido' });
+    revisar(await saltar.evaluate((e) => e === document.activeElement), 'el primer Tab va a «Saltar al contenido»');
+    const cs = await saltar.boundingBox();
+    revisar(Boolean(cs && cs.width >= 44 && cs.height >= 44), `con el foco se ve (mide ${cs?.width}x${cs?.height})`);
+    igual(Math.round((await encabezado.boundingBox()).height), 64, 'y no mueve la barra');
+    await pagina.keyboard.press('Enter');
+    igual(await pagina.evaluate(() => document.activeElement?.tagName), 'MAIN', 'Enter lleva el foco al contenido');
+    await pagina.keyboard.press('Tab');
+    igual(await pagina.evaluate(() => document.activeElement?.id), 'correo', 'y el Tab siguiente cae en el primer campo');
+  }
+
+  // Modo oscuro (el del sistema, sin elección guardada): los mismos elementos con los colores oscuros.
+  {
+    const oscuro = await navegador.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+    const po = await oscuro.newPage();
+    await po.goto(`${BASE}/editor/entrar`);
+    igual((await estilo(po.locator('body'), ['background-color']))['background-color'], OSCURO.fondo, 'oscuro: fondo de la página');
+    igual((await estilo(po.locator('header.pv-encabezado'), ['background-color']))['background-color'], OSCURO.superficie, 'oscuro: barra');
+    igual((await estilo(po.locator('.pv-tarjeta-acceso'), ['background-color']))['background-color'], OSCURO.superficie, 'oscuro: tarjeta');
+    const bo = await estilo(po.getByRole('button', { name: 'Entrar', exact: true }), ['background-color', 'color']);
+    igual(bo['background-color'], OSCURO.primario, 'oscuro: botón primario');
+    igual(bo.color, OSCURO.sobrePrimario, 'oscuro: texto del botón');
+    igual((await estilo(po.locator('.pv-tarjeta-acceso h1'), ['color']))['color'], OSCURO.texto, 'oscuro: texto');
+    await oscuro.close();
+  }
+
+  // Celular (375 px): una sola columna, zonas de toque de 44 px y nada se corre de lado.
+  {
+    const celular = await navegador.newContext({ viewport: { width: 375, height: 812 } });
+    const pc = await celular.newPage();
+    await pc.goto(`${BASE}/editor/entrar`);
+    const olvide = pc.locator('.pv-tarjeta-acceso').getByRole('link', { name: 'Olvidé mi contraseña' });
+    const co = await olvide.boundingBox();
+    revisar(co.height >= 44, `celular: «Olvidé mi contraseña» mide 44 px de alto o más (mide ${co.height})`);
+    const cm = await pc.getByRole('button', { name: 'Cambiar entre modo claro y oscuro' }).boundingBox();
+    revisar(cm.width >= 44 && cm.height >= 44, `celular: el botón de modo mide 44 × 44 o más (mide ${cm.width}x${cm.height})`);
+    revisar((await pc.getByRole('button', { name: 'Entrar', exact: true }).boundingBox()).height >= 44, 'celular: «Entrar» de 44 px o más');
+    igual(await pc.evaluate(() => document.documentElement.scrollWidth), 375, 'celular: la página no se corre de lado');
+    await celular.close();
+  }
 
   const u = await crearUsuario();
   await correoInput.fill(u.correo);
@@ -146,7 +217,7 @@ try {
   await pagina.goto(`${BASE}/editor/olvide`);
   igual(await pagina.title(), '¿Olvidaste tu contraseña? · Parroquia en Vivo', 'título de la pestaña');
   igual(await pagina.locator('h1').textContent(), '¿Olvidaste tu contraseña?', 'h1 de A3');
-  igual((await estilo(pagina.locator('h1'), ['font-size']))['font-size'], '24px', 'h1 de 24 px');
+  igual((await estilo(pagina.locator('h1'), ['font-size']))['font-size'], '27px', 'h1 de 27 px');
   igual(
     await pagina.locator('p.pv-texto-acceso').first().textContent(),
     'Escribe tu correo y te mandamos un enlace para crear una nueva.',

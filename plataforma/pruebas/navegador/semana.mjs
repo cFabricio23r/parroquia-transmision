@@ -1,6 +1,7 @@
 // Pruebas de navegador de «Transmisiones de la semana» (etapa 3b, Tarea 9), contra `next dev` + Supabase local.
 import { chromium } from 'playwright';
 import { BASE, camposSinEtiqueta, entrar, igual, limpiar, prepararParroquia, revisar, servicio, terminar, VIEWPORT } from './lib/editor.mjs';
+import { CLARO, razon } from './lib/tokens.mjs';
 
 // Fechas en UTC, como vicaria/semana.js; «hoy» en la hora de El Salvador, como el editor.
 const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/El_Salvador', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -46,6 +47,14 @@ try {
     await esperar(() => pagina.getByText('Todavía no hay transmisiones esta semana. Empieza con una fija, como la misa del domingo.').isVisible()),
     'el texto de semana vacía',
   );
+
+  {
+    // El día de hoy: aria-current="date" y, para lectores de pantalla, « (hoy)» después del nombre del día.
+    const tituloHoy = pagina.locator('.sem-dia-titulo[aria-current="date"]');
+    igual(await tituloHoy.count(), 1, 'un solo día es el de hoy');
+    revisar((await tituloHoy.textContent()).endsWith(' (hoy)'), 'y lo dice con texto: « (hoy)»');
+    igual(await tituloHoy.locator('.pv-solo-lectores').textContent(), ' (hoy)', 'solo para lectores de pantalla');
+  }
 
   console.log('+ Fija');
   const botonFija = pagina.getByRole('button', { name: '+ Fija (todas las semanas)' });
@@ -98,6 +107,24 @@ try {
   console.log('Saltar esta semana');
   await fila.getByRole('button', { name: `Saltar el jueves ${nJueves}, 18:00, Hora Santa` }).click();
   revisar(await esperar(() => fila.getByText('saltada esta semana').isVisible()), '«saltada esta semana»');
+  {
+    // Revisión de QA del rediseño: lo saltado se distingue por el tachado, no por la opacidad (que bajaba el
+    // contraste del texto suave a 3,6:1). Se mide contra la superficie y contra el tinte de «hoy» entero.
+    const saltada = await fila.getByText('saltada esta semana').evaluate((e) => {
+      let opacidad = 1;
+      for (let n = e; n && !n.classList.contains('sem-lista'); n = n.parentElement) opacidad *= Number(getComputedStyle(n).opacity);
+      const linea = e.closest('.sem-item').querySelector('.sem-item-linea');
+      return { color: getComputedStyle(e).color, opacidad, tachado: getComputedStyle(linea).textDecorationLine, colorLinea: getComputedStyle(linea).color };
+    });
+    igual(saltada.opacidad, 1, 'el texto de lo saltado no se aclara con opacidad');
+    igual(saltada.tachado, 'line-through', 'la línea de lo saltado va tachada');
+    for (const [nombre, fondo] of [['la superficie', CLARO.superficie], ['el tinte de hoy', CLARO.primarioSuave]]) {
+      const r = razon(saltada.color, fondo);
+      revisar(r >= 4.5, `«saltada esta semana» tiene 4,5:1 o más sobre ${nombre} (${r.toFixed(2)})`);
+      const rl = razon(saltada.colorLinea, fondo);
+      revisar(rl >= 4.5, `y la línea tachada también (${rl.toFixed(2)})`);
+    }
+  }
   await fila.getByRole('button', { name: /^Volver a ponerla/ }).click();
   revisar(await esperar(() => fila.getByText('● Listo').isVisible()), 'vuelve, con sus datos');
 

@@ -2,6 +2,7 @@
 // contra `next dev` + Supabase local. Slugs y correos con sufijo aleatorio.
 import { createClient } from '@supabase/supabase-js';
 import { chromium } from 'playwright';
+import { CLARO } from './lib/tokens.mjs';
 
 const BASE = process.env.BASE_URL;
 const servicio = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
@@ -71,10 +72,13 @@ try {
   igual(await usuario.locator('.pv-avatar').textContent(), c.correo[0].toUpperCase(), 'avatar con la inicial del correo');
   const chipRol = p.locator('.pv-cuenta-chips .pv-chip').first();
   igual(await chipRol.textContent(), 'Coordinador', 'chip «Coordinador»');
-  igual(await estilo(chipRol, 'background-color'), 'rgb(230, 241, 251)', 'chip del rol en azul claro');
+  igual(await estilo(chipRol, 'background-color'), CLARO.infoFondo, 'chip del rol en azul claro');
+  igual(await estilo(chipRol, 'color'), CLARO.infoTexto, 'con el texto azul');
+  igual(await estilo(chipRol, 'border-radius'), '4px', 'chip con radio 4');
   igual(await p.locator('.pv-cuenta-chips .pv-chip').nth(1).textContent(), A.nombre, 'un chip por parroquia');
   for (const s of await p.locator('main section').all()) {
-    igual(await estilo(s, 'border-radius'), '14px', 'sección con radio 14');
+    igual(await estilo(s, 'border-radius'), '12px', 'sección con radio 12');
+    igual(await estilo(s, 'background-color'), CLARO.superficie, 'sección sobre la superficie');
     igual(await estilo(s, 'padding-top'), '26px', 'sección con relleno 26');
   }
 
@@ -127,16 +131,17 @@ try {
   // título (máximo 10 s) y recién ahí se compara el texto exacto.
   await q.waitForFunction(() => document.title !== '', null, { timeout: 10_000 }).catch(() => {});
   igual(await q.title(), '¿Qué vas a editar? · Parroquia en Vivo', 'título de la pestaña');
-  igual(await estilo(q.locator('h1'), 'font-size'), '26px', 'h1 de 26 px');
+  igual(await estilo(q.locator('h1'), 'font-size'), '30px', 'h1 de 30 px');
+  revisar(/^"?Newsreader/.test(await estilo(q.locator('h1'), 'font-family')), 'h1 en Newsreader');
   igual((await q.locator('.pv-elegir-texto').textContent())?.trim(), 'Ves solo las parroquias que te asignaron.', 'un coordinador lee «Ves solo las parroquias que te asignaron.»');
   const filaA = q.locator('li', { hasText: A.nombre });
   const filaB = q.locator('li', { hasText: B.nombre });
   const chipA = filaA.locator('.pv-chip');
   const chipB = filaB.locator('.pv-chip');
   igual(await chipA.textContent(), 'Publicada · v3', 'A: «Publicada · v3»');
-  igual(await estilo(chipA, 'background-color'), 'rgb(226, 246, 236)', 'chip verde');
+  igual(await estilo(chipA, 'background-color'), CLARO.verdeChip, 'chip verde');
   igual(await chipB.textContent(), 'Borrador', 'B: «Borrador»');
-  igual(await estilo(chipB, 'background-color'), 'rgb(255, 244, 214)', 'chip ámbar');
+  igual(await estilo(chipB, 'background-color'), CLARO.ambarChip, 'chip ámbar');
   revisar(await filaA.getByText(`Parroquia · ${A.slug}`).isVisible(), '«Parroquia · <slug>»');
   await q.getByRole('link', { name: `Editar ${A.nombre}` }).click();
   await q.waitForURL(`${BASE}/editor/p/${A.slug}`);
