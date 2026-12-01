@@ -11,6 +11,7 @@
   - La versión y la duración salen de config.json (transicion, mejora 6; sin el bloque, logo y 2 s).
   - ?version=patrono / ?version=logo mandan sobre la configuración (vista previa del editor). Sin la imagen
     del patrono, siempre la del logo.
+  - ?duracion=1, 2 o 3 manda sobre la configuración (la app, si en el celular se eligió otra transición).
   - ?repetir=1 se repite sola (vista previa del editor). ?vista-previa=1 recibe el borrador por mensaje.
   - window.transicion = { listo, cuadro(t), datos, duracion }: listo es una promesa (letras e imágenes
     cargadas), duracion son los segundos (1, 2 o 3), y cuadro(t) dibuja el segundo real t (0 a duracion)
@@ -32,6 +33,7 @@ canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;display:block}
   var consulta = new URLSearchParams(location.search);
   var enConsulta = consulta.get('version');
   var pedida = enConsulta === 'patrono' || enConsulta === 'logo' ? enConsulta : null;   // null: la de la configuración
+  var duracionPedida = DURACIONES_TRANSICION.indexOf(Number(consulta.get('duracion'))) !== -1 ? Number(consulta.get('duracion')) : null;
   var repetir = consulta.get('repetir') === '1';
   var lienzo = document.getElementById('lienzo');
   var g = lienzo.getContext('2d', { alpha: true });
@@ -81,7 +83,7 @@ canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;display:block}
         logo: r[2],
         patrono: patrono
       };
-      duracion = ajustes.duracion;
+      duracion = duracionPedida === null ? ajustes.duracion : duracionPedida;
       window.transicion.datos = datos;
       window.transicion.duracion = duracion;
       lista = true;

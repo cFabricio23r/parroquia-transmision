@@ -49,6 +49,9 @@ object Capa {
   // Si la escena nueva no terminó de cargar, se espera con el logo quieto hasta este tope.
   private const val MAX_CARGA_MS = 3000L
   private const val REVISAR_MS = 50L
+  // Corte y fundido: lo más que se espera el primer dibujo de la escena nueva, y el paso del fundido.
+  private const val ESPERA_DIBUJO_MS = 400L
+  private const val PASO_FUNDIDO_MS = 33L
 
   // La página de cada escena, dentro de `<origen>/<slug>/` (decisión 6 del plan de la etapa 3a).
   private val PAGINAS = mapOf(
@@ -92,7 +95,29 @@ object Capa {
     val origen = Copias.origen
     val slug = Copias.slug
     if (origen == null || slug == null) throw sinParroquia()
-    return "$origen/$slug/${conModoApp("transicion.html")}"
+    val elegida = if (tipoTransicion in TRANSICIONES_DE_PAGINA) "?version=$tipoTransicion&duracion=$segundosTransicion" else ""
+    return "$origen/$slug/${conModoApp("transicion.html$elegida")}"
+  }
+
+  // La transición elegida en el celular (fijarTransicion). «parroquia»: la que publicó la parroquia.
+  private val TRANSICIONES = setOf("parroquia", "logo", "patrono", "fundido", "corte")
+  private val TRANSICIONES_DE_PAGINA = setOf("logo", "patrono")
+  private var tipoTransicion = "parroquia"
+  private var segundosTransicion = 2
+  // Se eligió otra a mitad de una transición: la página se recarga al terminar.
+  private var recargarTransicion = false
+
+  /** Elige la transición; vale desde el próximo cambio de escena. Un tipo o una duración desconocidos se rechazan. */
+  fun fijarTransicion(tipo: String, segundos: Int) {
+    require(tipo in TRANSICIONES && segundos in 1..3) { "Transición desconocida." }
+    if (tipo == tipoTransicion && segundos == segundosTransicion) return
+    val w = transicion
+    val antes = if (w != null) urlTransicion() else null
+    tipoTransicion = tipo
+    segundosTransicion = segundos
+    Log.w(TAG, "transicion: $tipo $segundos s")
+    if (w == null || urlTransicion() == antes) return
+    if (destino != null) recargarTransicion = true else w.loadUrl(urlTransicion())
   }
 
   private val h = Handler(Looper.getMainLooper())
@@ -295,6 +320,10 @@ object Capa {
     val gen = ++generacion
     filtro?.continuo = true
     Log.w(TAG, "transicion -> $escena")
+    if (tipoTransicion == "corte" || tipoTransicion == "fundido") {
+      sinPagina(gen, tipoTransicion == "fundido", segundosTransicion * 1000L)
+      return
+    }
     val w = transicion
     if (w == null) {
       h.postDelayed(::intentarCorte, corteMs)
@@ -345,6 +374,77 @@ object Capa {
     h.postDelayed({ finTransicion(anterior) }, duracionMs - corteMs)
   }
 
+  // --- Corte y fundido: sin la página de la transición ---
+
+  /** Espera a que la escena nueva cargue (hasta MAX_CARGA_MS) y a que tenga qué dibujar, y recién ahí la muestra. */
+  private fun sinPagina(gen: Int, fundido: Boolean, dura: Long) {
+    if (gen != generacion) return
+    val d = destino ?: return
+    if (d !in cargadas && SystemClock.uptimeMillis() - inicioMs < MAX_CARGA_MS) {
+      h.postDelayed({ sinPagina(gen, fundido, dura) }, REVISAR_MS)
+      return
+    }
+    val nueva = vistas[d]
+    if (nueva == null) {
+      mostrarSinPagina(gen, d)
+      return
+    }
+    // Visible pero transparente: así dibuja su primer cuadro sin que se vea. Sin respuesta, se sigue igual.
+    nueva.alpha = 0f
+    nueva.onResume()
+    nueva.visibility = View.VISIBLE
+    var siguio = false
+    val seguir = fun() {
+      if (siguio || gen != generacion) return
+      siguio = true
+      if (fundido) fundir(gen, d, dura) else mostrarSinPagina(gen, d)
+    }
+    h.postDelayed({ seguir() }, ESPERA_DIBUJO_MS)
+    nueva.postVisualStateCallback(gen.toLong(), object : WebView.VisualStateCallback() {
+      override fun onComplete(requestId: Long) {
+        seguir()
+      }
+    })
+  }
+
+  /**
+   * Fundido entre las dos escenas. «camara» es transparente (debajo está el video): hacia otra, la nueva aparece
+   * encima; hacia «camara», la anterior se va y la deja ver debajo.
+   */
+  private fun fundir(gen: Int, d: String, dura: Long) {
+    val nueva = vistas[d]
+    val vieja = vistas[actual]
+    if (nueva == null || vieja == null) {
+      mostrarSinPagina(gen, d)
+      return
+    }
+    val haciaCamara = d == "camara"
+    val arriba = if (haciaCamara) vieja else nueva
+    contenedor?.bringChildToFront(arriba)
+    transicion?.let { contenedor?.bringChildToFront(it) }
+    if (haciaCamara) nueva.alpha = 1f
+    val desde = SystemClock.uptimeMillis()
+    val paso = object : Runnable {
+      override fun run() {
+        if (gen != generacion) return
+        val p = ((SystemClock.uptimeMillis() - desde).toFloat() / dura).coerceIn(0f, 1f)
+        arriba.alpha = if (haciaCamara) 1f - p else p
+        if (p < 1f) h.postDelayed(this, PASO_FUNDIDO_MS) else mostrarSinPagina(gen, d)
+      }
+    }
+    paso.run()
+  }
+
+  private fun mostrarSinPagina(gen: Int, d: String) {
+    if (gen != generacion || destino != d) return
+    val anterior = actual
+    actual = d
+    mostrarSolo(d)
+    vistas.values.forEach { it.alpha = 1f }
+    filtro?.pedir()
+    finTransicion(anterior)
+  }
+
   private fun finTransicion(anterior: String) {
     // Se descarga la escena que se dejó, salvo las fijas (y salvo que se haya vuelto a ella).
     if (anterior !in FIJAS && anterior != actual) quitarEscena(anterior)
@@ -355,6 +455,10 @@ object Capa {
   private fun terminarTransicion(resolver: Boolean) {
     destino = null
     pausada = false
+    if (recargarTransicion) {
+      recargarTransicion = false
+      if (resolver) transicion?.loadUrl(urlTransicion())
+    }
     transicion?.visibility = View.INVISIBLE
     filtro?.continuo = false
     filtro?.pedir()

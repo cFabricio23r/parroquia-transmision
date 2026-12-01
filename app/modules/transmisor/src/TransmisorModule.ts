@@ -63,6 +63,7 @@ declare class TransmisorModule extends NativeModule<TransmisorModuleEvents> {
   /** Baja las páginas y los medios a copias/<slug>/nueva/ y la cambia por la actual. Rechaza EN_VIVO si está congelada. */
   descargarCopia(slug: string, config: string, medios: string[]): Promise<unknown>;
   /** { version, guardadaEn } de la copia actual de esa parroquia, o null. */
+  fijarTransicion(tipo: string, duracion: number): Promise<void>;
   estadoCopia(slug: string): Promise<unknown>;
   /** Rechazan EN_VIVO con la copia congelada. */
   borrarCopia(slug: string): Promise<void>;

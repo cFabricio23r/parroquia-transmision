@@ -124,6 +124,11 @@ class TransmisorModule : Module() {
       Capa.fijarEstiloProduccion(estilo)
     }.runOnQueue(Queues.MAIN)
 
+    // La transición entre escenas: parroquia, logo, patrono, fundido o corte, y cuántos segundos dura (1 a 3).
+    AsyncFunction("fijarTransicion") { tipo: String, duracion: Int ->
+      Capa.fijarTransicion(tipo, duracion)
+    }.runOnQueue(Queues.MAIN)
+
     // Estado del panel (JSON) para las escenas de la capa.
     AsyncFunction("actualizarEstado") { json: String ->
       Capa.actualizarEstado(json)

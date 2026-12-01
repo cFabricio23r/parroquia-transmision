@@ -2,7 +2,7 @@
 // clave) y lo cambiado en este celular. La clave es un secreto: nunca se escribe en logs.
 import * as SecureStore from 'expo-secure-store';
 import { Calidad, estiloFinalValido, limpiarClave, Microfono } from './ajustes';
-import { AjustesCelular, AjustesDeParroquia, ClaveDeParroquia } from './origen';
+import { AjustesCelular, AjustesDeParroquia, ClaveDeParroquia, transicionValida } from './origen';
 import { esSlugValido } from '../plataforma/direcciones';
 
 export interface GuardadoDeParroquia {
@@ -75,6 +75,8 @@ function leerCelular(x: unknown): AjustesCelular {
   if (c.clave && (x.claveParroquiaVista === null || typeof x.claveParroquiaVista === 'string')) {
     c.claveParroquiaVista = x.claveParroquiaVista;
   }
+  const t = transicionValida(x.transicion);
+  if (t) c.transicion = t;
   return c;
 }
 

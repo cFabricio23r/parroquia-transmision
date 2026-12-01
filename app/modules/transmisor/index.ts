@@ -1,4 +1,5 @@
 // API del transmisor (cámara a Facebook por RTMPS).
+import { transicionValida, type Transicion } from '../../src/ajustes/origen';
 import { estiloFinalValido, type Calidad, type EstiloFinal, type Microfono } from '../../src/ajustes/ajustes';
 import Modulo from './src/TransmisorModule';
 import type { Orientacion } from '../../src/estado/orientacion';
@@ -241,6 +242,16 @@ export function fijarEstiloFinal(estilo: EstiloFinal): Promise<void> {
   return Promise.resolve().then(() => Modulo.fijarEstiloFinal(valido));
 }
 
+/**
+ * La transición entre escenas elegida en este celular; null, la de la parroquia. Vale desde el próximo cambio de escena.
+ * En lo nativo el isotipo se llama «logo», como en transicion.html.
+ */
+export function fijarTransicion(t: Transicion | null): Promise<void> {
+  const v = transicionValida(t);
+  const tipo = !v ? 'parroquia' : v.tipo === 'isotipo' ? 'logo' : v.tipo;
+  return Promise.resolve().then(() => Modulo.fijarTransicion(tipo, v?.duracion ?? 2));
+}
+
 // --- Etapa 3a: la parroquia elegida y su copia guardada ---
 
 /**
@@ -267,7 +278,8 @@ export function fijarEnVivo(enVivo: boolean): Promise<void> {
 }
 
 export type ResultadoCopia = { version: number; guardadaEn: string; paginasCambiaron: boolean };
-export type EstadoCopia = { version: number; guardadaEn: string };
+/** `conPatrono`: la parroquia tiene imagen del patrono (undefined si lo nativo no lo dice). */
+export type EstadoCopia = { version: number; guardadaEn: string; conPatrono?: boolean };
 
 /**
  * Baja la copia de la parroquia: las páginas comunes, `config` (ya validado) y los medios.
@@ -284,11 +296,11 @@ export function descargarCopia(slug: string, config: string, medios: readonly st
 /** La copia guardada de la parroquia, o null si no hay (o si lo nativo da algo que no es una copia). */
 export async function estadoCopia(slug: string): Promise<EstadoCopia | null> {
   if (!esSlugValido(slug)) return null;
-  const e = (await Modulo.estadoCopia(slug)) as { version?: unknown; guardadaEn?: unknown } | null;
+  const e = (await Modulo.estadoCopia(slug)) as { version?: unknown; guardadaEn?: unknown; conPatrono?: unknown } | null;
   if (!e || typeof e !== 'object') return null;
   if (typeof e.version !== 'number' || !Number.isInteger(e.version) || e.version < 1) return null;
   if (typeof e.guardadaEn !== 'string' || e.guardadaEn === '') return null;
-  return { version: e.version, guardadaEn: e.guardadaEn };
+  return { version: e.version, guardadaEn: e.guardadaEn, ...(typeof e.conPatrono === 'boolean' ? { conPatrono: e.conPatrono } : {}) };
 }
 
 /** Borra la copia de una parroquia. Rechaza EN_VIVO con la copia congelada. */

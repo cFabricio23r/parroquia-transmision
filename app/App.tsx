@@ -31,6 +31,7 @@ import {
   estadoCopia,
   fijarEnVivo,
   fijarEstiloFinal,
+  fijarTransicion,
   fijarOrientacion,
   fijarParroquia,
   recargarEscenas,
@@ -96,6 +97,8 @@ import { limpiezas, type Momento } from './src/sincronizar/sincronizar';
 const AVISO_ESCENA = 'No se pudo cambiar la escena.';
 const AVISO_CAMARA_LISTA = 'La cámara se volvió a preparar. Ya puedes transmitir.';
 const AVISO_PARROQUIA = 'No se pudo preparar la parroquia.';
+
+const ESPERA_TRANSICION_MS = 900;
 
 const enAire = (e: EstadoTransmision): boolean =>
   e.fase === 'iniciando' || e.fase === 'en_vivo' || e.fase === 'reconectando' || e.fase === 'terminando';
@@ -202,6 +205,7 @@ export default function App(p: {
   // Cada vez que cambian las páginas de la copia, el panel se vuelve a montar.
   const [recargas, setRecargas] = useState(0);
   const [textoDeCopia, setTextoDeCopia] = useState<string>(() => textoCopia(null, new Date()));
+  const [conPatrono, setConPatrono] = useState(true);
   const [confirmar, setConfirmar] = useState(false);
   const [vista, setVista] = useState<EstadoVista>('preparando');
   const [claveLista, setClaveLista] = useState<boolean | null>(null);
@@ -543,6 +547,7 @@ export default function App(p: {
       setClaveNueva(e.claveNueva);
       // Estilo de la escena Producción (Tarea 9d). Si ya está cargada, el nativo la recarga.
       fijarEstiloFinal(a.estiloFinal).catch(() => undefined);
+      fijarTransicion(e.transicion ?? null).catch(() => undefined);
       setClaveLista(validar(a).ok);
       setCalidad(a.calidad);
       const firma = `${a.calidad}|${a.microfono}`;
@@ -576,6 +581,7 @@ export default function App(p: {
       const e = await ajustesParroquia.leerEfectivos(slug);
       const a = e.ajustes;
       fijarEstiloFinal(a.estiloFinal).catch(() => undefined);
+      fijarTransicion(e.transicion ?? null).catch(() => undefined);
       setClaveLista(validar(a).ok);
       setCalidad(a.calidad);
       setClaveNueva(e.claveNueva);
@@ -829,7 +835,9 @@ export default function App(p: {
     let vigente = true;
     estadoCopia(slug).then(
       (e) => {
-        if (vigente) setTextoDeCopia(textoCopia(e, new Date()));
+        if (!vigente) return;
+        setTextoDeCopia(textoCopia(e, new Date()));
+        setConPatrono(e?.conPatrono !== false);
       },
       () => {
         if (vigente) setTextoDeCopia(textoCopia(null, new Date()));
@@ -846,6 +854,18 @@ export default function App(p: {
     onPanelCargadoRef.current();
     panelRef.current?.inyectar(scriptEscenaRef.current);
     if (enAire(tienda.obtener())) panelRef.current?.inyectar(SCRIPT_IR_A_EN_VIVO);
+  }, []);
+
+  // «Ver cómo se ve», de Ajustes: en Preparar, la vista previa cambia de escena con la transición elegida.
+  // La espera deja que Ajustes se cierre y que la página de la transición cargue.
+  const esperaTransicion = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(esperaTransicion.current), []);
+  const verTransicion = useCallback(() => {
+    setEnAjustes(false);
+    setListoParaIniciar(false);
+    void prepararRef.current(false);
+    clearTimeout(esperaTransicion.current);
+    esperaTransicion.current = setTimeout(() => setEscenaPrevia((x) => (x === 'camara' ? 'inicio' : 'camara')), ESPERA_TRANSICION_MS);
   }, []);
 
   // «Ir a Cámara», del panel: al aire, la escena que sale; en el ensayo, la de la vista previa.
@@ -1077,6 +1097,9 @@ export default function App(p: {
               setEnAjustes(false);
               void preparar(false);
             }}
+            conPatrono={conPatrono}
+            onTransicion={(x) => void fijarTransicion(x).catch(() => undefined)}
+            onVerTransicion={vista === 'lista' ? verTransicion : undefined}
             cuenta={{
               cuenta: p.cuenta,
               parroquia: p.parroquia,

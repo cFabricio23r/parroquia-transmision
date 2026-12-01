@@ -15,11 +15,30 @@ export interface ClaveDeParroquia {
   clave: string;
   guardadaEn: string;
 }
+
+/** La transición entre escenas elegida en este celular. Sin elegir, la de la parroquia. */
+export const TIPOS_TRANSICION = ['isotipo', 'patrono', 'fundido', 'corte'] as const;
+export type TipoTransicion = (typeof TIPOS_TRANSICION)[number];
+export type DuracionTransicion = 1 | 2 | 3;
+export interface Transicion {
+  tipo: TipoTransicion;
+  /** Segundos; en `corte` no se usa. */
+  duracion: DuracionTransicion;
+}
+export function transicionValida(x: unknown): Transicion | null {
+  if (typeof x !== 'object' || x === null) return null;
+  const { tipo, duracion } = x as { tipo?: unknown; duracion?: unknown };
+  const t = TIPOS_TRANSICION.find((v) => v === tipo);
+  if (!t) return null;
+  return { tipo: t, duracion: duracion === 1 || duracion === 3 ? duracion : 2 };
+}
+
 export interface AjustesCelular {
   servidor?: string;
   clave?: string;
   calidad?: Calidad;
   claveParroquiaVista?: string | null;
+  transicion?: Transicion;
 }
 export interface AjustesEfectivos {
   ajustes: Ajustes;
@@ -27,6 +46,8 @@ export interface AjustesEfectivos {
   /** La parroquia también tiene un valor para ese campo (para «Volver a la de la parroquia»). */
   deParroquia: Record<CampoCelular, boolean>;
   claveNueva: boolean;
+  /** Sin ella, la transición de la parroquia. */
+  transicion?: Transicion;
 }
 
 export const TEXTOS_AJUSTES = {
@@ -61,6 +82,7 @@ export function resolverAjustes(
     },
     deParroquia: { servidor: servidorP !== null, clave: k !== null, calidad: p !== null },
     claveNueva: Boolean(c.clave) && k !== null && k.guardadaEn !== c.claveParroquiaVista,
+    ...(c.transicion ? { transicion: c.transicion } : {}),
   };
 }
 
@@ -94,6 +116,12 @@ export function aplicarCambioCelular(
 
 export function volverALaParroquia(c: AjustesCelular, campo: CampoCelular): AjustesCelular {
   return campo === 'clave' ? sin(c, 'clave', 'claveParroquiaVista') : sin(c, campo);
+}
+
+/** null: vuelve la de la parroquia. */
+export function elegirTransicion(c: AjustesCelular, t: Transicion | null): AjustesCelular {
+  const v = transicionValida(t);
+  return v ? { ...c, transicion: v } : sin(c, 'transicion');
 }
 
 export function seguirConLaDelCelular(c: AjustesCelular, k: ClaveDeParroquia | null): AjustesCelular {

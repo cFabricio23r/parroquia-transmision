@@ -148,7 +148,15 @@ object Copias {
     val version = j.optInt("version", 0)
     val guardadaEn = j.optString("guardadaEn", "")
     if (version < 1 || guardadaEn.isEmpty()) return null
-    return mapOf("version" to version, "guardadaEn" to guardadaEn)
+    return mapOf("version" to version, "guardadaEn" to guardadaEn, "conPatrono" to conPatrono(File(File(r, slug), "actual")))
+  }
+
+  /** El `config.json` de la copia nombra una imagen del patrono (la transición «patrono» la necesita). */
+  private fun conPatrono(carpeta: File): Boolean = try {
+    val imagen = JSONObject(File(carpeta, "config.json").readText()).optJSONObject("patrono")?.optJSONObject("imagen")
+    !imagen?.optString("src").isNullOrEmpty()
+  } catch (e: Exception) {
+    false
   }
 
   fun borrar(slug: String) {

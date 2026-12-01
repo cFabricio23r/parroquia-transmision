@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, type ComponentProps } from 'react';
 import { createRoot, type TestInstance } from 'test-renderer';
 
 import type { AjustesEfectivos } from '../ajustes/origen';
@@ -17,6 +17,7 @@ jest.mock('../ajustes/ajustesParroquia', () => ({
     volver: jest.fn(),
     seguirConLaDelCelular: jest.fn(),
     cambiarMicrofono: jest.fn(),
+    cambiarTransicion: jest.fn(),
   },
 }));
 
@@ -42,12 +43,12 @@ const CUENTA: DatosCuenta = {
 
 const falsa = ajustesParroquia as jest.Mocked<typeof ajustesParroquia>;
 
-async function mostrar(x: AjustesEfectivos | Error = base, cuenta: DatosCuenta = CUENTA) {
+async function mostrar(x: AjustesEfectivos | Error = base, cuenta: DatosCuenta = CUENTA, mas: Partial<ComponentProps<typeof Ajustes>> = {}) {
   if (x instanceof Error) falsa.leerEfectivos.mockRejectedValue(x);
   else falsa.leerEfectivos.mockResolvedValue(x);
   const raiz = createRoot();
   await act(async () => {
-    raiz.render(<Ajustes slug="inmaculada" onVolver={jest.fn()} cuenta={cuenta} />);
+    raiz.render(<Ajustes slug="inmaculada" onVolver={jest.fn()} cuenta={cuenta} {...mas} />);
   });
   const textos = () => {
     const t: string[] = [];
@@ -106,6 +107,41 @@ describe('Ajustes', () => {
     await tocar('Externo USB-C');
     expect(falsa.cambiarMicrofono).toHaveBeenCalledWith('inmaculada', 'externo');
     expect(boton('Sistema').props.accessibilityState).toMatchObject({ checked: true });
+  });
+
+  it('la transición: sin elegir es la de la parroquia; elegir otra la guarda y la aplica', async () => {
+    const onTransicion = jest.fn();
+    const { boton, tocar, textos } = await mostrar(base, CUENTA, { onTransicion });
+    expect(boton('La de la parroquia').props.accessibilityState).toMatchObject({ checked: true });
+    expect(boton('2 s')).toBeUndefined();
+    falsa.cambiarTransicion.mockResolvedValue({ ...base, transicion: { tipo: 'fundido', duracion: 2 } });
+    await tocar('Fundido');
+    expect(falsa.cambiarTransicion).toHaveBeenCalledWith('inmaculada', { tipo: 'fundido', duracion: 2 });
+    expect(onTransicion).toHaveBeenLastCalledWith({ tipo: 'fundido', duracion: 2 });
+    expect(textos()).toContain('Solo en este celular');
+    falsa.cambiarTransicion.mockResolvedValue({ ...base, transicion: { tipo: 'fundido', duracion: 3 } });
+    await tocar('3 s');
+    expect(falsa.cambiarTransicion).toHaveBeenLastCalledWith('inmaculada', { tipo: 'fundido', duracion: 3 });
+    falsa.cambiarTransicion.mockResolvedValue(base);
+    await tocar('La de la parroquia');
+    expect(falsa.cambiarTransicion).toHaveBeenLastCalledWith('inmaculada', null);
+    expect(onTransicion).toHaveBeenLastCalledWith(null);
+  });
+
+  it('el corte no tiene duración y el patrono se apaga si la parroquia no tiene imagen', async () => {
+    const { boton, textos } = await mostrar({ ...base, transicion: { tipo: 'corte', duracion: 2 } }, CUENTA, { conPatrono: false });
+    expect(boton('2 s')).toBeUndefined();
+    expect(boton('Patrono').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(textos()).toContain('La parroquia no tiene imagen del patrono.');
+  });
+
+  it('«Ver cómo se ve» solo con la cámara lista', async () => {
+    const sin = await mostrar();
+    expect(sin.boton('Ver cómo se ve').props.accessibilityState).toEqual({ disabled: true });
+    const onVerTransicion = jest.fn();
+    const con = await mostrar(base, CUENTA, { onVerTransicion });
+    await con.tocar('Ver cómo se ve');
+    expect(onVerTransicion).toHaveBeenCalledTimes(1);
   });
 
   it('si no se pudieron leer, avisa, deja reintentar y no deja editar', async () => {

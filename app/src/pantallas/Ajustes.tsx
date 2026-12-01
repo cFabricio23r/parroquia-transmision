@@ -2,7 +2,7 @@
 // grande. «Probar conexión» muestra el tipo de red, no Mbps; el nivel del micrófono no se mide.
 // La clave nunca se registra en consola ni se muestra en claro.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Network from 'expo-network';
 import * as Sharing from 'expo-sharing';
@@ -11,7 +11,16 @@ import { ultimoRegistro } from '../../modules/transmisor';
 import { Calidad, Microfono, EstadoCarga, puedeGuardar, limpiarClave, validar } from '../ajustes/ajustes';
 import { ajustesParroquia } from '../ajustes/ajustesParroquia';
 import type { Apariencia } from '../ajustes/apariencia';
-import { AjustesEfectivos, CampoAjuste, CampoCelular, TEXTOS_AJUSTES, textoOrigen } from '../ajustes/origen';
+import {
+  AjustesEfectivos,
+  CampoAjuste,
+  CampoCelular,
+  TEXTOS_AJUSTES,
+  textoOrigen,
+  type DuracionTransicion,
+  type TipoTransicion,
+  type Transicion,
+} from '../ajustes/origen';
 import Boton from '../componentes/Boton';
 import Icono, { type NombreIcono } from '../componentes/Icono';
 import { Credito } from '../componentes/Marca';
@@ -38,6 +47,12 @@ interface Props {
   /** La parroquia elegida: sus ajustes bajados y los cambiados en este celular (plan 3c). */
   slug: string;
   onVolver: () => void;
+  /** La parroquia tiene imagen del patrono (si no se sabe, true: la página cae al isotipo sola). */
+  conPatrono?: boolean;
+  /** Se guardó otra transición: la capa la usa desde el próximo cambio de escena. */
+  onTransicion?: (t: Transicion | null) => void;
+  /** «Ver cómo se ve»; sin ella (cámara sin preparar) el botón queda apagado. */
+  onVerTransicion?: () => void;
   cuenta?: DatosCuenta;
 }
 
@@ -86,6 +101,18 @@ const APARIENCIAS: readonly { valor: Apariencia; texto: string; icono?: NombreIc
   { valor: 'claro', texto: 'Claro', icono: 'sun' },
   { valor: 'sistema', texto: 'Sistema' },
 ];
+const TRANSICIONES: readonly { valor: TipoTransicion | 'parroquia'; texto: string }[] = [
+  { valor: 'parroquia', texto: 'La de la parroquia' },
+  { valor: 'isotipo', texto: 'Isotipo' },
+  { valor: 'patrono', texto: 'Patrono' },
+  { valor: 'fundido', texto: 'Fundido' },
+  { valor: 'corte', texto: 'Corte' },
+];
+const DURACIONES: readonly { valor: '1' | '2' | '3'; texto: string }[] = [
+  { valor: '1', texto: '1 s' },
+  { valor: '2', texto: '2 s' },
+  { valor: '3', texto: '3 s' },
+];
 const NOMBRE_CAMPO: Record<CampoCelular, string> = { servidor: 'Servidor', clave: 'Clave', calidad: 'Calidad' };
 
 /** Sin íconos cuando no caben junto al texto. */
@@ -102,6 +129,67 @@ function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) 
       </Text>
       {children}
     </View>
+  );
+}
+
+/** La transición entre escenas (spec del ensayo y la transición): se guarda en este celular, por parroquia. */
+function SeccionTransicion(p: {
+  valor: Transicion | null;
+  conPatrono: boolean;
+  editable: boolean;
+  onCambiar(t: Transicion | null): void;
+  onVer?: () => void;
+}) {
+  const e = usarEstilos();
+  const elegida = p.valor?.tipo ?? 'parroquia';
+  const conDuracion = p.valor !== null && p.valor.tipo !== 'corte';
+  return (
+    <Tarjeta titulo="TRANSICIÓN ENTRE ESCENAS">
+      <View style={e.opciones} accessibilityRole="radiogroup" accessibilityLabel="Transición entre escenas">
+        {TRANSICIONES.map((o) => {
+          const on = o.valor === elegida;
+          const apagada = !p.editable || (o.valor === 'patrono' && !p.conPatrono && !on);
+          return (
+            <Pressable
+              key={o.valor}
+              accessibilityRole="radio"
+              accessibilityLabel={o.texto}
+              accessibilityState={{ checked: on, selected: on, disabled: apagada }}
+              disabled={apagada}
+              onPress={() => p.onCambiar(o.valor === 'parroquia' ? null : { tipo: o.valor, duracion: p.valor?.duracion ?? 2 })}
+              style={[e.opcion, o.valor === 'parroquia' && e.opcionEntera, on && e.opcionElegida, apagada && e.opcionApagada]}
+            >
+              {on ? <Icono nombre="check" color={e.opcionTextoElegido.color} tamano={14} grosor={3} /> : null}
+              <Text style={[e.opcionTexto, on && e.opcionTextoElegido]}>{o.texto}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {p.conPatrono ? null : <Text style={e.ayuda}>La parroquia no tiene imagen del patrono.</Text>}
+      {conDuracion && p.valor ? (
+        <>
+          <Text style={e.etiqueta}>Duración</Text>
+          <Segmentado
+            etiqueta="Duración de la transición"
+            opciones={DURACIONES}
+            valor={String(p.valor.duracion) as '1' | '2' | '3'}
+            desactivado={!p.editable}
+            onCambiar={(v) => p.valor && p.onCambiar({ ...p.valor, duracion: Number(v) as DuracionTransicion })}
+          />
+        </>
+      ) : null}
+      <Boton
+        icono="play"
+        texto="Ver cómo se ve"
+        ayuda="Vuelve a Preparar y cambia la escena de la vista previa. No sale al aire."
+        desactivado={!p.onVer}
+        onPress={() => p.onVer?.()}
+      />
+      <Text style={e.ayuda}>
+        {p.onVer ? 'La prueba es en la vista previa; no sale al aire.' : 'Para verla, la cámara tiene que estar lista en Preparar.'}
+      </Text>
+      <Text style={e.ayuda}>{p.valor ? 'Solo en este celular' : 'Viene de la parroquia'}</Text>
+    </Tarjeta>
   );
 }
 
@@ -181,7 +269,7 @@ function TextoError({ texto }: { texto: string }) {
   );
 }
 
-export default function Ajustes({ slug, onVolver, cuenta }: Props) {
+export default function Ajustes({ slug, onVolver, conPatrono = true, onTransicion, onVerTransicion, cuenta }: Props) {
   const t = useTema();
   const st = usarEstilos();
   const { apariencia, fijarApariencia } = useApariencia();
@@ -522,6 +610,18 @@ export default function Ajustes({ slug, onVolver, cuenta }: Props) {
                 </View>
               ) : null}
             </Tarjeta>
+            <SeccionTransicion
+              valor={e?.transicion ?? null}
+              conPatrono={conPatrono}
+              editable={editable && e !== null}
+              onCambiar={(v) =>
+                aplicar(
+                  () => ajustesParroquia.cambiarTransicion(slug, v),
+                  (x) => onTransicion?.(x.transicion ?? null),
+                )
+              }
+              onVer={onVerTransicion}
+            />
             <Tarjeta titulo="APARIENCIA">
               <Segmentado
                 etiqueta="Apariencia"
@@ -591,6 +691,26 @@ const usarEstilos = crearEstilos((t) =>
     crece: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
     encoge: { flexShrink: 1 },
     alInicio: { alignSelf: 'flex-start' },
+    opciones: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    opcion: {
+      flexGrow: 1,
+      flexBasis: '40%',
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingHorizontal: 8,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: t.linea2,
+      backgroundColor: t.superficie2,
+    },
+    opcionEntera: { flexBasis: '100%' },
+    opcionElegida: { borderColor: t.primario, backgroundColor: t.primarioSuave },
+    opcionApagada: { opacity: 0.45 },
+    opcionTexto: { fontFamily: F.semi, fontSize: 13, lineHeight: 18, color: t.texto2, flexShrink: 1 },
+    opcionTextoElegido: { color: t.tinta },
     avatar: {
       width: 36,
       height: 36,

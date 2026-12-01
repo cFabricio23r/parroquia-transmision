@@ -436,6 +436,22 @@ describe('parroquia y copia guardada (etapa 3a)', () => {
     },
   );
 
+  it('fijarTransicion pasa el tipo nativo y la duración; null o algo raro, la de la parroquia', async () => {
+    const { api, modulo } = cargar();
+    const n = conNativo(modulo, { fijarTransicion: jest.fn((_t: string, _d: number) => Promise.resolve()) });
+    await api.fijarTransicion({ tipo: 'isotipo', duracion: 3 });
+    await api.fijarTransicion({ tipo: 'fundido', duracion: 1 });
+    await api.fijarTransicion(null);
+    await api.fijarTransicion({ tipo: 'x', duracion: 9 } as never);
+    expect(n.fijarTransicion.mock.calls).toEqual([['logo', 3], ['fundido', 1], ['parroquia', 2], ['parroquia', 2]]);
+  });
+
+  it('estadoCopia dice si hay patrono solo cuando lo nativo lo sabe', async () => {
+    const { api, modulo } = cargar();
+    conNativo(modulo, { estadoCopia: jest.fn(() => Promise.resolve({ version: 1, guardadaEn: 'x', conPatrono: false })) });
+    await expect(api.estadoCopia('ciudad-arce')).resolves.toEqual({ version: 1, guardadaEn: 'x', conPatrono: false });
+  });
+
   it('estadoCopia devuelve una copia válida tal cual', async () => {
     const { api, modulo } = cargar();
     const e = { version: 3, guardadaEn: '2026-11-14T18:42:00Z' };

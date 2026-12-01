@@ -5,8 +5,10 @@ import {
   AjustesEfectivos,
   aplicarCambioCelular,
   CampoCelular,
+  elegirTransicion,
   resolverAjustes,
   seguirConLaDelCelular,
+  type Transicion,
   volverALaParroquia,
 } from './origen';
 import type { ParroquiaApp } from '../sesion/tipos';
@@ -17,6 +19,8 @@ export interface AjustesParroquiaApp {
   volver(slug: string, campo: CampoCelular): Promise<AjustesEfectivos>;
   seguirConLaDelCelular(slug: string): Promise<AjustesEfectivos>;
   cambiarMicrofono(slug: string, m: Microfono): Promise<AjustesEfectivos>;
+  /** null: la de la parroquia. */
+  cambiarTransicion(slug: string, t: Transicion | null): Promise<AjustesEfectivos>;
 }
 
 export function crearAjustesParroquia(a: AlmacenAjustes): AjustesParroquiaApp {
@@ -47,6 +51,12 @@ export function crearAjustesParroquia(a: AlmacenAjustes): AjustesParroquiaApp {
     async cambiarMicrofono(slug, m) {
       await a.guardarMicrofono(m);
       return leerEfectivos(slug);
+    },
+    async cambiarTransicion(slug, t) {
+      const g = await a.leer(slug);
+      const c = elegirTransicion(g.celular, t);
+      await a.guardarCelular(slug, c);
+      return resolverAjustes(g.parroquia, g.clave, c, g.microfono);
     },
   };
 }

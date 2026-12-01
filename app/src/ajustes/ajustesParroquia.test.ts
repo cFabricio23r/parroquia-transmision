@@ -40,6 +40,13 @@ describe('ajustesParroquia', () => {
     expect((await ap.leerEfectivos('san-a')).claveNueva).toBe(true);
     expect((await ap.seguirConLaDelCelular('san-a')).claveNueva).toBe(false);
   });
+  it('la transición se guarda por parroquia y null vuelve a la de ella', async () => {
+    const e = await ap.cambiarTransicion('san-a', { tipo: 'patrono', duracion: 1 });
+    expect(e.transicion).toEqual({ tipo: 'patrono', duracion: 1 });
+    expect((await ap.leerEfectivos('san-b')).transicion).toBeUndefined();
+    expect((await ap.cambiarTransicion('san-a', null)).transicion).toBeUndefined();
+    expect(mapa[llavesDe('san-a').celular]).toBeUndefined();
+  });
   it('el micrófono va a su llave', async () => {
     const e = await ap.cambiarMicrofono('san-a', 'externo');
     expect(mapa['pev_app_microfono_v1']).toBe('externo');

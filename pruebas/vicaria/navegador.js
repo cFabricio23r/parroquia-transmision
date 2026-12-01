@@ -3387,6 +3387,19 @@ async function casoTransicion() {
   igual(await p.evaluate(() => window.reproducir()), true, 'y después, true');
   await ctx.close();
 
+  // ?duracion=1|2|3 manda sobre la configuración; otra cosa se ignora
+  const deLaParroquia = await (async () => {
+    const a = await abrirT(CA, CONFIG[CA]);
+    const d = await a.p.evaluate(() => window.transicion.duracion);
+    await a.ctx.close();
+    return d;
+  })();
+  for (const [consulta, espera] of [['?duracion=1', 1], ['?version=logo&duracion=3&modo=app', 3], ['?duracion=9', deLaParroquia]]) {
+    const a = await abrirT(CA, CONFIG[CA], consulta);
+    igual(await a.p.evaluate(() => window.transicion.duracion), espera, 'duración con ' + consulta);
+    await a.ctx.close();
+  }
+
   // Ciudad Arce, solo el logo
   ({ ctx, p } = await abrirT(CA, CONFIG[CA]));
   igual(await alfa(p, 0.05, 20, 20), 0, 'a 0,05 s la esquina es transparente');
