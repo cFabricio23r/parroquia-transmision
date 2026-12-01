@@ -10,7 +10,7 @@ import {
 } from '../../modules/transmisor/src/eventos';
 import { validar, type Ajustes } from '../ajustes/ajustes';
 import type { EstadoVivo } from '../facebook/cliente';
-import { crearTienda, type Tienda } from './tienda';
+import { crearTienda, type AlPaso, type Tienda } from './tienda';
 import type { Escena, EstadoTransmision } from './transmision';
 
 /** Si terminar() no responde en este tiempo, se da la transmisión por terminada igual (review M7). */
@@ -59,6 +59,10 @@ export interface DepsOrquestador {
   alFacebook?(vivo: VivoVisible | null): void;
   /** El corte se dio por perdido y Facebook ya cerró el vivo: la pantalla muestra «Facebook cerró la transmisión». */
   facebookCerro?(): void;
+  /** Cada cambio de estado, para el reporte. */
+  alPaso?: AlPaso;
+  /** Esta transmisión sale con la clave de respaldo. */
+  alRespaldo?(): void;
 }
 
 export interface Orquestador {
@@ -174,7 +178,7 @@ export function crearOrquestador(d: DepsOrquestador): Orquestador {
       .then(() => cerrar(false));
   }
 
-  const tienda = crearTienda(alCortar);
+  const tienda = crearTienda(alCortar, d.alPaso);
 
   async function iniciar(): Promise<void> {
     d.avisar(null);
@@ -226,6 +230,7 @@ export function crearOrquestador(d: DepsOrquestador): Orquestador {
           : null;
       } else if (vivo !== null) {
         d.avisar(MENSAJE_FACEBOOK_RESPALDO);
+        d.alRespaldo?.();
       }
     }
     try {
@@ -285,7 +290,7 @@ export function crearOrquestador(d: DepsOrquestador): Orquestador {
         const enAire = tienda.obtener().fase === 'en_vivo' || tienda.obtener().fase === 'reconectando';
         const perdido = enAire && d.estadoVivo && d.facebookCerro ? vivoId : null;
         if (perdido !== null) vivoId = null;
-        tienda.despachar({ tipo: 'cortado', mensaje: e.mensaje ?? MENSAJES.desconocido });
+        tienda.despachar({ tipo: 'cortado', mensaje: e.mensaje ?? MENSAJES.desconocido, motivo: e.motivo });
         if (perdido !== null) void alPerderVivo(perdido, intento);
         if (pideVolverAPreparar(e)) d.volverAPreparar();
       }

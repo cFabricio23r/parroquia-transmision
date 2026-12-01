@@ -21,7 +21,8 @@ export type Evento =
   | { tipo: 'iniciar' }
   | { tipo: 'conectado' }
   | { tipo: 'reconectando' }
-  | { tipo: 'cortado'; mensaje: string }
+  /** `motivo`: el del nativo, para el reporte. */
+  | { tipo: 'cortado'; mensaje: string; motivo?: string | null }
   | { tipo: 'escena'; escena: Escena }
   | { tipo: 'tic' }
   | { tipo: 'terminar_con_gracias' }

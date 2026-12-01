@@ -10,8 +10,13 @@ export interface Tienda {
   suscribir(cb: () => void): () => void;
 }
 
-/** `alCortar(despues)` se llama una sola vez por cada paso en que `debeCortar` da true. */
-export function crearTienda(alCortar: (despues: EstadoTransmision) => void): Tienda {
+export type AlPaso = (antes: EstadoTransmision, ev: Evento, despues: EstadoTransmision) => void;
+
+/**
+ * `alCortar(despues)` se llama una sola vez por cada paso en que `debeCortar` da true. `alPaso` ve cada cambio
+ * (para el reporte): si falla, la transmisión sigue igual.
+ */
+export function crearTienda(alCortar: (despues: EstadoTransmision) => void, alPaso?: AlPaso): Tienda {
   let estado: EstadoTransmision = ESTADO_INICIAL;
   const oyentes = new Set<() => void>();
   return {
@@ -21,6 +26,11 @@ export function crearTienda(alCortar: (despues: EstadoTransmision) => void): Tie
       const despues = reducir(antes, ev);
       if (despues === antes) return;
       estado = despues;
+      try {
+        alPaso?.(antes, ev, despues);
+      } catch {
+        // Anotar nunca frena la transmisión.
+      }
       if (debeCortar(antes, despues)) alCortar(despues);
       for (const cb of [...oyentes]) cb();
     },

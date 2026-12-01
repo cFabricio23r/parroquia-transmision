@@ -726,3 +726,35 @@ describe('Facebook: revisión a los 20 s y corte largo (Tarea 10)', () => {
     expect(y.d.terminarVivo).not.toHaveBeenCalled();
   });
 });
+
+describe('reportes', () => {
+  it('cada paso llega a alPaso; el corte lleva el motivo del nativo', async () => {
+    const pasos: string[] = [];
+    const { o, escenas, inicios } = armar({ alPaso: (_a, ev) => pasos.push(ev.tipo === 'cortado' ? 'cortado:' + ev.motivo : ev.tipo) });
+    void o.iniciar();
+    await vaciar();
+    escenas[0].resolver();
+    await vaciar();
+    inicios[0].resolver();
+    o.alEvento({ conexion: 'conectado', mbps: 2, mensaje: null, motivo: null });
+    o.alEvento({ conexion: 'cortado', mbps: null, mensaje: MENSAJES.agotado, motivo: 'agotado' });
+    expect(pasos).toEqual(['iniciar', 'conectado', 'cortado:agotado']);
+  });
+
+  it('avisa cuando se usa la clave de respaldo, y solo entonces', async () => {
+    const alRespaldo = jest.fn();
+    const { o, escenas } = armar({ alRespaldo, pedirVivo: async () => ({ error: true }) });
+    void o.iniciar();
+    await vaciar();
+    escenas[0].resolver();
+    await vaciar();
+    expect(alRespaldo).toHaveBeenCalledTimes(1);
+    const otro = jest.fn();
+    const b = armar({ alRespaldo: otro, pedirVivo: async () => null });
+    void b.o.iniciar();
+    await vaciar();
+    b.escenas[0].resolver();
+    await vaciar();
+    expect(otro).not.toHaveBeenCalled();
+  });
+});

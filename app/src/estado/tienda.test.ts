@@ -85,3 +85,27 @@ describe('crearTienda', () => {
     expect(t.obtener().fase).toBe('terminado');
   });
 });
+
+describe('alPaso', () => {
+  it('se llama con cada cambio, antes de los oyentes, con el evento', () => {
+    const orden: string[] = [];
+    const t = crearTienda(() => {}, (antes, ev, despues) => orden.push(`${antes.fase}>${ev.tipo}>${despues.fase}`));
+    t.suscribir(() => orden.push('oyente'));
+    t.despachar({ tipo: 'tic' });
+    t.despachar({ tipo: 'iniciar' });
+    expect(orden).toEqual(['preparando>iniciar>iniciando', 'oyente']);
+  });
+
+  it('si lanza, la transmisión sigue igual', () => {
+    const cortes: EstadoTransmision[] = [];
+    const t = crearTienda((d) => cortes.push(d), () => {
+      throw new Error('x');
+    });
+    const cb = jest.fn();
+    t.suscribir(cb);
+    t.despachar({ tipo: 'iniciar' });
+    t.despachar({ tipo: 'terminar_ahora' });
+    expect(cortes).toHaveLength(1);
+    expect(cb).toHaveBeenCalledTimes(2);
+  });
+});
