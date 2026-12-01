@@ -85,6 +85,7 @@ import ElegirTransmision from './src/pantallas/semana/ElegirTransmision';
 import { almacenSemana } from './src/semana/almacen';
 import { SEMANA, TIPOS_COMUNES, type TipoCampos } from './src/semana/nucleo';
 import { avisoBorrada, avisoPendiente, avisoSemana } from './src/semana/avisos';
+import { resumenSemana, TEXTOS_SEMANA } from './src/semana/textos';
 import { itemsHasta, transmisionNueva, type ItemApp } from './src/semana/pendientes';
 import { fechaLocal } from './src/semana/sincronizar';
 import { crearSeguimiento, scriptEditar, scriptUsar } from './src/semana/usar';
@@ -350,6 +351,11 @@ export default function App(p: {
   const [semana, setSemana] = useState<{ items: ItemApp[]; tipos: TipoCampos[]; bajadaEn: string | null; hoy: string }>(
     () => ({ items: [], tipos: TIPOS_COMUNES, bajadaEn: null, hoy: fechaLocal(new Date()) }),
   );
+  // En Preparar la lista se abre tocando la tarjeta, no sola.
+  const [semanaAbierta, setSemanaAbierta] = useState(false);
+  useEffect(() => {
+    if (visible !== 'preparar') setSemanaAbierta(false);
+  }, [visible, slug]);
   const seguimiento = useMemo(
     () =>
       crearSeguimiento({
@@ -486,13 +492,14 @@ export default function App(p: {
       seguimiento.usar(item, tipo);
       setTipoElegido(tipo.nombre);
       setElegida({ tipo: tipo.clave, hora: item.hora, fecha: item.fecha });
-      // «Editar» lleva a los campos del panel: la lista que lo tapa se quita.
-      setDatosALaVista(editar);
+      // «Editar» lleva a los campos del panel: la lista que lo tapa se quita. En Preparar el panel ya se ve.
+      setDatosALaVista(editar && enAntes);
+      setSemanaAbierta(false);
       setGuardadoFb(leerFacebook(item.datos));
       setTextosEditados(null);
       setEleccion('hecha');
     },
-    [semana.tipos, slug, seguimiento],
+    [semana.tipos, slug, seguimiento, enAntes],
   );
 
   const alAire = enAire(estado);
@@ -879,6 +886,16 @@ export default function App(p: {
     void Promise.resolve(onMomentoRef.current('antes-de-iniciar')).then(releerSemana, () => undefined);
   }, [visible, releerSemana]);
 
+  // En Preparar se muestra lo último que bajó; al abrir la lista se baja otra vez.
+  useEffect(() => {
+    if (visible === 'preparar') void releerSemana();
+  }, [visible, releerSemana]);
+  const abrirSemana = useCallback(() => {
+    setSemanaAbierta(true);
+    void releerSemana();
+    void Promise.resolve(onMomentoRef.current('antes-de-iniciar')).then(releerSemana, () => undefined);
+  }, [releerSemana]);
+
   // Páginas nuevas en la copia (fuera del vivo): se vuelve a montar el panel y se recargan las escenas.
   useEffect(
     () =>
@@ -981,6 +998,12 @@ export default function App(p: {
     detalle: [deLaSemana ? 'Transmisión elegida' : 'Sin elegir de la semana', textoDatos].filter((x) => x !== null).join(' · '),
   };
 
+  const enPreparar = deLaSemana
+    ? transmision
+    : { nombre: resumenSemana(semana.items, semana.tipos, semana.bajadaEn, new Date()), detalle: TEXTOS_SEMANA.botonSemana };
+  // Es un Modal: no tiene que tapar la portada, Ajustes ni el aviso de Facebook.
+  const listaALaVista = (visible === 'antes' && eleccion === 'pendiente') || (visible === 'preparar' && semanaAbierta);
+
   return (
     <View
       style={[estilos.raiz, { backgroundColor: colores.fondo }]}
@@ -1045,7 +1068,10 @@ export default function App(p: {
             onPrepararOtraVez={volverAPreparar}
             zonaVista={lugares.vista}
             zonaEtiqueta={lugares.etiqueta}
+            transmision={enPreparar}
+            onVerSemana={abrirSemana}
             zonaTira={lugares.tira}
+            zonaSemana={lugares.semana}
             zonaListo={lugares.listo}
           />
         ) : (
@@ -1107,26 +1133,29 @@ export default function App(p: {
                 zonaPanel={lugares.panel}
               />
             )}
-            {/* Es un Modal: no tiene que tapar la portada, Ajustes ni el aviso de Facebook. */}
-            {visible === 'antes' && eleccion === 'pendiente' && !p.conPortada && !enAjustes && !cerroFb ? (
-              <ElegirTransmision
-                items={semana.items}
-                hoy={semana.hoy}
-                tipos={semana.tipos}
-                hayRed={hayRed}
-                bajadaEn={semana.bajadaEn}
-                onUsar={(item) => usarTransmision(item, false)}
-                onEditar={(item) => usarTransmision(item, true)}
-                onSinPreparar={() => {
-                  seguimiento.soltar();
-                  setElegida(null);
-                  setEleccion('hecha');
-                }}
-                onCerrar={() => setEleccion('hecha')}
-              />
-            ) : null}
           </View>
         )}
+        {listaALaVista && !p.conPortada && !enAjustes && !cerroFb ? (
+          <ElegirTransmision
+            items={semana.items}
+            hoy={semana.hoy}
+            tipos={semana.tipos}
+            hayRed={hayRed}
+            bajadaEn={semana.bajadaEn}
+            onUsar={(item) => usarTransmision(item, false)}
+            onEditar={(item) => usarTransmision(item, true)}
+            onSinPreparar={() => {
+              seguimiento.soltar();
+              setElegida(null);
+              setEleccion('hecha');
+              setSemanaAbierta(false);
+            }}
+            onCerrar={() => {
+              if (visible === 'antes') setEleccion('hecha');
+              setSemanaAbierta(false);
+            }}
+          />
+        ) : null}
         {visible === 'aire' ? (
           <View style={[estilos.zona, lugares.vista]} pointerEvents="box-none">
             <ControlesCamara

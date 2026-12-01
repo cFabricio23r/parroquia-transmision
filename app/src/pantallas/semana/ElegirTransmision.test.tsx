@@ -1,8 +1,10 @@
 import { act } from 'react';
+import { Dimensions } from 'react-native';
 import { createRoot, type TestInstance } from 'test-renderer';
 
 jest.mock('../../componentes/useZonas', () => ({ useZonas: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
+import { fechaLocal } from '../../semana/sincronizar';
 import { TEXTOS_SEMANA as T } from '../../semana/textos';
 import ElegirTransmision, { type PropsElegir } from './ElegirTransmision';
 
@@ -45,7 +47,8 @@ async function mostrar(o: Partial<PropsElegir> = {}) {
     act(async () => {
       boton(l).props.onClick({});
     });
-  return { p, textos, boton, tocar };
+  const angostas = () => raiz.container.queryAll((i: TestInstance) => i.props.testID === 'fila-angosta').length;
+  return { p, textos, boton, tocar, angostas };
 }
 
 test('hoy: la próxima con Usar y Editar, y sin preparar', async () => {
@@ -104,4 +107,13 @@ test('sin haber bajado nada, lo agregado en la app se ve; y la semana llega a se
   expect(textos()).not.toContain(T.sinCache);
   await tocar(T.verSemana);
   expect(textos()).toContain('6:00');
+});
+
+it.each([[390, 844, 1], [844, 390, 0]])('a %d×%d, los dos botones de la destacada van debajo solo si está parado', async (width, height, filas) => {
+  const antes = Dimensions.get('window');
+  act(() => Dimensions.set({ window: { ...antes, width, height } }));
+  const hoy = fechaLocal(new Date());
+  const { angostas } = await mostrar({ hoy, items: [item({ fecha: hoy })] });
+  expect(angostas()).toBe(filas);
+  act(() => Dimensions.set({ window: antes }));
 });

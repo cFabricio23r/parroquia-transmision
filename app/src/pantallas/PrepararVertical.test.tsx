@@ -6,7 +6,7 @@ import PrepararVertical from './PrepararVertical';
 
 async function mostrar(extra: Partial<ComponentProps<typeof PrepararVertical>> = {}, alto = 844) {
   const l = armarLugares(390, alto, { top: 0, bottom: 0, left: 0, right: 0 });
-  const f = { onEscena: jest.fn(), onListo: jest.fn(), onPrepararOtraVez: jest.fn() };
+  const f = { onEscena: jest.fn(), onListo: jest.fn(), onPrepararOtraVez: jest.fn(), onVerSemana: jest.fn() };
   const raiz = createRoot();
   await act(async () => {
     raiz.render(
@@ -18,6 +18,8 @@ async function mostrar(extra: Partial<ComponentProps<typeof PrepararVertical>> =
         zonaEtiqueta={l.etiqueta}
         zonaTira={l.tira}
         zonaListo={l.listo}
+        zonaSemana={l.semana}
+        transmision={{ nombre: 'Hoy, 6:30 p. m. · Santa Misa', detalle: 'Transmisiones de la semana' }}
         {...f}
         {...extra}
       />,
@@ -45,6 +47,14 @@ describe('PrepararVertical', () => {
 
   it('en un celular bajo la franja va sin la segunda línea', async () => {
     expect((await mostrar({}, 640)).texto).not.toContain('Lo que falta');
+  });
+
+  it('la tarjeta de la semana dice cuál toca y abre la lista', async () => {
+    const { texto, boton, onVerSemana } = await mostrar();
+    expect(texto).toContain('Transmisiones de la semana');
+    expect(texto).toContain('Hoy, 6:30 p. m. · Santa Misa');
+    act(() => boton(/^Transmisiones de la semana: Hoy, 6:30/).props.onClick({}));
+    expect(onVerSemana).toHaveBeenCalledTimes(1);
   });
 
   it('la tira solo cambia lo que se ve, y sin cámara queda apagada', async () => {

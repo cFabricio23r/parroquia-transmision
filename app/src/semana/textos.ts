@@ -1,5 +1,6 @@
 // Los textos de «Elegir transmisión» (spec 3b y plan 3b, Decisión 12) y dos cálculos puros.
 import { formatoHora } from '../estado/formato';
+import { SEMANA, type TipoCampos } from './nucleo';
 import { fechaLocal } from './sincronizar';
 import type { ItemApp } from './pendientes';
 
@@ -20,6 +21,8 @@ export const TEXTOS_SEMANA = {
   botonSemana: 'Transmisiones de la semana',
   sinTransmisiones: 'Sin transmisiones',
   proxima: 'Próxima',
+  verPreparadas: 'Ver las transmisiones preparadas',
+  sinPreparadas: 'No hay transmisiones preparadas',
 } as const;
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -47,6 +50,21 @@ export function textoActualizado(iso: string, ahora: Date): string {
   const hora = formatoHora(dos(f.getHours()) + ':' + dos(f.getMinutes()));
   if (fechaLocal(f) === fechaLocal(ahora)) return 'actualizado a las ' + hora;
   return 'actualizado el ' + f.getDate() + ' ' + MESES[f.getMonth()] + ', ' + hora;
+}
+
+/** La tarjeta de Preparar: la próxima de hoy; si no queda ninguna, la que sigue en la semana. */
+export function resumenSemana(items: readonly ItemApp[], tipos: TipoCampos[], bajadaEn: string | null, ahora: Date): string {
+  const visibles = items.filter((i) => !i.saltada);
+  if (visibles.length === 0) return bajadaEn === null ? TEXTOS_SEMANA.sinCache : TEXTOS_SEMANA.sinPreparadas;
+  const hoy = fechaLocal(ahora);
+  const deHoy = proximaDeHoy(visibles, ahora);
+  const orden = (i: ItemApp) => i.fecha + ' ' + i.hora;
+  const sigue =
+    visibles.find((i) => i.clave === deHoy) ??
+    visibles.filter((i) => i.fecha > hoy).sort((a, b) => (orden(a) < orden(b) ? -1 : 1))[0];
+  if (!sigue) return TEXTOS_SEMANA.verPreparadas;
+  const dia = sigue.fecha === hoy ? 'Hoy' : SEMANA.textoDia(sigue.fecha);
+  return `${dia}, ${formatoHora(sigue.hora)} · ${SEMANA.tipoDeClave(tipos, sigue.tipo)?.nombre ?? sigue.tipo}`;
 }
 
 const DIAS_LARGOS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];

@@ -16,6 +16,8 @@ export type Lugares = {
   tira: Rect;
   /** Parado: la franja de abajo, que pasa a horizontal. Acostado no se usa. */
   listo: Rect;
+  /** Parado: la tarjeta de las transmisiones de la semana, entre la tira y el panel. Acostado no se usa. */
+  semana: Rect;
   panel: Rect;
 };
 
@@ -28,12 +30,14 @@ const V = {
   arriba: 14,
   etiquetaAlto: 22,
   tiraAlto: 2 * TIRA_VERTICAL.filaAlto + TIRA_VERTICAL.hueco,
+  semanaAlto: 54,
   listoAlto: 82,
   listoBajo: 60,
   abajo: 14,
   hueco: 12,
 } as const;
-// Con menos alto que esto, la franja de abajo va sin su segunda línea y le deja lugar al panel.
+// Con menos alto que esto, la franja de abajo va sin su segunda línea y le deja lugar al panel;
+// el lugar de la tarjeta de la semana lo cede la vista previa.
 const ALTO_FRANJA = 700;
 
 // Acostado (tableros P-envivo y P-antes: 844×390 dp).
@@ -55,16 +59,20 @@ export function armarLugares(anchoVentana: number, altoVentana: number, z: Zonas
   const lienzo: Rect = { left: z.left, top: z.top, width: ancho, height: alto };
   if (altoVentana > anchoVentana) {
     const w = ancho - 2 * V.lado;
-    const vistaAlto = Math.round((w * 9) / 16);
+    const bajo = alto < ALTO_FRANJA;
+    const semanaLugar = V.semanaAlto + V.hueco;
+    const vistaAlto = Math.round((w * 9) / 16) - (bajo ? semanaLugar : 0);
+    const vistaAncho = bajo ? Math.round((vistaAlto * 16) / 9) : w;
     const barra: Rect = { left: 0, top: 0, width: ancho, height: V.barraAlto };
-    const vista: Rect = { left: V.lado, top: V.barraAlto + V.arriba, width: w, height: vistaAlto };
+    const vista: Rect = { left: V.lado + (w - vistaAncho) / 2, top: V.barraAlto + V.arriba, width: vistaAncho, height: vistaAlto };
     const etiqueta: Rect = { left: V.lado, top: vista.top + vistaAlto + 10, width: w, height: V.etiquetaAlto };
     const tira: Rect = { left: V.lado, top: etiqueta.top + V.etiquetaAlto + 4, width: w, height: V.tiraAlto };
-    const listoAlto = alto < ALTO_FRANJA ? V.listoBajo : V.listoAlto;
+    const listoAlto = bajo ? V.listoBajo : V.listoAlto;
     const listo: Rect = { left: V.lado, top: alto - V.abajo - listoAlto, width: w, height: listoAlto };
-    const panelArriba = tira.top + V.tiraAlto + V.hueco;
+    const semana: Rect = { left: V.lado, top: tira.top + V.tiraAlto + V.hueco, width: w, height: V.semanaAlto };
+    const panelArriba = semana.top + semanaLugar;
     const panel: Rect = { left: V.lado, top: panelArriba, width: w, height: Math.max(0, listo.top - V.hueco - panelArriba) };
-    return { vertical: true, lienzo, barra, vista, etiqueta, tira, listo, panel };
+    return { vertical: true, lienzo, barra, vista, etiqueta, tira, listo, semana, panel };
   }
   // Primero el alto: si no entran los 256 dp de la vista previa, se achica en 16:9. Después el ancho: lo que
   // falta lo cede el panel hasta PANEL_MINIMO, y recién entonces se achica más la vista previa.
@@ -85,7 +93,7 @@ export function armarLugares(anchoVentana: number, altoVentana: number, z: Zonas
   const vista: Rect = { left: x, top: y, width: vistaAncho, height: vistaAlto };
   const tira: Rect = { left: x, top: y + vistaAlto + M.separacion, width: vistaAncho, height: M.abajoAlto };
   const panel: Rect = { left: x + vistaAncho + M.separacion, top: y, width: panelAncho, height: bloqueAlto };
-  return { vertical: false, lienzo, barra, vista, etiqueta: tira, tira, listo: tira, panel };
+  return { vertical: false, lienzo, barra, vista, etiqueta: tira, tira, listo: tira, semana: tira, panel };
 }
 
 /** Antes de iniciar con los datos a la vista: el panel deja abajo el lugar del botón «Iniciar transmisión». */
@@ -103,5 +111,5 @@ export function lugaresCompletos(anchoVentana: number, altoVentana: number, z: Z
   const vista = rectCompleta(ancho, alto);
   // El panel sigue montado y con el mismo tamaño: solo queda fuera de la pantalla.
   const fuera: Rect = { left: anchoVentana + 100, top: 0, width: normales.panel.width, height: normales.panel.height };
-  return { ...normales, lienzo, vista, etiqueta: vista, tira: vista, listo: vista, panel: fuera, barra: { ...fuera, height: 0 } };
+  return { ...normales, lienzo, vista, etiqueta: vista, tira: vista, listo: vista, semana: vista, panel: fuera, barra: { ...fuera, height: 0 } };
 }

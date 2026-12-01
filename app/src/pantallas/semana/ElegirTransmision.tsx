@@ -2,7 +2,7 @@
 // Vista «hoy»: la próxima destacada con «Usar esta» y «Editar», las demás con «Usar esta».
 // Vista «semana»: desde el lunes hasta seis días después de hoy. «Editar» cierra la tarjeta y lleva a los campos del panel.
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import Boton from '../../componentes/Boton';
 import Hoja from '../../componentes/Hoja';
@@ -33,6 +33,8 @@ function linea(item: ItemApp, tipo: TipoCampos | null): string {
   return SEMANA.textoDia(item.fecha) + ', ' + formatoHora(item.hora) + ', ' + (tipo ? tipo.nombre : item.tipo);
 }
 
+const ANCHO_DOS_BOTONES = 560;
+
 function Fila(p: {
   item: ItemApp;
   tipos: TipoCampos[];
@@ -47,8 +49,10 @@ function Fila(p: {
   const faltan = tipo ? SEMANA.contarFaltas(tipo, p.item.datos) : null;
   const [hora, ...sufijo] = formatoHora(p.item.hora).split(' ');
   const origen = SEMANA.textoOrigen(p.item);
-  return (
-    <View style={[e.fila, p.destacada && e.filaDestacada]}>
+  // Parado, con «Editar» y «Usar esta» no queda lugar para el texto: los botones van debajo.
+  const angosta = useWindowDimensions().width < ANCHO_DOS_BOTONES && p.onEditar !== undefined;
+  const datos = (
+    <>
       <View style={e.hora} accessible accessibilityLabel={formatoHora(p.item.hora)}>
         <Text style={e.horaTexto}>{hora}</Text>
         {sufijo.length > 0 ? <Text style={e.horaSufijo}>{sufijo.join(' ')}</Text> : null}
@@ -76,6 +80,11 @@ function Fila(p: {
         {p.item.pendiente ? <Text style={e.aviso}>{T.pendiente}</Text> : null}
         {p.item.rechazado ? <Text style={e.aviso}>{T.rechazado}</Text> : null}
       </View>
+    </>
+  );
+  return (
+    <View style={[e.fila, p.destacada && e.filaDestacada, angosta && e.filaAngosta]} testID={angosta ? 'fila-angosta' : undefined}>
+      {angosta ? <View style={e.datos}>{datos}</View> : datos}
       <View style={e.botones}>
         {p.onEditar ? (
           <Boton icono="edit" texto={T.editar} etiqueta={T.editar + ': ' + l} desactivado={!tipo} onPress={() => p.onEditar?.(p.item)} />
@@ -192,6 +201,8 @@ const usarEstilos = crearEstilos((t) =>
       borderWidth: 1,
       borderColor: t.linea,
     },
+    filaAngosta: { flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap' },
+    datos: { flexDirection: 'row', alignItems: 'center', columnGap: 14 },
     filaDestacada: { borderWidth: 2, paddingLeft: 13, paddingRight: 11, borderColor: t.primario, backgroundColor: t.primarioSuave },
     hora: { minWidth: 52 },
     horaTexto: { fontFamily: F.negrita, fontSize: 20, lineHeight: 24, color: t.tinta, fontVariant: ['tabular-nums'] },

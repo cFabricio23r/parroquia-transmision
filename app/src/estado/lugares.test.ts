@@ -108,3 +108,20 @@ describe('armarLugares en vertical: la tira de 8 escenas (Comunión, 2026-11-27)
     expect(l.panel.height).toBeGreaterThan(0);
   });
 });
+
+describe('la tarjeta de la semana en Preparar', () => {
+  it.each([[390, 844], [360, 780], [411, 891], [360, 640]])('a %d×%d va entre la tira y el panel, con 44 dp o más', (w, h) => {
+    const l = armarLugares(w, h, SIN);
+    expect(l.semana.height).toBeGreaterThanOrEqual(44);
+    expect(l.semana.top).toBeGreaterThan(abajo(l.tira));
+    expect(l.panel.top).toBeGreaterThan(abajo(l.semana));
+    expect(abajo(l.panel)).toBeLessThan(l.listo.top);
+  });
+
+  it('en un celular bajo cede la vista previa, en 16:9 y centrada, no el panel', () => {
+    const l = armarLugares(360, 640, SIN);
+    expect(l.panel.height).toBeGreaterThanOrEqual(140);
+    expect(l.vista.width / l.vista.height).toBeCloseTo(16 / 9, 1);
+    expect(l.vista.left + l.vista.width / 2).toBeCloseTo(180, 0);
+  });
+});

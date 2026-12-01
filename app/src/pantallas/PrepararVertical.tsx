@@ -1,5 +1,5 @@
 // «Preparar», con el celular parado (tablero P-preparar). Arriba la vista previa 16:9 de la escena que se elija,
-// debajo la tira de escenas, después el panel en Preparar (con todos los datos) y al final la franja que pasa
+// debajo la tira de escenas, la tarjeta de las transmisiones de la semana, después el panel en Preparar (con todos los datos) y al final la franja que pasa
 // a horizontal. La vista previa y el panel los pone App (no se recargan al girar). La tira solo cambia la
 // escena de la capa para ver cómo queda: no transmite nada.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,6 +7,7 @@ import { SvgXml } from 'react-native-svg';
 
 import { CajaSobreVideo } from '../componentes/Avisos';
 import Boton from '../componentes/Boton';
+import Icono from '../componentes/Icono';
 import EsquinasVisor from '../componentes/EsquinasVisor';
 import TiraEscenas, { ESCENAS_PREPARAR } from '../componentes/TiraEscenas';
 import { F } from '../componentes/tema';
@@ -26,10 +27,14 @@ interface Props {
   onEscena: (escena: Escena) => void;
   onListo: () => void;
   onPrepararOtraVez: () => void;
+  /** La elegida, o la que toca; abre la lista de la semana. */
+  transmision: { nombre: string; detalle: string };
+  onVerSemana: () => void;
   /** Dónde está cada cosa (los calcula App). */
   zonaVista: Rect;
   zonaEtiqueta: Rect;
   zonaTira: Rect;
+  zonaSemana: Rect;
   zonaListo: Rect;
 }
 
@@ -79,6 +84,25 @@ export default function PrepararVertical(p: Props) {
 
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={`${p.transmision.detalle}: ${p.transmision.nombre}`}
+        accessibilityHint="Abre la lista para elegir una"
+        onPress={p.onVerSemana}
+        style={({ pressed }) => [e.semana, p.zonaSemana, pressed && e.apretado]}
+      >
+        <Icono nombre="calendar" color={t.tinta} />
+        <View style={e.listoTextos}>
+          <Text style={e.semanaDetalle} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+            {p.transmision.detalle}
+          </Text>
+          <Text style={e.semanaNombre} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+            {p.transmision.nombre}
+          </Text>
+        </View>
+        <Icono nombre="chev" color={t.tinta} tamano={16} />
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
         accessibilityLabel="Gira el celular para transmitir"
         accessibilityHint="Pasa la pantalla a horizontal, donde está Iniciar transmisión"
         onPress={p.onListo}
@@ -112,6 +136,19 @@ const usarEstilos = crearEstilos((t) =>
     ceja: { flexShrink: 1, fontFamily: F.negrita, fontSize: 11, letterSpacing: 0.9, color: t.suave },
     ayuda: { fontFamily: F.regular, fontSize: 12, color: t.suave },
     tira: { position: 'absolute' },
+    semana: {
+      position: 'absolute',
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: t.linea2,
+      backgroundColor: t.superficie2,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingHorizontal: 14,
+    },
+    semanaDetalle: { fontFamily: F.semi, fontSize: 11, lineHeight: 14, color: t.suave },
+    semanaNombre: { fontFamily: F.semi, fontSize: 15, lineHeight: 20, color: t.tinta },
     listo: {
       position: 'absolute',
       borderRadius: 12,

@@ -1,8 +1,9 @@
 /**
  * @jest-environment node
  */
+import { SEMANA } from './nucleo';
 import type { ItemApp } from './pendientes';
-import { diaLargo, proximaDeHoy, sinPunto, subtituloElegir, TEXTOS_SEMANA, textoActualizado } from './textos';
+import { diaLargo, proximaDeHoy, resumenSemana, sinPunto, subtituloElegir, TEXTOS_SEMANA, textoActualizado } from './textos';
 
 test('los textos de la spec, exactos', () => {
   const todos = Object.values(TEXTOS_SEMANA);
@@ -33,6 +34,21 @@ test('proximaDeHoy', () => {
   const conSaltada = [item('10:00', { saltada: true }), item('18:00')];
   expect(proximaDeHoy(conSaltada, new Date(2026, 10, 19, 10, 30))).toBe('fija:18:00');
   expect(proximaDeHoy([item('10:00', { fecha: '2026-11-20' })], new Date(2026, 10, 19, 9, 0))).toBeNull();
+});
+
+test('resumenSemana: la próxima de hoy, o la que sigue en la semana', () => {
+  const tipos = [{ clave: 'dominical', nombre: 'Santa Misa', datos: [], rotulos: [] }];
+  const ahora = new Date(2026, 10, 19, 9, 0);
+  const r = (items: ItemApp[], bajadaEn: string | null = 'x') => resumenSemana(items, tipos, bajadaEn, ahora);
+  const manana = { fecha: '2026-11-20', clave: 'm' };
+  expect(r([item('18:30'), item('10:00', { clave: 'b' })])).toBe('Hoy, 10:00 a. m. · Santa Misa');
+  const dia = SEMANA.textoDia('2026-11-20');
+  expect(r([item('07:00'), item('18:00', manana), item('06:00', { ...manana, clave: 'n' })])).toBe(dia + ', 6:00 a. m. · Santa Misa');
+  expect(r([item('10:00', { saltada: true }), item('18:00', manana)])).toBe(dia + ', 6:00 p. m. · Santa Misa');
+  expect(r([item('10:00', { tipo: 'ya-no' })])).toBe('Hoy, 10:00 a. m. · ya-no');
+  expect(r([item('07:00')])).toBe('Ver las transmisiones preparadas');
+  expect(r([])).toBe('No hay transmisiones preparadas');
+  expect(r([], null)).toBe('Todavía no se bajó ninguna semana.');
 });
 
 test('textoActualizado', () => {
