@@ -47,6 +47,12 @@ describe('página de inicio', () => {
       expect(texto, frase).toContain(frase);
     }
   });
+  it('muestra las parroquias que ya la usan', () => {
+    expect(texto).toContain('San Juan María Vianney');
+    expect(texto).toContain('Ciudad Versailles, San Juan Opico');
+    expect(h).toContain('/sitio/img/parroquia-vianney.png');
+    expect(h.match(/>Publicada</g)).toHaveLength(2);
+  });
   it('no dice nada falso: sin fechas, sin audiencia, sin «en vivo ahora», sin parroquias de ejemplo', () => {
     for (const mal of [
       'viendo',

@@ -1,4 +1,5 @@
-// «Para la vicaría»: cada parroquia con su identidad. Ciudad Arce va como ejemplo.
+// «Para la vicaría»: cada parroquia con su identidad. Van las que ya la usan.
+import { IMG } from '../../lib/sitio/contenido';
 import { Isotipo } from './Marcas';
 
 export function Vicaria() {
@@ -25,6 +26,16 @@ export function Vicaria() {
           <div style={{ minWidth: 0 }}>
             <b>Inmaculada Concepción de María</b>
             <span className="st-sub">Ciudad Arce, La Libertad</span>
+          </div>
+          <span className="chip chip-ok">Publicada</span>
+        </div>
+        <div className="par-row">
+          <span className="lead">
+            <img src={IMG('parroquia-vianney.png')} alt="" width={44} height={27} loading="lazy" />
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <b>San Juan María Vianney</b>
+            <span className="st-sub">Ciudad Versailles, San Juan Opico, La Libertad</span>
           </div>
           <span className="chip chip-ok">Publicada</span>
         </div>
