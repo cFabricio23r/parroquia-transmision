@@ -10,7 +10,7 @@ import { DialogoEditarImagen } from './DialogoEditarImagen';
 import { DialogoSubir } from './DialogoSubir';
 
 export const TEXTO_GALERIA = 'Las imágenes que usan las pantallas y los tipos de transmisión.';
-export const NOTA_CUSTODIA = 'La custodia común de la Pastoral está siempre disponible, aunque no subas una propia.';
+export const NOTA_CUSTODIA = 'La custodia común, la que pone Comunicaciones Parroquia Ciudad Arce, está siempre disponible, aunque no subas una propia.';
 export const TEXTO_VACIA = 'Todavía no hay imágenes. Sube la primera con «+ Subir imagen».';
 /** Cuántas imágenes hay del tope, al lado del título: «4 de 30». */
 export const textoConteoGaleria = (cuantas: number) => `${cuantas} de ${MAX_GALERIA}`;

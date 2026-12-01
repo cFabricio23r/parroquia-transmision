@@ -24,6 +24,7 @@ import { Boton } from '../../../../../componentes/Boton';
 import { CampoTexto } from '../../../../../componentes/CampoTexto';
 import { useEnfocarInvalido } from '../../../../../componentes/useEnfocarInvalido';
 import { Dialogo } from '../../../../../componentes/Dialogo';
+import { Grupo } from '../../../../../componentes/Grupo';
 import { Segmentado } from '../../../../../componentes/Segmentado';
 import { CabezaSeccion } from '../../CabezaSeccion';
 import { ImagenDeGaleria } from '../../ImagenDeGaleria';
@@ -162,44 +163,48 @@ export function SeccionTipoEditar({ clave }: { clave: string }) {
           {errores.general}
         </div>
       )}
-      <div className="pv-fila-campos">
-        {!comun && (
-          <CampoTexto id="tipo-nombre" etiqueta="Nombre" value={f.nombre} error={errores.nombre} onChange={(e) => poner1('nombre', e.target.value)} />
-        )}
-        <CampoTexto
-          id="tipo-panel"
-          etiqueta="Nombre en el panel"
-          ayuda="Corto, para el botón."
-          placeholder={panelDefecto}
-          value={f.nombrePanel}
-          error={errores.nombrePanel}
-          onChange={(e) => poner1('nombrePanel', e.target.value)}
+      <Grupo id="pv-tipo-textos" titulo="Textos">
+        <div className="pv-fila-campos">
+          {!comun && (
+            <CampoTexto id="tipo-nombre" etiqueta="Nombre" value={f.nombre} error={errores.nombre} onChange={(e) => poner1('nombre', e.target.value)} />
+          )}
+          <CampoTexto
+            id="tipo-panel"
+            etiqueta="Nombre en el panel"
+            ayuda="Corto, para el botón."
+            placeholder={panelDefecto}
+            value={f.nombrePanel}
+            error={errores.nombrePanel}
+            onChange={(e) => poner1('nombrePanel', e.target.value)}
+          />
+        </div>
+        <div className="pv-fila-campos">
+          <CampoTexto
+            id="tipo-inicio"
+            etiqueta="Texto de arriba en Inicio"
+            value={f.textoInicio}
+            error={errores.textoInicio}
+            onChange={(e) => poner1('textoInicio', e.target.value)}
+          />
+          <CampoTexto
+            id="tipo-gracias"
+            etiqueta="Texto de Gracias"
+            value={f.textoGracias}
+            error={errores.textoGracias}
+            onChange={(e) => poner1('textoGracias', e.target.value)}
+          />
+        </div>
+      </Grupo>
+      <Grupo id="pv-tipo-imagen" titulo={comun ? 'Imagen' : 'Imagen y portada'}>
+        <ImagenDeGaleria
+          id="tipo-imagen"
+          etiqueta="Imagen"
+          valor={f.imagen}
+          textoSinValor={comun ? 'La de siempre' : 'Imagen del patrono'}
+          onCambiar={(v) => poner1('imagen', v)}
         />
-      </div>
-      <div className="pv-fila-campos">
-        <CampoTexto
-          id="tipo-inicio"
-          etiqueta="Texto de arriba en Inicio"
-          value={f.textoInicio}
-          error={errores.textoInicio}
-          onChange={(e) => poner1('textoInicio', e.target.value)}
-        />
-        <CampoTexto
-          id="tipo-gracias"
-          etiqueta="Texto de Gracias"
-          value={f.textoGracias}
-          error={errores.textoGracias}
-          onChange={(e) => poner1('textoGracias', e.target.value)}
-        />
-      </div>
-      <ImagenDeGaleria
-        id="tipo-imagen"
-        etiqueta="Imagen"
-        valor={f.imagen}
-        textoSinValor={comun ? 'La de siempre' : 'Imagen del patrono'}
-        onCambiar={(v) => poner1('imagen', v)}
-      />
-      {!comun && <Segmentado etiqueta="Portada" opciones={OPCIONES_PORTADA} valor={f.portada} onCambiar={(v) => poner1('portada', v)} />}
+        {!comun && <Segmentado etiqueta="Portada" opciones={OPCIONES_PORTADA} valor={f.portada} onCambiar={(v) => poner1('portada', v)} />}
+      </Grupo>
       <fieldset className="pv-tarjeta-opciones pv-tipo-rotulos">
         <legend className="pv-subtitulo">Rótulos que se ofrecen en el panel</legend>
         <div className="pv-casillas">
@@ -222,6 +227,8 @@ export function SeccionTipoEditar({ clave }: { clave: string }) {
         <Boton variante="secundario" onClick={salir}>
           Cancelar
         </Boton>
+        {/* Lo que deshace o borra va aparte, a la derecha. */}
+        <span className="pv-tipo-acciones-aparte" aria-hidden="true" />
         {f.clase === 'propio' && (
           <>
             <Boton
@@ -246,7 +253,7 @@ export function SeccionTipoEditar({ clave }: { clave: string }) {
         )}
       </div>
       <Dialogo abierto={confirmar === 'volver'} titulo="Volver a como venía" onCerrar={() => setConfirmar(null)}>
-        <p className="pv-dialogo-texto">«{titulo}» vuelve a como lo mantiene la Pastoral. Tus cambios a este tipo se borran.</p>
+        <p className="pv-dialogo-texto">«{titulo}» vuelve a como lo mantiene Comunicaciones Parroquia Ciudad Arce. Tus cambios a este tipo se borran.</p>
         <div className="pv-dialogo-acciones">
           <Boton variante="secundario" onClick={() => setConfirmar(null)}>
             Cancelar

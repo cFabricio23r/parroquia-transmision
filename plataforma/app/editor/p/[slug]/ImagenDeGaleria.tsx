@@ -7,6 +7,7 @@
 import { useRef, useState } from 'react';
 import { galeriaLlena, imagenesDe, MENSAJE_GALERIA_LLENA } from '../../../../lib/editor/galeria';
 import { MENSAJE_ALT_VACIO } from '../../../../lib/editor/imagen';
+import { clasesBoton } from '../../../componentes/Boton';
 import { CampoTexto } from '../../../componentes/CampoTexto';
 import { ElegirDeGaleria } from './ElegirDeGaleria';
 import { DialogoSubir } from './galeria/DialogoSubir';
@@ -94,14 +95,14 @@ export function ImagenDeGaleria({
               error={im && !alt.trim() ? MENSAJE_ALT_VACIO : undefined}
             />
             <span className="pv-imagen-acciones">
-              <button type="button" className="pv-enlace" onClick={pedirArchivo}>
+              <button type="button" className={clasesBoton('secundario', true)} onClick={pedirArchivo}>
                 Cambiar
               </button>
-              <button type="button" className="pv-enlace" onClick={() => setElegir(true)}>
+              <button type="button" className={clasesBoton('secundario', true)} onClick={() => setElegir(true)}>
                 Elegir de la galería
               </button>
               {valor !== undefined && (
-                <button type="button" className="pv-enlace" onClick={() => onCambiar(undefined)}>
+                <button type="button" className={clasesBoton('secundario', true)} onClick={() => onCambiar(undefined)}>
                   Usar la de siempre
                 </button>
               )}

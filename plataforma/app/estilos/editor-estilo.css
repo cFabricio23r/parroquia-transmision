@@ -119,3 +119,31 @@
 @media (max-width: 760px) {
   .pv-casillas { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ==== Rediseño, tanda 3 (segunda mitad): Rótulos y estilo, Tipos ==== */
+
+/* Rótulos: el interruptor del logo cierra su grupo, separado con una línea. */
+.pv-opcion-fila--sola { border-top: 1px solid var(--pv-borde); padding: 14px 0 0; min-height: 0; }
+/* La caja del acento: una nota ámbar con su raya, como «Revisar». */
+.pv-nota-acento { border-left: 4px solid var(--pv-ambar); }
+
+/* Títulos en cámara: un campo por título con «Quitar» a su derecha, a la altura del campo. */
+.pv-titulos-camara-lista { display: flex; flex-direction: column; gap: 12px; }
+.pv-titulo-camara { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.pv-titulo-camara > .pv-boton { margin-bottom: 2px; }
+.pv-titulos-camara-vacio { margin: 0; padding: 24px 20px; font-size: 14px; line-height: 1.5; color: var(--pv-texto-suave); }
+.pv-titulos-camara-agregar { display: flex; }
+
+/* Tipos: filas más bajas, el nombre arriba y la descripción en una línea; la nota de quién mantiene los
+   comunes va callada, debajo de la tabla. */
+.pv-tabla-tipos .pv-tabla-fila { min-height: 60px; padding: 8px 18px; }
+.pv-tabla-tipos .pv-tabla-cabecera { min-height: 0; padding: 11px 18px; }
+.pv-tabla-tipos .pv-tabla-cabecera > :last-child { white-space: nowrap; }
+.pv-tipo-nombre { font-size: 14px; font-weight: 700; }
+.pv-tipos-nota .pv-info { background: transparent; padding: 0 2px; color: var(--pv-texto-suave); }
+
+/* Editar tipo: las casillas en filas con línea, y las acciones que deshacen o borran, a la derecha. */
+.pv-tipo-rotulos { padding-bottom: 18px; }
+.pv-casilla { min-height: 44px; }
+.pv-tipo-acciones-aparte { flex: 1 1 0; }
+.pv-tipo-acciones > .pv-campo-ayuda { flex-basis: 100%; text-align: right; order: 9; }

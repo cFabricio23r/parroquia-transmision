@@ -310,6 +310,8 @@ describe('ListaTitulosCamara (2026-11-27)', () => {
     expect(h).toContain('Quitar el título 1');
     expect(h).toContain('Agregar título');
     expect(h).toContain('Salen como botones en el panel, en En vivo. Quien transmite elige cuál se ve en la barra.');
+    // Rediseño (tanda 3): un grupo con su título (h2) y el conteo al lado.
+    expect(h).toMatch(/<h2 id="pv-titulos-camara-titulo"[^>]*>.*Títulos en cámara.*<span class="pv-conteo">1 de 12<\/span>/);
   });
   it('con 12 no deja agregar', () => {
     const h = html(<ListaTitulosCamara titulos={Array(12).fill('x')} onCambiar={nada} />);
@@ -321,7 +323,7 @@ describe('ListaTitulosCamara (2026-11-27)', () => {
   });
   it('vacía, explica qué pasa', () => {
     const h = html(<ListaTitulosCamara titulos={[]} onCambiar={nada} />);
-    expect(h).toContain('Todavía no hay títulos. Si no agregás ninguno, la barra muestra el del tipo de transmisión.');
+    expect(h).toContain('Todavía no hay títulos. Si no agregas ninguno, la barra muestra el del tipo de transmisión.');
   });
 });
 

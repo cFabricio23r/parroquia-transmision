@@ -17,13 +17,15 @@ import { CajaInfo } from '../../../../componentes/CajaInfo';
 import { Chip } from '../../../../componentes/Chip';
 import { Interruptor } from '../../../../componentes/Interruptor';
 import { Tabla } from '../../../../componentes/Tabla';
-import { CabezaSeccion } from '../CabezaSeccion';
 import { useBorrador } from '../ProveedorBorrador';
 
 export const TEXTO_TIPOS = 'Los que aparecen en el panel al preparar una transmisión. Los apagados no se ven.';
 export const NOTA_TIPOS =
   'Los comunes los mantiene Comunicaciones Parroquia Ciudad Arce para todas las parroquias. Si cambias sus textos o su imagen, el cambio es solo para tu parroquia.';
 export const NOTA_PROPIO_SIEMPRE = 'Los tipos propios siempre están en el panel. Para quitarlo, bórralo desde «Textos e imagen».';
+
+/** El conteo al lado del título: cuántos tipos de la lista se ven en el panel. */
+export const textoConteoTipos = (enPanel: number, total: number) => `${enPanel} de ${total} en el panel`;
 
 type Objeto = Record<string, unknown>;
 const objeto = (v: unknown): Objeto => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Objeto) : {});
@@ -45,6 +47,8 @@ export function SeccionTipos() {
   const lleno = propios.length >= MAX_PROPIOS;
   const bloqueadas = filas.filter((f) => filaEncendida(tipos, f) && !puedeApagar(tipos, f));
   const base = `/editor/p/${datos.slug}/tipos`;
+  // Los propios están siempre en el panel.
+  const enPanel = filas.filter((f) => filaEncendida(tipos, f)).length + propios.length;
 
   const filasTabla = [
     ...filas.map((f) => {
@@ -93,7 +97,13 @@ export function SeccionTipos() {
   return (
     <>
       <div className="pv-tipos-cabeza">
-        <CabezaSeccion titulo="Tipos de transmisión" texto={TEXTO_TIPOS} />
+        <div className="pv-seccion-cabeza">
+          <div className="pv-seccion-titulo-fila">
+            <h1 className="pv-seccion-titulo">Tipos de transmisión</h1>
+            <span className="pv-conteo">{textoConteoTipos(enPanel, filas.length + propios.length)}</span>
+          </div>
+          <p className="pv-seccion-texto">{TEXTO_TIPOS}</p>
+        </div>
         <div className="pv-tipos-nuevo">
           {lleno ? (
             <>
@@ -115,8 +125,8 @@ export function SeccionTipos() {
           columnas={[
             { titulo: 'Tipo', ancho: 'minmax(0, 1fr)' },
             { titulo: 'Origen', ancho: '110px' },
-            { titulo: '', ancho: '170px' },
-            { titulo: 'En el panel', ancho: '70px' },
+            { titulo: '', ancho: '150px' },
+            { titulo: 'En el panel', ancho: '96px' },
           ]}
           filas={filasTabla}
         />
@@ -129,7 +139,9 @@ export function SeccionTipos() {
           {MENSAJE_ULTIMO_TIPO}
         </p>
       )}
-      <CajaInfo>{NOTA_TIPOS}</CajaInfo>
+      <div className="pv-tipos-nota">
+        <CajaInfo>{NOTA_TIPOS}</CajaInfo>
+      </div>
     </>
   );
 }
