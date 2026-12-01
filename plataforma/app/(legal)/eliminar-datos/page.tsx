@@ -26,7 +26,8 @@ export default function EliminarDatos() {
       <p>
         Envíanos un mensaje a <a href={CONTACTO.href}>{CONTACTO.texto}</a> que diga «Eliminar mis datos», con
         tu correo o el nombre de tu cuenta de Facebook. Borramos tu cuenta, tu nombre, tu conexión con Facebook
-        y los datos de tus páginas en un plazo de 30 días y te lo confirmamos por el mismo medio.
+        y los datos de tus páginas, y quitamos tu nombre de los reportes de transmisión, en un plazo de 30 días
+        y te lo confirmamos por el mismo medio.
       </p>
       <p>
         Lo que ya se publicó en Facebook (por ejemplo, un video en vivo en la página de la parroquia) lo

@@ -11,7 +11,7 @@ export const CONTACTO = {
 } as const;
 
 /** Fecha de la última versión de los textos. */
-export const ACTUALIZADO = '27 de noviembre de 2026';
+export const ACTUALIZADO = '1 de diciembre de 2026';
 
 export const RESPONSABLE =
   'la Pastoral de Comunicaciones de la Parroquia Inmaculada Concepción de María, Ciudad Arce, El Salvador';

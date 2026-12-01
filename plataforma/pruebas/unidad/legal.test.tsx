@@ -58,6 +58,21 @@ describe('páginas legales', () => {
     expect(h).toContain('href="/eliminar-datos"');
   });
 
+  it('privacidad explica los reportes de transmisión: qué guardan, quién los sube y cuánto duran', () => {
+    const h = renderToStaticMarkup(<Privacidad />).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    for (const t of [
+      'Reportes de transmisión: quién transmitió, cuándo empezó y terminó, las escenas, rótulos y títulos que se usaron, los cortes de señal, y la batería y la temperatura del teléfono. No guardan el video, el sonido ni los comentarios.',
+      'El registro técnico detallado se guarda en el propio celular y solo sale de él si tú decides compartirlo. Al terminar, la app sube a la plataforma un reporte de la transmisión.',
+      'Los reportes de transmisión se borran a los 12 meses; la parroquia puede borrarlos antes.',
+    ])
+      expect(h).toContain(t);
+    expect(ACTUALIZADO).toBe('1 de diciembre de 2026');
+  });
+
+  it('eliminar-datos nombra los reportes', () => {
+    expect(renderToStaticMarkup(<EliminarDatos />).replace(/\s+/g, ' ')).toContain('y quitamos tu nombre de los reportes de transmisión');
+  });
+
   it('eliminar-datos explica los tres caminos: desconectar, quitar la app en Facebook y escribir', () => {
     const h = renderToStaticMarkup(<EliminarDatos />);
     expect(h).toContain('Desconectar');

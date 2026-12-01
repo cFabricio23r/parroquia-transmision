@@ -28,6 +28,11 @@ export default function Privacidad() {
           <strong>Transmisiones</strong>: el horario, el título y la descripción de cada transmisión, y el
           identificador de los vivos que se crean en Facebook.
         </li>
+        <li>
+          <strong>Reportes de transmisión</strong>: quién transmitió, cuándo empezó y terminó, las escenas,
+          rótulos y títulos que se usaron, los cortes de señal, y la batería y la temperatura del teléfono. No
+          guardan el video, el sonido ni los comentarios.
+        </li>
       </ul>
 
       <h2>Para qué los usamos</h2>
@@ -42,9 +47,9 @@ export default function Privacidad() {
 
       <h2>La app del celular</h2>
       <p>
-        La app usa la cámara y el micrófono solo mientras transmites. El registro técnico de la transmisión
-        (calidad de la conexión, temperatura del teléfono) se guarda en el propio celular y solo sale de él si
-        tú decides compartirlo.
+        La app usa la cámara y el micrófono solo mientras transmites. El registro técnico detallado se
+        guarda en el propio celular y solo sale de él si tú decides compartirlo. Al terminar, la app sube a la
+        plataforma un reporte de la transmisión.
       </p>
 
       <h2>Con quién se comparten</h2>
@@ -57,7 +62,7 @@ export default function Privacidad() {
       <h2>Cuánto tiempo los guardamos</h2>
       <p>
         Mientras la parroquia use la plataforma. Al desconectar Facebook, los tokens se borran en el momento.
-        Si pides que borremos tus datos, lo hacemos en un plazo de 30 días.
+        Los reportes de transmisión se borran a los 12 meses; la parroquia puede borrarlos antes. Si pides que borremos tus datos, lo hacemos en un plazo de 30 días.
       </p>
 
       <h2>Tus derechos</h2>
