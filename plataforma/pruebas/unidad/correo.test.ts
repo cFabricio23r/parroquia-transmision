@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { correoInvitacion, correoRecuperar, enviarCorreo, REMITENTE, usarBuzonDePrueba, type Mensaje } from '../../lib/correo';
-import { envolverCorreo, LOGO_CORREO } from '../../lib/plantilla-correo.mjs';
+import { envolverCorreo, IMAGENES_CORREO } from '../../lib/plantilla-correo.mjs';
 
 afterEach(() => {
   usarBuzonDePrueba(null);
@@ -19,18 +21,40 @@ describe('correos', () => {
     expect(c.html).toContain(enlace);
   });
 
-  it('los dos correos llevan la marca: logo con texto alternativo, nombre, pie y dirección de ayuda', () => {
+  it('los dos correos llevan la marca: logo, nombre, crédito y dirección de ayuda', () => {
     for (const c of [
       correoInvitacion({ enlace: 'https://e.org/i?token=a', parroquia: 'San José', rol: 'coordinador' }),
       correoRecuperar({ enlace: 'https://e.org/r?token_hash=b' }),
     ]) {
-      expect(c.html).toContain(`src="${LOGO_CORREO}"`);
-      expect(c.html).toContain('alt="Logo de Comunicaciones Parroquia Ciudad Arce"');
-      expect(c.html).toContain('Parroquia en vivo');
-      expect(c.html).toContain('Comunicaciones Parroquia Ciudad Arce');
+      for (const imagen of Object.values(IMAGENES_CORREO)) expect(c.html).toContain(`src="${imagen}"`);
+      expect(c.html).toMatch(/Parroquia <i [^>]*>en Vivo<\/i>/);
+      expect(c.html).toMatch(/Hecho por<br><b[^>]*>Comunicaciones Parroquia Ciudad Arce<\/b>/);
+      expect(c.html + c.texto).not.toContain('Parroquia en vivo');
       expect(c.html).toContain('mailto:admin@parroquiaciudadarce.org');
       expect(c.html).toContain('<html lang="es">');
     }
+  });
+
+  it('las imágenes del correo existen entre los archivos que publica el sitio', () => {
+    for (const imagen of Object.values(IMAGENES_CORREO)) {
+      const url = new URL(imagen);
+      expect(url.origin).toBe('https://envivo.parroquiaciudadarce.org');
+      expect(existsSync(path.join(process.cwd(), 'estaticos', url.pathname))).toBe(true);
+    }
+  });
+
+  it('la invitación pone la parroquia y el rol en el recuadro; la contraseña no lleva recuadro', () => {
+    const c = correoInvitacion({ enlace: 'https://e.org/i?token=a', parroquia: 'San José', rol: 'coordinador' });
+    expect(c.html).toMatch(/class="caja"[\s\S]*San José[\s\S]*Tu rol: coordinador/);
+    expect(correoRecuperar({ enlace: 'https://e.org/r' }).html).not.toContain('class="caja"');
+  });
+
+  it('el correo sirve en modo oscuro y sus letras no comparten bloque con los colores (Gmail puede tirar el bloque)', () => {
+    const { html } = correoRecuperar({ enlace: 'https://e.org/r' });
+    expect(html).toContain('<meta name="color-scheme" content="light dark">');
+    const bloques = html.match(/<style>[\s\S]*?<\/style>/g) ?? [];
+    expect(bloques.filter((b) => b.includes('@font-face') && b.includes('prefers-color-scheme'))).toEqual([]);
+    expect(html).toContain('@media (prefers-color-scheme:dark)');
   });
 
   it('la invitación cuenta para qué es la plataforma y avisa cuándo vence', () => {
@@ -48,6 +72,7 @@ describe('correos', () => {
       enlace: 'https://e.org/?a=1&b=2',
       boton: '<i>b</i>',
       aviso: '<i>a</i>',
+      caja: { titulo: '<i>c</i>', detalle: '<i>d</i>' },
     });
     expect(html).not.toContain('<i>');
     expect(html).toContain('&lt;i&gt;p&lt;/i&gt;');
@@ -82,6 +107,6 @@ describe('enviarCorreo', () => {
   });
 
   it('el remitente por defecto es el de la parroquia', () => {
-    expect(REMITENTE).toBe('Parroquia en vivo <no-responder@avisos.parroquiaciudadarce.org>');
+    expect(REMITENTE).toBe('Parroquia en Vivo <no-responder@avisos.parroquiaciudadarce.org>');
   });
 });

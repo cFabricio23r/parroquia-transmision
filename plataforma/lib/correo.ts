@@ -50,7 +50,8 @@ ${vence}`;
   const html = envolverCorreo({
     titulo: 'Te invitaron a administrar una parroquia',
     previa: 'Acepta la invitación para empezar a preparar las transmisiones de tu parroquia.',
-    parrafos: [`Te invitaron a administrar <strong>${esc(d.parroquia)}</strong> como <strong>${esc(d.rol)}</strong>.`, esc(PARA_QUE)],
+    caja: { titulo: d.parroquia, detalle: `Tu rol: ${d.rol}` },
+    parrafos: [esc(PARA_QUE)],
     enlace: d.enlace,
     boton: 'Aceptar la invitación',
     aviso: vence,
@@ -68,7 +69,7 @@ ${d.enlace}
 Si no fuiste tú, ignora este mensaje: tu contraseña sigue igual.`;
   const html = envolverCorreo({
     titulo: asunto,
-    previa: 'Elige una contraseña nueva para entrar a Parroquia en vivo.',
+    previa: 'Elige una contraseña nueva para entrar a Parroquia en Vivo.',
     parrafos: ['Pediste cambiar tu contraseña. Toca el botón para elegir una nueva; después vuelve a la app y entra con ella.'],
     enlace: d.enlace,
     boton: 'Elegir una contraseña nueva',

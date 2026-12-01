@@ -72,7 +72,8 @@ const texto = `Te invitaron a administrar la plataforma de parroquias como admin
 const html = envolverCorreo({
   titulo: asunto,
   previa: 'Acepta la invitación para administrar la plataforma de parroquias.',
-  parrafos: ['Te invitaron a administrar la plataforma de parroquias como <strong>administrador</strong>.'],
+  caja: { titulo: 'Plataforma de parroquias', detalle: 'Tu rol: administrador' },
+  parrafos: ['Vas a poder crear parroquias e invitar a quienes las administran.'],
   enlace,
   boton: 'Aceptar la invitación',
   aviso,
