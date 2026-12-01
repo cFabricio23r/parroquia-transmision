@@ -74,6 +74,7 @@ import { chipsFacebook, crearVivoFacebook, extrasElegidos, resumenTira } from '.
 import { ESPERA_GIRO_MS, listoTrasCambio, orientacionPara, pantallaPara, pantallaVisible } from './src/estado/orientacion';
 import type { Escena, EstadoTransmision } from './src/estado/transmision';
 import { almacenReportes } from './src/reportes/almacen';
+import { subidaReportes } from './src/reportes/enApp';
 import { leerPanelVisto, type PanelVisto } from './src/reportes/panel';
 import { crearSeguidor } from './src/reportes/seguir';
 import { limitarZoom, rangoValido, type RangoZoom } from './src/estado/zoom';
@@ -84,6 +85,7 @@ import ElegirPaginas from './src/pantallas/ElegirPaginas';
 import { leerFacebook, textosVivo, type TextosVivo } from './src/facebook/textos';
 import EnVivo from './src/pantallas/EnVivo';
 import FacebookCerro from './src/pantallas/FacebookCerro';
+import ResumenFinal, { resumenALaVista } from './src/pantallas/ResumenFinal';
 import ElegirTransmision from './src/pantallas/semana/ElegirTransmision';
 import { almacenSemana } from './src/semana/almacen';
 import { SEMANA, TIPOS_COMUNES, type TipoCampos } from './src/semana/nucleo';
@@ -1035,6 +1037,18 @@ export default function App(p: {
     ? transmision
     : { nombre: resumenSemana(semana.items, semana.tipos, semana.bajadaEn, new Date()), detalle: TEXTOS_SEMANA.botonSemana };
   // Es un Modal: no tiene que tapar la portada, Ajustes ni el aviso de Facebook.
+  // El resumen al terminar: una vez que se cierra, se olvida.
+  const [, repintar] = useState(0);
+  const ultimoReporte = seguidor.ultimo();
+  const reporteFinal = ultimoReporte?.estado === 'terminado' ? ultimoReporte.reporte : null;
+  const conResumen = resumenALaVista({
+    fase: estado.fase,
+    reporte: reporteFinal,
+    parroquiaId: p.parroquia.id,
+    conPortada: p.conPortada,
+    enAjustes,
+    cerroFb,
+  });
   const listaALaVista = (visible === 'antes' && eleccion === 'pendiente') || (visible === 'preparar' && semanaAbierta);
 
   return (
@@ -1168,7 +1182,7 @@ export default function App(p: {
             )}
           </View>
         )}
-        {listaALaVista && !p.conPortada && !enAjustes && !cerroFb ? (
+        {listaALaVista && !p.conPortada && !enAjustes && !cerroFb && !conResumen ? (
           <ElegirTransmision
             items={semana.items}
             hoy={semana.hoy}
@@ -1274,6 +1288,19 @@ export default function App(p: {
           });
         }}
       />
+      {conResumen && reporteFinal ? (
+        <ResumenFinal
+          key={reporteFinal.id}
+          reporte={reporteFinal}
+          hayRed={hayRed}
+          almacen={almacenReportes}
+          subir={subidaReportes.subir}
+          onListo={() => {
+            seguidor.soltar();
+            repintar((n) => n + 1);
+          }}
+        />
+      ) : null}
       <ConfirmarTerminar
         visible={confirmar && alAire}
         segundos={estado.segundos}
