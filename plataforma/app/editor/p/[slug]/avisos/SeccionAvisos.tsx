@@ -22,6 +22,7 @@ import { hoyIso } from '../../../../../lib/fecha';
 import { Boton } from '../../../../componentes/Boton';
 import { CajaRevisar } from '../../../../componentes/CajaRevisar';
 import { CampoTexto } from '../../../../componentes/CampoTexto';
+import { Conteo } from '../../../../componentes/Conteo';
 import { Dialogo } from '../../../../componentes/Dialogo';
 import { Interruptor } from '../../../../componentes/Interruptor';
 import { useBorrador, useNotaVistaPrevia } from '../ProveedorBorrador';
@@ -337,7 +338,7 @@ export function SeccionAvisos() {
         <div className="pv-seccion-cabeza">
           <div className="pv-seccion-titulo-fila">
             <h1 className="pv-seccion-titulo">Avisos fijos</h1>
-            <span className="pv-conteo">{textoConteoAvisos(lista.length)}</span>
+            <Conteo texto={textoConteoAvisos(lista.length)} unidad="avisos" />
           </div>
           <p className="pv-seccion-texto">{TEXTO_AVISOS}</p>
         </div>

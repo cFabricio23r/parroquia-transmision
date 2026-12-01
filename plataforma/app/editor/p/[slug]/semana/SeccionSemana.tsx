@@ -142,6 +142,7 @@ export function SeccionSemana() {
             <section key={f} className={f === hoy ? 'sem-dia sem-dia--hoy' : 'sem-dia'} aria-labelledby={`sem-dia-${f}`}>
               <h2 id={`sem-dia-${f}`} className="sem-dia-titulo" aria-current={f === hoy ? 'date' : undefined}>
                 {encabezadoDia(f)}
+                {f === hoy && <span className="pv-solo-lectores"> (hoy)</span>}
               </h2>
               {delDia.length === 0 && <p className="sem-sin">Sin transmisiones</p>}
               {delDia.map((it) => {

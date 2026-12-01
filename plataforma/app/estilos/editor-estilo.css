@@ -75,6 +75,14 @@
   cursor: pointer;
 }
 .pv-color-select:focus-visible { outline: none; }
+/* En el celular los campos de color miden 44 px de alto por dentro (el desplegable y el texto). */
+@media (max-width: 720px) {
+  .pv-color-select,
+  .pv-color-input { min-height: 44px; }
+}
+/* «Fondo del rótulo» y «Línea de acento»: uno debajo del otro, a todo el ancho. Lado a lado, la opción
+   elegida («Como viene (degradado)») se cortaba. */
+.pv-fila-campos:has(> .pv-campo > .pv-color > .pv-color-select) { flex-direction: column; align-items: stretch; }
 /* Las opciones del desplegable nativo: con fondo transparente heredado no se leerían en oscuro. */
 .pv-color-select option { background: var(--pv-superficie); color: var(--pv-texto); }
 .pv-color-muestra--borde { box-shadow: inset 0 0 0 1px var(--pv-borde-fuerte); }

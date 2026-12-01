@@ -6,6 +6,7 @@ import { usuarioActual } from '../../lib/usuario-actual';
 import { Boton } from '../componentes/Boton';
 import { CajaInfo } from '../componentes/CajaInfo';
 import { Chip } from '../componentes/Chip';
+import { ID_CONTENIDO } from '../componentes/Encabezado';
 import { MarcoPagina } from '../componentes/MarcoPagina';
 import { MensajeEstado } from '../componentes/MensajeEstado';
 import { Tarjeta } from '../componentes/Tarjeta';
@@ -26,7 +27,7 @@ export default async function ElegirParroquia() {
   if (!parroquias) {
     return (
       <MarcoPagina usuario={usuario}>
-        <main className="pv-sin-parroquia">
+        <main id={ID_CONTENIDO} tabIndex={-1} className="pv-sin-parroquia">
           <MensajeEstado
             codigo="no-se-pudo-cargar"
             rol="alert"
@@ -47,7 +48,7 @@ export default async function ElegirParroquia() {
   if (!parroquias.length && !u.esAdmin) {
     return (
       <MarcoPagina usuario={usuario}>
-        <main className="pv-sin-parroquia">
+        <main id={ID_CONTENIDO} tabIndex={-1} className="pv-sin-parroquia">
           <MensajeEstado
             codigo="sin-parroquia"
             rol="alert"
@@ -67,7 +68,7 @@ export default async function ElegirParroquia() {
 
   return (
     <MarcoPagina usuario={usuario}>
-      <main className="pv-elegir">
+      <main id={ID_CONTENIDO} tabIndex={-1} className="pv-elegir">
         <h1 className="pv-elegir-titulo">¿Qué vas a editar?</h1>
         <p className="pv-elegir-texto">
           {u.esAdmin ? 'Como administrador, ves todas las parroquias.' : 'Ves solo las parroquias que te asignaron.'}

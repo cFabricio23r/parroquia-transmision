@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Encabezado } from './Encabezado';
+import { Encabezado, ID_CONTENIDO } from './Encabezado';
 import { Credito, Visor } from './Marcas';
 
 /** La foto del panel: la misma de la página de inicio (una misa transmitida con sus rótulos). */
@@ -15,7 +15,9 @@ export function MarcoAcceso({ children }: { children: ReactNode }) {
     <>
       <Encabezado />
       <div className="pv-acceso-marco">
-        <main className="pv-acceso">{children}</main>
+        <main id={ID_CONTENIDO} tabIndex={-1} className="pv-acceso">
+          {children}
+        </main>
         <aside className="pv-acceso-panel" aria-label="Parroquia en Vivo">
           <div className="pv-acceso-panel-cuerpo">
             <Visor tamano={44} />

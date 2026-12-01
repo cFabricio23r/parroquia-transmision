@@ -1,6 +1,7 @@
 import { listarParroquias } from '../../../lib/admin-parroquias';
 import { leerEstadosFacebook, type EstadoFacebook } from '../../../lib/facebook/asignaciones';
 import { clienteServidor } from '../../../lib/supabase/servidor';
+import { ID_CONTENIDO } from '../../componentes/Encabezado';
 import { servicioDeAdmin } from './guardia';
 import { TablaParroquias } from './TablaParroquias';
 import { TarjetaFacebookAdmin } from './TarjetaFacebookAdmin';
@@ -22,7 +23,7 @@ export default async function Parroquias() {
     console.error('[parroquias] no se pudo leer la columna de Facebook');
   }
   return (
-    <main className="pv-admin">
+    <main id={ID_CONTENIDO} tabIndex={-1} className="pv-admin">
       <TablaParroquias filas={filas} facebook={facebook} />
       <TarjetaFacebookAdmin />
     </main>

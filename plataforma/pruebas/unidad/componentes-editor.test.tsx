@@ -310,8 +310,9 @@ describe('ListaTitulosCamara (2026-11-27)', () => {
     expect(h).toContain('Quitar el título 1');
     expect(h).toContain('Agregar título');
     expect(h).toContain('Salen como botones en el panel, en En vivo. Quien transmite elige cuál se ve en la barra.');
-    // Rediseño (tanda 3): un grupo con su título (h2) y el conteo al lado.
-    expect(h).toMatch(/<h2 id="pv-titulos-camara-titulo"[^>]*>.*Títulos en cámara.*<span class="pv-conteo">1 de 12<\/span>/);
+    // Rediseño (tanda 3): un grupo con su título (h2) y el conteo al lado. Revisión de QA: el conteo va
+    // fuera del h2 (el título es solo «Títulos en cámara») y dice «títulos» para lectores de pantalla.
+    expect(h).toMatch(/<h2 id="pv-titulos-camara-titulo"[^>]*>Títulos en cámara<\/h2><span class="pv-conteo">1 de 12<span class="pv-solo-lectores"> títulos<\/span><\/span>/);
   });
   it('con 12 no deja agregar', () => {
     const h = html(<ListaTitulosCamara titulos={Array(12).fill('x')} onCambiar={nada} />);

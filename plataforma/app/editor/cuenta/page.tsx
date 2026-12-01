@@ -5,6 +5,7 @@ import { etiquetaRol, etiquetaUsuario, inicial } from '../../../lib/persona';
 import { clienteServidor } from '../../../lib/supabase/servidor';
 import { usuarioActual } from '../../../lib/usuario-actual';
 import { Chip } from '../../componentes/Chip';
+import { ID_CONTENIDO } from '../../componentes/Encabezado';
 import { MarcoPagina } from '../../componentes/MarcoPagina';
 import { Tarjeta } from '../../componentes/Tarjeta';
 import { FormCambiarClave } from './FormCambiarClave';
@@ -43,7 +44,7 @@ export default async function Cuenta() {
   );
   return (
     <MarcoPagina usuario={{ etiqueta: etiquetaUsuario(u), inicial: inicial(u.nombre, u.correo) }}>
-      <main className="pv-cuenta">
+      <main id={ID_CONTENIDO} tabIndex={-1} className="pv-cuenta">
         <Tarjeta como="section" etiqueta="Datos" relleno={26} className="pv-cuenta-seccion pv-cuenta-seccion--datos">
           <FormCuenta nombre={u.nombre ?? ''} correo={u.correo} chips={chips} />
         </Tarjeta>

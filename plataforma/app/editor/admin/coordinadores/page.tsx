@@ -1,5 +1,6 @@
 import { listarCoordinadores } from '../../../../lib/admin-coordinadores';
 import { listarParroquias } from '../../../../lib/admin-parroquias';
+import { ID_CONTENIDO } from '../../../componentes/Encabezado';
 import { servicioDeAdmin } from '../guardia';
 import { TablaCoordinadores } from './TablaCoordinadores';
 
@@ -25,7 +26,7 @@ export default async function Coordinadores({ searchParams }: { searchParams: Pr
   const elegida = typeof parroquia === 'string' ? parroquias.find((p) => p.slug === parroquia) : undefined;
   const filas = elegida ? todas.filter((f) => f.parroquiaId === elegida.id) : todas;
   return (
-    <main className="pv-admin">
+    <main id={ID_CONTENIDO} tabIndex={-1} className="pv-admin">
       <TablaCoordinadores
         filas={filas}
         activas={activas}

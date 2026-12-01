@@ -6,7 +6,7 @@ import { clienteServidor } from '../../../lib/supabase/servidor';
 import { usuarioActual } from '../../../lib/usuario-actual';
 import { Boton } from '../../componentes/Boton';
 import { CajaInfo } from '../../componentes/CajaInfo';
-import { Encabezado } from '../../componentes/Encabezado';
+import { Encabezado, ID_CONTENIDO } from '../../componentes/Encabezado';
 import { Tarjeta } from '../../componentes/Tarjeta';
 import { PestanasAdmin } from './PestanasAdmin';
 import '../../estilos/admin.css';
@@ -39,7 +39,7 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
           {children}
         </>
       ) : (
-        <main className="pv-admin pv-admin--solo">
+        <main id={ID_CONTENIDO} tabIndex={-1} className="pv-admin pv-admin--solo">
           <Tarjeta relleno={26} className="pv-admin-solo">
             <h1 className="pv-admin-titulo">Administración</h1>
             <p role="alert" className="pv-alerta">

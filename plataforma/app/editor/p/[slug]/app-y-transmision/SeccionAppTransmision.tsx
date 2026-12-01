@@ -28,7 +28,7 @@ import { CabezaSeccion } from '../CabezaSeccion';
 import { useBorrador } from '../ProveedorBorrador';
 
 export const TEXTO_APP =
-  'Lo que baja la app Parroquia en vivo en los celulares de la parroquia. Se guarda al tocar Guardar y no pasa por Publicar: la app lo baja la próxima vez que se abre con internet.';
+  'Lo que baja la app Parroquia en Vivo en los celulares de la parroquia. Se guarda al tocar Guardar y no pasa por Publicar: la app lo baja la próxima vez que se abre con internet.';
 export const MENSAJE_GUARDADO_APP = 'Guardado. Los celulares lo bajan la próxima vez que abren la app con internet.';
 export const MENSAJE_SIN_LEER_APP = 'No se pudieron leer los ajustes de la app. Recarga la página.';
 const MENSAJE_SIN_CONEXION = 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo';
@@ -407,7 +407,7 @@ export function SeccionAppTransmision({
           </div>
         </Tarjeta>
 
-        <Tarjeta como="section" etiqueta="Video y pantalla final" relleno={22}>
+        <Tarjeta como="section" etiqueta="Video y pantalla final" relleno={22} className="pv-app-video">
           <div className="pv-app-pila">
             <h2 className="pv-subtitulo">Video y pantalla final</h2>
             <div>

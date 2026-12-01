@@ -13,8 +13,10 @@ import { CampoImagen } from '../../componentes/CampoImagen';
 import { CampoSelect } from '../../componentes/CampoSelect';
 import { CampoTexto } from '../../componentes/CampoTexto';
 import { Chip } from '../../componentes/Chip';
+import { Conteo } from '../../componentes/Conteo';
 import { Dialogo } from '../../componentes/Dialogo';
 import { EnlaceTexto } from '../../componentes/EnlaceTexto';
+import { ID_CONTENIDO } from '../../componentes/Encabezado';
 import { Interruptor } from '../../componentes/Interruptor';
 import { ListaRequisitos } from '../../componentes/ListaRequisitos';
 import { MenuLateral, type ItemMenu } from '../../componentes/MenuLateral';
@@ -66,7 +68,7 @@ export function Demostraciones() {
   const hex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v);
 
   return (
-    <main className="pv-muestrario">
+    <main id={ID_CONTENIDO} tabIndex={-1} className="pv-muestrario">
       <h1 className="pv-muestrario-titulo">Muestrario de componentes</h1>
       <p className="pv-muestrario-texto">
         Solo en desarrollo. Los mensajes de acceso (A5) están en <EnlaceTexto href="/editor/muestrario?seccion=mensajes">?seccion=mensajes</EnlaceTexto>.
@@ -88,11 +90,8 @@ export function Demostraciones() {
       <Seccion titulo="Grupo de campos">
         <Grupo
           id="m-grupo"
-          titulo={
-            <span className="pv-seccion-titulo-fila">
-              Títulos en cámara <span className="pv-conteo">0 de 12</span>
-            </span>
-          }
+          titulo="Títulos en cámara"
+          junto={<Conteo texto="0 de 12" unidad="títulos" />}
           texto="Una tarjeta con su título, un texto de ayuda y, a la derecha, una acción."
           accion={
             <Boton variante="secundario" compacto>

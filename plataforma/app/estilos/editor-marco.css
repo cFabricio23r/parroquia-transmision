@@ -64,7 +64,6 @@
 .pv-editor-main > .pv-aviso-guardado { grid-area: aviso; }
 .pv-editor-main--dos-columnas > .pv-aviso-guardado,
 .pv-editor-main--avisos > .pv-aviso-guardado { margin-bottom: 16px; }
-.pv-editor-main--avisos > .pv-aviso-guardado { margin-bottom: 16px; }
 .pv-editor-main--avisos .pv-avisos-lista,
 .pv-editor-main--avisos .pv-avisos-form,
 .pv-editor-main--avisos .pv-revisar,
@@ -158,7 +157,7 @@
     border-bottom: 1px solid var(--pv-borde);
     padding: 8px 12px;
   }
-  .pv-editor-cuerpo .pv-menu-item { flex-shrink: 0; }
+  .pv-editor-cuerpo .pv-menu-item { flex-shrink: 0; min-height: 44px; }
   /* Los grupos siguen en la misma fila que se desliza: el título de cada uno va delante de sus secciones. */
   .pv-editor-cuerpo .pv-menu-seccion { flex-direction: row; align-items: center; flex-shrink: 0; }
   .pv-editor-cuerpo .pv-menu-grupo { padding: 0 6px 0 14px; white-space: nowrap; }
@@ -166,7 +165,7 @@
   .pv-editor-main--una-columna,
   .pv-editor-main--avisos,
   .pv-editor-main--dos-columnas { padding: 20px 16px; overflow: visible; }
-  .pv-guardado { display: none; }
+  /* El estado del guardado se ve también en el celular, en la fila del chip del borrador (marco.css). */
 }
 
 /* ---- F1 Resumen (Tarea 11, AB/VicEdResumen) ---- */
@@ -227,6 +226,9 @@
 .pv-seccion-form { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .pv-fila-campos { display: flex; gap: 12px; align-items: flex-start; }
 .pv-fila-campos > * { flex: 1 1 0; min-width: 0; }
+/* Tres campos (los colores de Identidad): si el formulario es angosto, bajan en vez de apretarse. */
+.pv-fila-campos--3 { flex-wrap: wrap; }
+.pv-fila-campos--3 > * { flex-basis: 150px; }
 .pv-pastillas { display: flex; flex-wrap: wrap; gap: 8px; }
 .pv-imagen-subiendo { font-size: 14px; font-weight: 600; color: var(--pv-texto-suave); min-height: 22px; }
 
@@ -348,7 +350,6 @@
 }
 
 /* ---- F10 Horarios y redes (Tarea 15, AB/VicEdDatos) ---- */
-.pv-fila-titulo { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .pv-tabla-horarios .pv-tabla-fila { padding: 10px 16px; }
 .pv-tabla-horarios .pv-tabla-cabecera { background: var(--pv-superficie-2); }
 .pv-tabla-horarios .pv-tabla-fila > :last-child { display: flex; }

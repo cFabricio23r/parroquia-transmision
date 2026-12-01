@@ -93,9 +93,7 @@
   min-height: 60px;
 }
 .sem-item + .sem-item { border-top: 1px solid var(--pv-borde); }
-.sem-item--saltada .sem-item-texto {
-  opacity: 0.75;
-}
+/* Lo saltado se distingue por el tachado, no por la opacidad: con ella el texto suave bajaba de 4,5:1. */
 .sem-item--saltada .sem-item-linea { text-decoration: line-through; text-decoration-color: var(--pv-borde-fuerte); }
 .sem-item-texto {
   display: flex;

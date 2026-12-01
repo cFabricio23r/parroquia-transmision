@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ETIQUETAS_GALERIA, etiquetaDe, filtrar, imagenesDe, MAX_GALERIA, nombreDeImagen, type ImagenGaleria } from '../../../../../lib/editor/galeria';
 import { Boton } from '../../../../componentes/Boton';
 import { Chip } from '../../../../componentes/Chip';
+import { Conteo } from '../../../../componentes/Conteo';
 import { useBorrador } from '../ProveedorBorrador';
 import { DialogoEditarImagen } from './DialogoEditarImagen';
 import { DialogoSubir } from './DialogoSubir';
@@ -32,7 +33,7 @@ export function SeccionGaleria() {
         <div className="pv-seccion-cabeza">
           <div className="pv-seccion-titulo-fila">
             <h1 className="pv-seccion-titulo">Galería</h1>
-            <span className="pv-conteo">{textoConteoGaleria(imagenes.length)}</span>
+            <Conteo texto={textoConteoGaleria(imagenes.length)} unidad="imágenes" />
           </div>
           <p className="pv-seccion-texto">{TEXTO_GALERIA}</p>
         </div>

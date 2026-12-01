@@ -115,16 +115,16 @@
 }
 .pv-app-clave-guardada > span { flex: 1 1 220px; }
 /* Calidad y pantalla final, una al lado de la otra; el título y la nota ocupan todo el ancho. */
-.pv-app section[aria-label='Video y pantalla final'] > .pv-app-pila { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
-.pv-app section[aria-label='Video y pantalla final'] > .pv-app-pila > .pv-subtitulo,
-.pv-app section[aria-label='Video y pantalla final'] > .pv-app-pila > .pv-info { grid-column: 1 / -1; }
+.pv-app .pv-app-video > .pv-app-pila { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
+.pv-app .pv-app-video > .pv-app-pila > .pv-subtitulo,
+.pv-app .pv-app-video > .pv-app-pila > .pv-info { grid-column: 1 / -1; }
 .pv-app .pv-segmentado + .pv-campo-ayuda { margin: 6px 0 0; }
 /* El pie: «Guardar» y lo que dijo el guardado. */
 .pv-app-guardar { gap: 14px; padding-top: 2px; }
 .pv-app-guardar [role='status'] { font-size: 13px; font-weight: 600; color: var(--pv-verde-chip-texto); }
 @media (max-width: 760px) {
   .pv-app > .pv-tarjeta--22 { padding: 16px; }
-  .pv-app section[aria-label='Video y pantalla final'] > .pv-app-pila { grid-template-columns: minmax(0, 1fr); }
+  .pv-app .pv-app-video > .pv-app-pila { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* «¿Dónde sale la misa?»: filas más aireadas, con la línea solo entre una y otra. */

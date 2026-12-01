@@ -6,14 +6,14 @@ import type { CSSProperties, ReactNode } from 'react';
 import { textoChipBorrador } from '../../../../lib/editor/cambios';
 import { hrefSeccion, seccionDeRuta, seccionesDelMenu, sinChipBorrador, usaBorrador, vistaPreviaDeRuta } from '../../../../lib/editor/secciones';
 import { CajaInfo } from '../../../componentes/CajaInfo';
-import { Encabezado } from '../../../componentes/Encabezado';
+import { Encabezado, ID_CONTENIDO } from '../../../componentes/Encabezado';
 import { MenuLateral } from '../../../componentes/MenuLateral';
 import { AvisoGuardado } from './AvisoGuardado';
 import { GuardiaSalida } from './GuardiaSalida';
 import { PanelVistaPrevia } from './PanelVistaPrevia';
 import { useBorrador } from './ProveedorBorrador';
 
-export const NOTA_MENU = 'Todo se guarda solo como borrador. En OBS no cambia nada hasta que publiques. App y transmisión se guarda al instante y no necesita Publicar.';
+export const NOTA_MENU = 'Todo se guarda solo como borrador. En OBS no cambia nada hasta que publiques. App y transmisión se guarda al tocar Guardar y no necesita Publicar.';
 export const AVISO_CELULAR =
   'El editor está pensado para una computadora. Desde el celular puedes mirar, pero para editar usa una pantalla más grande.';
 
@@ -69,6 +69,8 @@ export function MarcoEditor({ children }: { children: ReactNode }) {
           credito
         />
         <main
+          id={ID_CONTENIDO}
+          tabIndex={-1}
           className={`pv-editor-main pv-editor-main--${ruta.disposicion}`}
           style={{ '--pv-ancho-form': `${ruta.anchoFormulario}px` } as CSSProperties}
         >

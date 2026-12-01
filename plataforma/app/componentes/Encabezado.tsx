@@ -18,11 +18,15 @@ export interface PublicarEncabezado {
 
 const SUBTITULO = CREDITO;
 
+/** El id del <main> de cada página: el destino de «Saltar al contenido». Va con `tabIndex={-1}`. */
+export const ID_CONTENIDO = 'pv-contenido';
+
 /**
  * Barra de arriba (64 px, fondo de superficie con línea abajo): la marca Visor y «Parroquia en Vivo» con su
  * subtítulo; a la derecha, el botón de modo claro/oscuro y, con `usuario`, el nombre y el avatar, que enlazan
  * a Mi cuenta (Decisión 5). En el editor (`variante="editor"`) van antes el estado del guardado y el chip del
  * borrador (`chip`) y, con `publicar`, el botón «Revisar y publicar». En las pantallas de acceso no hay usuario.
+ * Antes de todo, el enlace «Saltar al contenido» (solo se ve con el foco), que lleva al <main> de la página.
  */
 export function Encabezado({
   subtitulo = SUBTITULO,
@@ -53,6 +57,10 @@ export function Encabezado({
   const enEditor = variante === 'editor';
   return (
     <header className={usuario ? `pv-encabezado pv-encabezado--${variante}` : 'pv-encabezado'}>
+      {/* Lo primero que recibe el foco: salta la barra (y el menú) hasta el contenido. Solo se ve enfocado. */}
+      <a href={`#${ID_CONTENIDO}`} className="pv-saltar pv-solo-lectores pv-solo-lectores--foco">
+        Saltar al contenido
+      </a>
       {enlaceInicio ? (
         <Link href="/editor" className="pv-marca">
           {marca}
@@ -73,7 +81,7 @@ export function Encabezado({
         )}
         <BotonTema className={clasesBoton('secundario', false, false, 'pv-boton-icono')} />
         {usuario && (
-          <Link href="/editor/cuenta" className={`pv-usuario pv-usuario--${variante}`} aria-label={`Mi cuenta: ${usuario.etiqueta}`}>
+          <Link href="/editor/cuenta" className={`pv-usuario pv-usuario--${variante}`} aria-label={`Mi cuenta: ${usuario.etiqueta}`} title={usuario.etiqueta}>
             <span className="pv-usuario-etiqueta">{usuario.etiqueta}</span>
             <span className="pv-avatar" aria-hidden="true">
               {usuario.inicial}

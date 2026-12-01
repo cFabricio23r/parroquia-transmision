@@ -3,6 +3,7 @@
 // (`validarConfig`, `_validarTitulosCamara`).
 import { Boton } from '../../../../componentes/Boton';
 import { CampoTexto } from '../../../../componentes/CampoTexto';
+import { Conteo } from '../../../../componentes/Conteo';
 import { Grupo } from '../../../../componentes/Grupo';
 
 export const MAX_TITULOS_CAMARA = 12;
@@ -18,12 +19,8 @@ export function ListaTitulosCamara({ titulos, onCambiar }: { titulos: string[]; 
     <Grupo
       id="pv-titulos-camara-titulo"
       className="pv-titulos-camara"
-      titulo={
-        <span className="pv-seccion-titulo-fila">
-          Títulos en cámara
-          <span className="pv-conteo">{textoConteoTitulos(titulos.length)}</span>
-        </span>
-      }
+      titulo="Títulos en cámara"
+      junto={<Conteo texto={textoConteoTitulos(titulos.length)} unidad="títulos" />}
       texto={AYUDA_TITULOS_CAMARA}
     >
       {titulos.length === 0 && <p className="pv-vacio pv-titulos-camara-vacio">{SIN_TITULOS_CAMARA}</p>}

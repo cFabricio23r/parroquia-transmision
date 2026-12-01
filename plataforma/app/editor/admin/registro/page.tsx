@@ -3,6 +3,7 @@ import { todasLasFilas } from '../../../../lib/admin-parroquias';
 import { listarRegistro } from '../../../../lib/registro';
 import { servicioDeAdmin } from '../guardia';
 import { Chip } from '../../../componentes/Chip';
+import { ID_CONTENIDO } from '../../../componentes/Encabezado';
 import { Tabla } from '../../../componentes/Tabla';
 import { FiltroLugar } from './FiltroLugar';
 
@@ -30,7 +31,7 @@ export default async function Registro({ searchParams }: { searchParams: Promise
   const elegida = typeof parroquia === 'string' && parroquias.some((p) => p.id === parroquia) ? parroquia : '';
   const filas = await listarRegistro(servicio, elegida || undefined);
   return (
-    <main className="pv-admin">
+    <main id={ID_CONTENIDO} tabIndex={-1} className="pv-admin">
       <div className="pv-admin-cabeza">
         <h1 className="pv-admin-titulo">Registro de cambios</h1>
         <FiltroLugar parroquias={parroquias} elegida={elegida} />

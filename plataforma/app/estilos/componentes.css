@@ -44,6 +44,10 @@
   position: absolute;
   inset: -2px 0;
 }
+/* En el celular también el compacto mide 44 px de verdad («Cambiar», «Elegir de la galería»…). */
+@media (max-width: 720px) {
+  .pv-boton--compacto { min-height: 44px; }
+}
 .pv-boton:disabled,
 .pv-boton[aria-disabled='true'] { opacity: .6; cursor: not-allowed; }
 

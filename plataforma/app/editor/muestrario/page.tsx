@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Boton } from '../../componentes/Boton';
 import { EnlaceTexto } from '../../componentes/EnlaceTexto';
-import { Encabezado } from '../../componentes/Encabezado';
+import { Encabezado, ID_CONTENIDO } from '../../componentes/Encabezado';
 import { MensajeEstado } from '../../componentes/MensajeEstado';
 import { ORDEN_A5, type CodigoMensajeAcceso } from '../../../lib/mensajes-acceso';
 import { Demostraciones } from './Demostraciones';
@@ -42,7 +42,7 @@ export default async function Muestrario({ searchParams }: { searchParams: Promi
     return (
       <>
         <Encabezado />
-        <main className="pv-muestrario-mensajes">
+        <main id={ID_CONTENIDO} tabIndex={-1} className="pv-muestrario-mensajes">
           <h1 className="pv-muestrario-titulo">Mensajes de acceso</h1>
           <p className="pv-muestrario-texto">Los mismos textos en la web y en la app. Por seguridad, «incorrectos» no dice si el correo tiene cuenta.</p>
           <div className="pv-muestrario-grilla">

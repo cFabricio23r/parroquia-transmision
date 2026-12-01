@@ -71,12 +71,13 @@ describe('Encabezado', () => {
 describe('Marcos', () => {
   it('MarcoAcceso: encabezado sin usuario y main centrado', () => {
     const h = html(<MarcoAcceso>hola</MarcoAcceso>);
-    expect(h).toContain('<main class="pv-acceso">hola</main>');
+    // El <main> es el destino de «Saltar al contenido» (id y tabindex -1).
+    expect(h).toContain('<main id="pv-contenido" tabindex="-1" class="pv-acceso">hola</main>');
     expect(h).not.toContain('pv-usuario');
   });
   it('MarcoAcceso: dos columnas, el formulario primero y después el panel de marca', () => {
     const h = html(<MarcoAcceso>hola</MarcoAcceso>);
-    expect(h).toContain('<div class="pv-acceso-marco"><main class="pv-acceso">hola</main><aside class="pv-acceso-panel"');
+    expect(h).toContain('<div class="pv-acceso-marco"><main id="pv-contenido" tabindex="-1" class="pv-acceso">hola</main><aside class="pv-acceso-panel"');
     const panel = h.slice(h.indexOf('<aside'));
     expect(panel).toContain('aria-label="Parroquia en Vivo"');
     expect(panel).toMatch(/<svg[^>]*viewBox="0 0 120 120"/);

@@ -35,3 +35,23 @@ b, strong { font-weight: 700; }
   overflow: visible;
   clip-path: none;
 }
+/* «Saltar al contenido»: lo primero que recibe el foco en cada página. Enfocado se ve fijo arriba a la
+   izquierda, encima de la barra y sin moverla. El <main> de destino recibe el foco sin dibujar el aro. */
+.pv-saltar.pv-solo-lectores--foco:focus {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--pv-radio-medio);
+  background: var(--pv-primario);
+  color: var(--pv-sobre-primario);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  outline-offset: 2px;
+}
+main[tabindex='-1']:focus { outline: none; }
