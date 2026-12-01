@@ -4190,6 +4190,34 @@ grupo('semana en el panel', () => {
     c.ponerEnUsoPanel(item, tipo, s);
     return s;
   }
+  prueba('en uso: sin lugar para guardar el cambio no se da por guardado, y al haber lugar se guarda', () => {
+    const c = nuevo(nube());
+    const s = Object.assign({}, enUso(c), { celebrante: 'P. Dos' });
+    const poner = c.localStorage.setItem;
+    c.localStorage.setItem = (k, v) => { if (k === KEY_PEND) throw new Error('lleno'); poner(k, v); };
+    assert.equal(c.anotarCambioPanel(s), 'sin-lugar');
+    assert.equal(c.anotarCambioPanel(s), 'sin-lugar');
+    c.localStorage.setItem = poner;
+    assert.equal(c.anotarCambioPanel(s), 'guardado');
+    assert.equal(cola(c)[0].datos.celebrante, 'P. Dos');
+  });
+  prueba('en uso: si la parroquia cambia los campos del tipo, no parece un cambio', () => {
+    const c = nuevo(nube());
+    const s = enUso(c);
+    const conCampo = Object.assign({}, s, { santo: 'San Juan' });
+    c.PARROQUIA.tipos = { propios: [] };
+    const antes = c.TIPOS.dominical.datos;
+    c.TIPOS.dominical.datos = (antes || []).concat(['santo']);
+    try {
+      c.refirmarEnUsoPanel(conCampo);
+      assert.equal(c.anotarCambioPanel(conCampo), null);
+      assert.equal(c.anotarCambioPanel(Object.assign({}, conCampo, { santo: 'San Pedro' })), 'guardado');
+      // Con los mismos campos no toca nada: lo que cambió sigue siendo un cambio.
+      const otro = Object.assign({}, conCampo, { santo: 'San Lucas' });
+      c.refirmarEnUsoPanel(otro);
+      assert.equal(c.anotarCambioPanel(otro), 'guardado');
+    } finally { c.TIPOS.dominical.datos = antes; }
+  });
   prueba('en uso: solo un cambio de sus datos va a la cola, y volver a guardar lo mismo no', () => {
     const c = nuevo(nube());
     const s = enUso(c);

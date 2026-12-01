@@ -226,6 +226,36 @@ describe('el seguimiento', () => {
     expect(guardados).toHaveLength(1);
   });
 
+  it('si no se pudo guardar lo avisa, y lo mismo se vuelve a intentar', async () => {
+    let falla = true;
+    const guardados: Pendiente[] = [];
+    const avisos: boolean[] = [];
+    const s = crearSeguimiento({
+      guardar: async (p) => {
+        if (falla) throw new Error('lleno');
+        guardados.push(p);
+      },
+      alGuardar: (ok) => avisos.push(ok),
+      ahora: () => AHORA,
+    });
+    s.usar(ITEM, tipo('novena'));
+    s.alEstado(estado({}));
+    const otra = async () => {
+      s.alEstado(estado({ celebrante: 'P. Luis' }));
+      await jest.advanceTimersByTimeAsync(1500);
+    };
+    await otra();
+    expect(avisos).toEqual([false]);
+    await otra();
+    expect(avisos).toEqual([false, false]);
+    falla = false;
+    await otra();
+    expect(avisos).toEqual([false, false, true]);
+    expect(guardados).toHaveLength(1);
+    await otra();
+    expect(guardados).toHaveLength(1);
+  });
+
   it('soltar cancela lo que estaba por guardar, y un json roto se ignora', () => {
     const { s, guardados } = nuevo();
     s.usar(ITEM, tipo('novena'));

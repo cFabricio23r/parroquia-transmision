@@ -34,6 +34,7 @@ describe('leerMensaje', () => {
   it('SCRIPT_AGREGADA contesta true o false', () => {
     expect(SCRIPT_AGREGADA(true)).toContain('semanaAgregadaApp(true)');
     expect(SCRIPT_AGREGADA(false)).toContain('semanaAgregadaApp(false)');
+    expect(SCRIPT_AGREGADA(false, 'tipo')).toContain("semanaAgregadaApp(false, 'tipo')");
   });
 
   it('da null ante otro tipo de mensaje', () => {

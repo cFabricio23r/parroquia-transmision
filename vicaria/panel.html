@@ -1076,6 +1076,7 @@ function pintarSemana() {
   const hay = haySemana();
   $('sec-semana').hidden = !hay;
   if (!hay) return;
+  if (!esperaT) refirmarEnUsoPanel(s);
   const copia = leerSemanaPanel();
   const tipos = tiposSemanaPanel();
   const items = itemsSemanaPanel(copia, fechaLocalPanel(new Date()));
@@ -1128,15 +1129,20 @@ function cambioDeSemana() {
   if (!haySemana()) return;
   const r = anotarCambioPanel(s);
   if (r === 'suelta') avisarSuelta();
+  else if (r === 'sin-lugar') avisarNoGuardada();
   else if (leerEnUsoPanel()) anotarFirmaGuardada(s);
+  if (r === 'guardado') avisarGuardada();
   if (r === 'guardado') programarSincronizacion();
   if (r) pintarSemana();
 }
-/* Tras bajar la semana: la que está en uso pudo cambiar en la web o en la app. Al aire o escribiendo no se toca. */
+/* Tras bajar la semana: la que está en uso pudo cambiar en la web o en la app. Al aire o escribiendo no se toca: se
+   vuelve a mirar al salir del campo o al volver a Preparar. */
+let faltaActualizar = false;
 function actualizarEnUso() {
   if (semanaSoltadaPanel()) avisarSuelta();
   const a = document.activeElement;
-  if (enVivo() || s.rotulo !== 'ninguno' || (a && a.matches('#preparar-datos :is(input,textarea,select)'))) return;
+  if (enVivo() || s.rotulo !== 'ninguno' || (a && a.matches('#preparar-datos :is(input,textarea,select)'))) { faltaActualizar = true; return; }
+  faltaActualizar = false;
   if (esperaT) guardar();
   const nuevo = estadoActualizadoPanel(leerSemanaPanel(), s);
   if (semanaSoltadaPanel()) { avisarSuelta(); pintarSemana(); }
@@ -1149,8 +1155,11 @@ function actualizarEnUso() {
 }
 const enVivo = () => $('hoja-vivo').classList.contains('activa');
 document.querySelectorAll('[data-hoja]').forEach((b) => b.addEventListener('click', () => {
-  if (haySemana() && !enVivo() && hayPendientesSemana()) programarSincronizacion();   // lo que se cambió al aire sube al volver
+  if (!haySemana() || enVivo()) return;
+  if (hayPendientesSemana()) programarSincronizacion();   // lo que se cambió al aire sube al volver
+  if (faltaActualizar) actualizarEnUso();
 }));
+$('preparar-datos').addEventListener('focusout', () => setTimeout(() => { if (faltaActualizar && haySemana()) actualizarEnUso(); }, 0));
 $('semana-mas').addEventListener('click', () => { semanaAbierta = !semanaAbierta; pintarSemana(); });
 window.addEventListener('storage', (e) => { if (haySemana() && (e.key === null || [CLAVE_SEMANA, CLAVE_SEMANA_PENDIENTES, CLAVE_SEMANA_EN_USO].includes(e.key))) pintarSemana(); });
 setInterval(() => { if (haySemana()) pintarSemana(); }, 60000);   // a medianoche cambia «hoy»
@@ -1171,8 +1180,20 @@ function avisoAgregar(texto, ms) {
 function avisarSuelta() {
   avisoAgregar(textoAgregar('Esto ya no se guarda en la semana. Si la querés en la lista, tocá «Agregar a la semana».'));
 }
-window.semanaSueltaApp = avisarSuelta;
-window.semanaEnUsoApp = () => avisoAgregar('');
+/* No quedó guardado (sin lugar en el aparato). Se vuelve a intentar con el próximo cambio; al lograrlo, el aviso se va. */
+let sinGuardar = false;
+function avisarNoGuardada() {
+  sinGuardar = true;
+  avisoAgregar('El último cambio no se pudo guardar en la semana: puede que no quede espacio. Se intenta otra vez con el próximo cambio.');
+}
+function avisarGuardada() {
+  if (sinGuardar) avisoAgregar('');
+  sinGuardar = false;
+}
+let enUsoApp = false;   // en la app: hay una en uso (en la PC lo dice leerEnUsoPanel)
+window.semanaSueltaApp = () => { enUsoApp = false; avisarSuelta(); };
+window.semanaEnUsoApp = () => { enUsoApp = true; avisoAgregar(''); };
+window.semanaGuardadaApp = (ok) => { if (ok) avisarGuardada(); else avisarNoGuardada(); };
 /* La app dice que sabe agregar (una app vieja no): recién ahí se ve el botón. */
 window.permitirAgregarSemana = () => { $('agregar-semana').hidden = false; };
 function reponerAgregar(error) {
@@ -1180,11 +1201,12 @@ function reponerAgregar(error) {
   $('agregar-boton').disabled = false;
   $('agregar-error').textContent = error || '';
 }
-/* Lo que contesta la app: true si la agregó. */
-window.semanaAgregadaApp = (ok) => {
+/* Lo que contesta la app: true si la agregó. Con motivo 'tipo', le falta bajar ese tipo de la parroquia. */
+window.semanaAgregadaApp = (ok, motivo) => {
   if (!esperaAgregar) return;
-  reponerAgregar(ok ? '' : textoAgregar('No se pudo agregar. Probá de nuevo.'));
-  if (ok) terminarAgregar();
+  reponerAgregar(ok ? '' : motivo === 'tipo' ? 'Todavía no se bajó este tipo de la parroquia. Hace falta internet una vez; después se puede agregar.'
+    : textoAgregar('No se pudo agregar. Probá de nuevo.'));
+  if (ok) { enUsoApp = true; terminarAgregar(); }
 };
 let textoAgregar = (t) => t;
 function terminarAgregar() {
@@ -1194,7 +1216,8 @@ function terminarAgregar() {
 $('agregar-semana').addEventListener('click', () => {
   reponerAgregar('');
   avisoAgregar('');
-  $('agregar-ayuda').textContent = textoAgregar('Se agrega «' + tipoDe(s).nombre + '» con los datos que escribiste, para verla en la web, en OBS y en la app.');
+  $('agregar-ayuda').textContent = textoAgregar('Se agrega «' + tipoDe(s).nombre + '» con los datos que escribiste, para verla en la web, en OBS y en la app.') +
+    ((esModoApp ? enUsoApp : haySemana() && leerEnUsoPanel()) ? ' La que está en uso también se queda con lo que escribiste.' : '');
   const f = $('agregar-fecha');
   f.min = fechaMas(0); f.max = fechaMas(6);
   if (!f.value || f.value < f.min || f.value > f.max) f.value = f.min;

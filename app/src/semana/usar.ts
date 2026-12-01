@@ -83,6 +83,8 @@ export function crearSeguimiento(d: {
   guardar(p: Pendiente): Promise<void>;
   /** En el panel se cambió el tipo: lo que se cambie ya no va a ninguna. */
   alSoltar?(): void;
+  /** Si el cambio quedó guardado en el celular. Lo que no, se intenta otra vez con el próximo estado. */
+  alGuardar?(ok: boolean): void;
   ahora?: () => Date;
   esperaMs?: number;
   plazoAplicarMs?: number;
@@ -141,7 +143,14 @@ export function crearSeguimiento(d: {
         editadoEn: ahora().toISOString(),
         rechazado: false,
       };
-      d.guardar(p).catch(() => console.warn('semana: no se pudo guardar el cambio'));
+      d.guardar(p).then(
+        () => d.alGuardar?.(true),
+        () => {
+          console.warn('semana: no se pudo guardar el cambio');
+          if (item === it) ultimo = '';
+          d.alGuardar?.(false);
+        },
+      );
     };
     espera = setTimeout(guardarYa, esperaMs);
   }

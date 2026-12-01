@@ -269,17 +269,27 @@ function semanaSoltadaPanel() {
   return r;
 }
 const _sempFirma = (datos) => JSON.stringify(_syncOrdenado(datos));
+const _sempCampos = (tipo) => JSON.stringify(SEMANA.camposDeTipo(tipo).map((c) => c.ruta).concat(tipo.datos.includes('dia') ? ['dia'] : []));
 
 /* Lo que se cambie desde ahora en el panel se guarda en esta transmisión. */
 function ponerEnUsoPanel(item, tipo, estado) {
   return _syncEscribir(CLAVE_SEMANA_EN_USO, {
     clave: item.clave, fecha: item.fecha, hora: item.hora, tipo: item.tipo, origen: item.origen, fijaId: item.fijaId, serieId: item.serieId,
-    firma: _sempFirma(SEMANA.datosDeEstado(estado, tipo))
+    firma: _sempFirma(SEMANA.datosDeEstado(estado, tipo)), campos: _sempCampos(tipo)
   });
 }
 
+/* La parroquia cambió los campos del tipo en uso: lo que hay en el panel (ya guardado) pasa a ser lo «sin cambios», para
+   que el campo nuevo no parezca algo que se escribió acá. */
+function refirmarEnUsoPanel(estado) {
+  const u = haySemanaPanel() ? leerEnUsoPanel() : null;
+  const tipo = u && u.campos && estado.tipo === u.tipo ? SEMANA.tipoDeClave(tiposSemanaPanel(), u.tipo) : null;
+  if (tipo && u.campos !== _sempCampos(tipo)) ponerEnUsoPanel(u, tipo, estado);
+}
+
 /* El panel guardó `estado`. Si cambió algo de la transmisión en uso, queda en la cola: 'guardado'. Con otro tipo, o si
-   el día ya pasó, se suelta: 'suelta'. Si no hay nada en uso o nada cambió: null. */
+   el día ya pasó, se suelta: 'suelta'. Si el navegador no tiene lugar para guardarlo: 'sin-lugar' (se vuelve a intentar).
+   Si no hay nada en uso o nada cambió: null. */
 function anotarCambioPanel(estado) {
   if (!haySemanaPanel()) return null;
   const u = leerEnUsoPanel();
@@ -294,7 +304,7 @@ function anotarCambioPanel(estado) {
     clave: u.clave, fecha: u.fecha, hora: u.hora, tipo: u.tipo, origen: u.origen, fijaId: u.fijaId, serieId: u.serieId,
     datos, editadoEn: new Date(Date.now()).toISOString()
   });
-  if (!guardado) return null;
+  if (!guardado) return 'sin-lugar';
   _syncEscribir(CLAVE_SEMANA_EN_USO, Object.assign({}, u, { firma }));
   return 'guardado';
 }

@@ -428,10 +428,10 @@ describe('listarRegistro (D3, plan 5)', () => {
     expect(count).toBe(1);
 
     const filas = await listarRegistro(servicio, p!.id);
-    expect(filas.map((f) => f.frase)).toEqual([`Invitó a ${correo} a Registro Nuevo`, 'Creó Registro Nuevo']);
+    expect(filas.map((f) => f.frase)).toEqual([`Invitó a ${correo}`, 'Creó la parroquia']);
     for (const f of filas) {
       expect(f.quien).toBe('Admin De Prueba (admin)');
-      expect(f.cuando).toMatch(/^Hoy \d\d:\d\d$/);
+      expect(f.cuando).toMatch(/^Hoy, \d{1,2}:\d\d\s[ap]\.\sm\.$/);
     }
     expect(filas[0].chip).toEqual({ texto: 'Acceso', tono: 'azul' });
     expect(filas[1].chip).toEqual({ texto: 'Parroquia', tono: 'gris' });

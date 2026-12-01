@@ -105,9 +105,14 @@ export const SCRIPT_SUELTA = 'window.semanaSueltaApp && window.semanaSueltaApp()
 /** Se usa una transmisión: el aviso anterior ya no vale. */
 export const SCRIPT_EN_USO = 'window.semanaEnUsoApp && window.semanaEnUsoApp(); true;';
 
-/** Lo que se le contesta al panel: si se agregó. */
-export function SCRIPT_AGREGADA(ok: boolean): string {
-  return `window.semanaAgregadaApp && window.semanaAgregadaApp(${ok ? 'true' : 'false'}); true;`;
+/** Lo que se le contesta al panel: si se agregó. `motivo` 'tipo': falta bajar ese tipo de la parroquia. */
+export function SCRIPT_AGREGADA(ok: boolean, motivo?: 'tipo'): string {
+  return `window.semanaAgregadaApp && window.semanaAgregadaApp(${ok ? 'true' : 'false'}${motivo === 'tipo' ? ", 'tipo'" : ''}); true;`;
+}
+
+/** Si el cambio hecho en el panel quedó guardado en el celular: si no, el panel lo dice. */
+export function SCRIPT_GUARDADA(ok: boolean): string {
+  return `window.semanaGuardadaApp && window.semanaGuardadaApp(${ok ? 'true' : 'false'}); true;`;
 }
 
 /**

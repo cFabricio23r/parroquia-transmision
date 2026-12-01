@@ -2478,19 +2478,22 @@ async function casoSemanaPanel() {
     await p.waitForTimeout(500);
     igual((await estado(p)).celebrante, 'P. Web', 'escribiendo no se toca');
     await p.evaluate(() => document.activeElement.blur());
+    await p.waitForTimeout(300);
+    igual((await estado(p)).celebrante, 'P. Web 2', 'al salir del campo llega, sin esperar a la próxima');
+    igual(nube.subidas.length, 0, 'y no se vuelve a subir');
+    enWeb('P. Web 3');
     await p.click('[data-hoja="vivo"]');
     await p.evaluate(() => sincronizarSemana());
     await p.waitForTimeout(500);
-    igual((await estado(p)).celebrante, 'P. Web', 'al aire tampoco');
+    igual((await estado(p)).celebrante, 'P. Web 2', 'al aire tampoco');
     await p.click('[data-hoja="preparar"]');
-    await p.evaluate(() => sincronizarSemana());
     await p.waitForTimeout(500);
-    igual((await estado(p)).celebrante, 'P. Web 2', 'de vuelta en Preparar sí');
+    igual((await estado(p)).celebrante, 'P. Web 3', 'de vuelta en Preparar sí, sin esperar a la próxima');
     nube.semana.transmisiones = nube.semana.transmisiones.filter((x) => x.clave !== 'unica:n1');
     await p.evaluate(() => sincronizarSemana());
     await p.waitForTimeout(500);
     igual(await visibleEn(p, '#semana-uso'), false, 'si la borran en la web, se suelta');
-    igual((await estado(p)).celebrante, 'P. Web 2', 'y lo del panel queda');
+    igual((await estado(p)).celebrante, 'P. Web 3', 'y lo del panel queda');
     await ctx.close();
   }
 
@@ -2635,6 +2638,11 @@ async function casoSemanaPanel() {
     const m = await a.p.evaluate(() => window.__m.find((x) => x.tipo === 'agregar-semana'));
     igual(m && [m.fecha, m.hora, typeof JSON.parse(m.json).tipo].join(), [dia(0), '08:05', 'string'].join(), 'modo app: se lo pide a la app');
     igual(await a.p.isDisabled('#agregar-boton'), true, 'mientras espera no se repite');
+    igual(/La que está en uso también/.test(await a.p.textContent('#agregar-ayuda')), false, 'modo app: sin una en uso no lo dice');
+    await a.p.evaluate(() => window.semanaAgregadaApp(false, 'tipo'));
+    revisar(/Todavía no se bajó este tipo/.test(await a.p.textContent('#agregar-error')), 'modo app: dice que falta bajar el tipo');
+    await a.p.click('#agregar-boton');
+    await a.p.waitForTimeout(200);
     await a.p.evaluate(() => window.semanaAgregadaApp(false));
     revisar(/^No se pudo agregar/.test(await meta(a.p, '#agregar-error')), 'si la app no pudo, lo dice');
     await apretar(a.p, '#agregar-boton');

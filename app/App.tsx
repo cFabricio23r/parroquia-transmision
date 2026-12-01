@@ -89,7 +89,7 @@ import { itemsHasta, transmisionNueva, type ItemApp } from './src/semana/pendien
 import { fechaLocal } from './src/semana/sincronizar';
 import { crearSeguimiento, scriptEditar, scriptUsar } from './src/semana/usar';
 import PrepararVertical from './src/pantallas/PrepararVertical';
-import { SCRIPT_AGREGADA, SCRIPT_EN_USO, SCRIPT_ESCENA, SCRIPT_SUELTA, type MensajeAgregar, type ModoPanel, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
+import { SCRIPT_AGREGADA, SCRIPT_EN_USO, SCRIPT_ESCENA, SCRIPT_GUARDADA, SCRIPT_SUELTA, type MensajeAgregar, type ModoPanel, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
 import { guardiaEnVivo } from './src/sesion/guardia';
 import type { Cuenta, ParroquiaApp } from './src/sesion/tipos';
 import { limpiezas, type Momento } from './src/sincronizar/sincronizar';
@@ -358,6 +358,7 @@ export default function App(p: {
           avisoPendiente.avisar(slug);
         },
         alSoltar: () => panelRef.current?.inyectar(SCRIPT_SUELTA),
+        alGuardar: (ok) => panelRef.current?.inyectar(SCRIPT_GUARDADA(ok)),
       }),
     [slug],
   );
@@ -430,6 +431,7 @@ export default function App(p: {
   const agregarALaSemana = useCallback(
     async (m: MensajeAgregar) => {
       let ok = false;
+      let sinTipo = false;
       try {
         // El panel deja de esperar a los 5 s y se puede volver a tocar: la misma no se agrega dos veces.
         const firma = JSON.stringify([slug, m.fecha, m.hora, m.json]);
@@ -439,6 +441,7 @@ export default function App(p: {
         }
         const estado = JSON.parse(m.json) as Record<string, unknown> | null;
         const tipo = estado && typeof estado.tipo === 'string' ? SEMANA.tipoDeClave(tiposRef.current, estado.tipo) : null;
+        sinTipo = !tipo;
         if (tipo) {
           const { item, pendiente } = transmisionNueva(
             { fecha: m.fecha, hora: m.hora, tipo: tipo.clave, datos: SEMANA.datosDeEstado(estado, tipo) },
@@ -459,7 +462,7 @@ export default function App(p: {
       } catch {
         console.warn('semana: no se pudo agregar');
       }
-      panelRef.current?.inyectar(SCRIPT_AGREGADA(ok));
+      panelRef.current?.inyectar(SCRIPT_AGREGADA(ok, sinTipo ? 'tipo' : undefined));
       if (ok) await releerSemana();
     },
     [slug, seguimiento, releerSemana],
