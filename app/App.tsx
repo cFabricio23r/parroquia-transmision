@@ -9,7 +9,6 @@
 import { useFonts } from 'expo-font';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Network from 'expo-network';
-import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, PermissionsAndroid, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -81,7 +80,6 @@ import ElegirPaginas from './src/pantallas/ElegirPaginas';
 import { leerFacebook, textosVivo, type TextosVivo } from './src/facebook/textos';
 import EnVivo from './src/pantallas/EnVivo';
 import FacebookCerro from './src/pantallas/FacebookCerro';
-import Portada from './src/pantallas/Portada';
 import ElegirTransmision from './src/pantallas/semana/ElegirTransmision';
 import { almacenSemana } from './src/semana/almacen';
 import { SEMANA, TIPOS_COMUNES, type TipoCampos } from './src/semana/nucleo';
@@ -89,13 +87,11 @@ import { combinarConPendientes, type ItemApp } from './src/semana/pendientes';
 import { fechaLocal } from './src/semana/sincronizar';
 import { crearSeguimiento, scriptEditar, scriptUsar } from './src/semana/usar';
 import PrepararVertical from './src/pantallas/PrepararVertical';
-import { ESPERA_MAXIMA_MS, fasePortada } from './src/portada/portada';
 import { SCRIPT_ESCENA, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
 import { guardiaEnVivo } from './src/sesion/guardia';
 import type { Cuenta, ParroquiaApp } from './src/sesion/tipos';
 import { limpiezas, type Momento } from './src/sincronizar/sincronizar';
 
-// El splash del sistema lo retiene src/Raiz.tsx (plan 3a, Tarea 16); acá se oculta al pasar a la portada.
 
 const AVISO_ESCENA = 'No se pudo cambiar la escena.';
 const AVISO_CAMARA_LISTA = 'La cámara se volvió a preparar. Ya puedes transmitir.';
@@ -189,32 +185,16 @@ export default function App(p: {
   onMomento(m: Momento): void | Promise<unknown>;
   onCambiarParroquia(): void;
   onCerrarSesion(): Promise<{ error?: 'en-vivo' }>;
+  /** La portada de src/Raiz.tsx todavía tapa la app: no se abre ningún Modal. */
+  conPortada: boolean;
+  /** El panel cargó: la portada ya puede irse. */
+  onPanelCargado(): void;
 }) {
   const slug = p.parroquia.slug;
   const { tema, colores } = useApariencia();
   const [fuentesListas, errorFuentes] = useFonts(FUENTES);
   const listo = fuentesListas || errorFuentes !== null;
   const estado = useSyncExternalStore(tienda.suscribir, tienda.obtener);
-
-  // Apertura: splash del sistema, después la portada animada hasta que termine (o se toque) y el
-  // panel haya cargado (Tareas 9b y 9f, src/portada/portada.ts).
-  const [panelCargado, setPanelCargado] = useState(false);
-  const [esperaVencida, setEsperaVencida] = useState(false);
-  const [animacionLista, setAnimacionLista] = useState(false);
-  const alTerminarPortada = useCallback(() => setAnimacionLista(true), []);
-  const fase = fasePortada({
-    fuentesListas: listo,
-    panelCargado,
-    animacionTerminada: animacionLista,
-    vencida: esperaVencida,
-  });
-  useEffect(() => {
-    const t = setTimeout(() => setEsperaVencida(true), ESPERA_MAXIMA_MS);
-    return () => clearTimeout(t);
-  }, []);
-  useEffect(() => {
-    if (fase !== 'nativo') SplashScreen.hideAsync().catch(() => undefined);
-  }, [fase]);
 
   const [enAjustes, setEnAjustes] = useState(false);
   // La parroquia elegida, fijada en lo nativo (capa y copias) antes de la cámara (recon D6).
@@ -855,8 +835,10 @@ export default function App(p: {
     };
   }, [enAjustes, slug]);
 
+  const onPanelCargadoRef = useRef(p.onPanelCargado);
+  onPanelCargadoRef.current = p.onPanelCargado;
   const alCargarPanel = useCallback(() => {
-    setPanelCargado(true);
+    onPanelCargadoRef.current();
     panelRef.current?.inyectar(SCRIPT_ESCENA(escenaPanelRef.current));
     if (enAire(tienda.obtener())) panelRef.current?.inyectar(SCRIPT_IR_A_EN_VIVO);
   }, []);
@@ -1033,7 +1015,7 @@ export default function App(p: {
               />
             )}
             {/* Es un Modal: no tiene que tapar la portada, Ajustes ni el aviso de Facebook. */}
-            {visible === 'antes' && eleccion === 'pendiente' && fase === 'app' && !enAjustes && !cerroFb ? (
+            {visible === 'antes' && eleccion === 'pendiente' && !p.conPortada && !enAjustes && !cerroFb ? (
               <ElegirTransmision
                 items={semana.items}
                 hoy={semana.hoy}
@@ -1152,7 +1134,6 @@ export default function App(p: {
         }}
         onCerrar={() => setConfirmar(false)}
       />
-      <Portada visible={fase === 'portada'} zonas={zonas} onTerminada={alTerminarPortada} />
       {atenuada && (
         <View
           style={estilos.cortina}

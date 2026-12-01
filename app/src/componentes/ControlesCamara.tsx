@@ -222,7 +222,7 @@ const estilos = StyleSheet.create({
   zoom: {
     position: 'absolute',
     right: 16,
-    bottom: 66,
+    bottom: 16,
     flexDirection: 'row',
     borderRadius: 8,
     backgroundColor: SOBRE.fondo,

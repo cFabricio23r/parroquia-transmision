@@ -45,6 +45,7 @@ async function montar(silenciado: boolean, completa = false, conZoom = false, fa
     completa: boton(/pantalla completa/i),
     acercar: boton(/^Acercar$/),
     nivel: boton(/^Zoom /),
+    cajaZoom: boton(/^Acercar$/)?.parent,
     onSilenciar,
     onCompleta,
   };
@@ -100,6 +101,13 @@ describe('ControlesCamara: íconos y tamaños', () => {
     const { acercar, nivel } = await montar(false, false, true);
     expect(medidas(acercar)).toMatchObject({ width: 44, height: 44 });
     expect(medidas(nivel).height).toBe(44);
+  });
+});
+
+describe('ControlesCamara: lugar del zoom', () => {
+  it.each([false, true])('va en la esquina inferior derecha (completa: %s)', async (completa) => {
+    const { cajaZoom } = await montar(false, completa, true);
+    expect(StyleSheet.flatten(cajaZoom?.props.style)).toMatchObject({ position: 'absolute', right: 16, bottom: 16 });
   });
 });
 

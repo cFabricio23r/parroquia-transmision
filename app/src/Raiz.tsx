@@ -9,7 +9,7 @@ import { useFonts } from 'expo-font';
 import * as Network from 'expo-network';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import App from '../App';
@@ -31,13 +31,15 @@ import { aHayRed } from './estado/red';
 import Aviso, { confirmarCerrarSesion } from './pantallas/acceso/Aviso';
 import ElegirParroquia from './pantallas/acceso/ElegirParroquia';
 import Entrar from './pantallas/acceso/Entrar';
+import Portada from './pantallas/Portada';
+import { ESPERA_MAXIMA_MS, fasePortada } from './portada/portada';
 import { crearClientePlataforma, type ClientePlataforma } from './plataforma/cliente';
 import { controlSesion } from './sesion/control';
 import { guardiaEnVivo } from './sesion/guardia';
 import { crearControlAbrir } from './sincronizar/abrir';
 import { limpiezas, sincronizador, type ContextoSincronizar, type Momento } from './sincronizar/sincronizar';
 
-// El splash del sistema queda hasta que carguen las fuentes (antes estaba en App.tsx).
+// El splash del sistema queda hasta que carguen las fuentes y la sesión.
 // Se llama acá, fuera del componente, como pide expo-splash-screen.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -124,10 +126,34 @@ function Contenido() {
     void controlSesion.cargar();
   }, []);
 
-  // Fuera de `lista` el splash se va con las fuentes y la sesión ya leída; en `lista` lo maneja App (la portada).
+  // Apertura, una sola vez: splash del sistema hasta tener las fuentes y la sesión; después la portada, encima
+  // de lo que toque (Entrar, Elegir, un aviso o la app). En la app espera además al panel (src/portada/portada.ts).
+  const arranco = useRef(false);
+  if (fuentes && estado.fase !== 'cargando') arranco.current = true;
+  const base = arranco.current;
+  const [panelCargado, setPanelCargado] = useState(false);
+  const [animacionLista, setAnimacionLista] = useState(false);
+  const [esperaVencida, setEsperaVencida] = useState(false);
+  const alCargarPanel = useCallback(() => setPanelCargado(true), []);
+  const alTerminarPortada = useCallback(() => setAnimacionLista(true), []);
+  // Elegir otra parroquia después no la vuelve a mostrar.
+  const cerrada = useRef(false);
+  const fasePortadaAhora = fasePortada({
+    fuentesListas: base,
+    panelCargado: panelCargado || !enLista || !config.ok,
+    animacionTerminada: animacionLista,
+    vencida: esperaVencida,
+  });
+  if (fasePortadaAhora === 'app') cerrada.current = true;
+  const portada = cerrada.current ? 'app' : fasePortadaAhora;
   useEffect(() => {
-    if (fuentes && !enLista && estado.fase !== 'cargando') SplashScreen.hideAsync().catch(() => undefined);
-  }, [fuentes, enLista, estado.fase]);
+    if (!base) return;
+    const t = setTimeout(() => setEsperaVencida(true), ESPERA_MAXIMA_MS);
+    return () => clearTimeout(t);
+  }, [base]);
+  useEffect(() => {
+    if (portada !== 'nativo') SplashScreen.hideAsync().catch(() => undefined);
+  }, [portada]);
 
   // Entrar y Elegir son de celular parado (fila E); Sin acceso, acostado (VicAppSinAcceso). Al volver de
   // App puede haber quedado acostado.
@@ -174,17 +200,26 @@ function Contenido() {
 
   if (!fuentes) return <View style={[estilos.raiz, { backgroundColor: colores.fondo }]} />;
 
+  // Mismo lugar y misma clave en las dos ramas: no se vuelve a montar si cambia lo de abajo.
+  const laPortada = base ? <Portada key="portada" visible={portada === 'portada'} zonas={zonas} onTerminada={alTerminarPortada} /> : null;
+
   if (enLista && estado.parroquia && config.ok) {
     return (
-      <App
-        parroquia={estado.parroquia}
-        cuenta={estado.cuenta}
-        cantidadParroquias={estado.parroquias.length}
-        origen={config.config.origenPlataforma}
-        onMomento={onMomento}
-        onCambiarParroquia={onCambiarParroquia}
-        onCerrarSesion={onCerrarSesion}
-      />
+      <View style={estilos.raiz}>
+        <App
+          key="app"
+          parroquia={estado.parroquia}
+          cuenta={estado.cuenta}
+          cantidadParroquias={estado.parroquias.length}
+          origen={config.config.origenPlataforma}
+          onMomento={onMomento}
+          onCambiarParroquia={onCambiarParroquia}
+          onCerrarSesion={onCerrarSesion}
+          conPortada={portada !== 'app'}
+          onPanelCargado={alCargarPanel}
+        />
+        {laPortada}
+      </View>
     );
   }
 
@@ -224,15 +259,19 @@ function Contenido() {
   }
 
   return (
-    <View
-      style={[
-        estilos.raiz,
-        { backgroundColor: colores.fondo },
-        { paddingTop: zonas.top, paddingBottom: zonas.bottom, paddingLeft: zonas.left, paddingRight: zonas.right },
-      ]}
-    >
-      {contenido}
-      <StatusBar style={tema === 'claro' ? 'dark' : 'light'} />
+    <View style={estilos.raiz}>
+      <View
+        key="acceso"
+        style={[
+          estilos.raiz,
+          { backgroundColor: colores.fondo },
+          { paddingTop: zonas.top, paddingBottom: zonas.bottom, paddingLeft: zonas.left, paddingRight: zonas.right },
+        ]}
+      >
+        {contenido}
+        <StatusBar style={tema === 'claro' && portada === 'app' ? 'dark' : 'light'} />
+      </View>
+      {laPortada}
     </View>
   );
 }
