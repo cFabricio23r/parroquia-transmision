@@ -1,11 +1,11 @@
 'use client';
-// «+ Serie de días (novena)» y «Cambiar» de una serie: nombre, tipo, inicio, cantidad de días, hora y
+// «Agregar transmisión › Serie de días» y «Cambiar» de una serie: nombre, tipo, inicio, cantidad de días, hora y
 // campos. El día de la serie (`dia`) no se pide: lo pone la serie.
 import { useEffect, useState } from 'react';
 import { CampoTexto } from '../../../../componentes/CampoTexto';
-import { Dialogo } from '../../../../componentes/Dialogo';
 import { SEMANA, type FilaSerie, type TipoCampos } from '../../../../../lib/semana';
-import { CamposTransmision, PieDialogo, SelectTipo, type Guardar } from './CamposTransmision';
+import { Cajon } from './Cajon';
+import { CamposTransmision, PieGuardar, SelectTipo, type Guardar } from './CamposTransmision';
 
 export function DialogoSerie({
   abierto,
@@ -51,10 +51,17 @@ export function DialogoSerie({
   };
 
   return (
-    <Dialogo abierto={abierto} titulo={inicial ? 'Cambiar la serie' : 'Nueva serie de días'} onCerrar={onCerrar} ancho={520}>
+    <Cajon
+      abierto={abierto}
+      titulo={inicial ? 'Cambiar la serie' : 'Nueva serie de días'}
+      texto="Una transmisión por día, a la misma hora, como una novena."
+      error={error}
+      onCerrar={onCerrar}
+      pie={<PieGuardar ocupado={ocupado} onCerrar={onCerrar} onGuardar={() => void guardar()} />}
+    >
       <CampoTexto id="sem-serie-nombre" etiqueta="Nombre" maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} />
       <SelectTipo id="sem-serie-tipo" valor={tipo} disponibles={disponibles} onCambiar={setTipo} />
-      <div className="pv-fila-campos sem-fila">
+      <div className="sem-fila">
         <CampoTexto id="sem-serie-inicio" etiqueta="Empieza el" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
         <CampoTexto
           id="sem-serie-dias"
@@ -68,7 +75,6 @@ export function DialogoSerie({
         <CampoTexto id="sem-serie-hora" etiqueta="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
       </div>
       <CamposTransmision tipo={SEMANA.tipoDeClave(disponibles, tipo)} datos={datos} onCambiar={setDatos} />
-      <PieDialogo error={error} ocupado={ocupado} onCerrar={onCerrar} onGuardar={() => void guardar()} />
-    </Dialogo>
+    </Cajon>
   );
 }

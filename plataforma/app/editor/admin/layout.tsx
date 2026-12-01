@@ -7,7 +7,9 @@ import { usuarioActual } from '../../../lib/usuario-actual';
 import { Boton } from '../../componentes/Boton';
 import { CajaInfo } from '../../componentes/CajaInfo';
 import { Encabezado, ID_CONTENIDO } from '../../componentes/Encabezado';
+import { Icono } from '../../componentes/Icono';
 import { Tarjeta } from '../../componentes/Tarjeta';
+import { Credito } from '../../componentes/Marcas';
 import { PestanasAdmin } from './PestanasAdmin';
 import '../../estilos/admin.css';
 
@@ -28,8 +30,18 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
   if (!u) redirect('/editor/entrar');
   const usuario = { etiqueta: etiquetaUsuario(u), inicial: inicial(u.nombre, u.correo) };
   return (
-    <>
-      <Encabezado usuario={usuario} enlaceInicio />
+    <div className="pv-pagina">
+      <Encabezado
+        usuario={usuario}
+        enlaceInicio
+        titulo="Administración de la vicaría"
+        acciones={
+          <Boton variante="fantasma" compacto href="/editor">
+            <Icono nombre="arrowl" tamano={14} />
+            <span className="pv-boton-texto">Mis parroquias</span>
+          </Boton>
+        }
+      />
       {u.esAdmin ? (
         <>
           <PestanasAdmin />
@@ -37,6 +49,9 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
             <CajaInfo>{AVISO_CELULAR_ADMIN}</CajaInfo>
           </div>
           {children}
+          <footer className="pv-pie-pagina pv-pie-pagina--ancho">
+            <Credito tamano="medio" clase="pv-credito" />
+          </footer>
         </>
       ) : (
         <main id={ID_CONTENIDO} tabIndex={-1} className="pv-admin pv-admin--solo">
@@ -53,6 +68,6 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
           </Tarjeta>
         </main>
       )}
-    </>
+    </div>
   );
 }

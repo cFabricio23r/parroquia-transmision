@@ -78,20 +78,21 @@ try {
   // Vence el 15 a las 03:00 UTC: en El Salvador todavía es el 14 de noviembre.
   const token = await crearInvitacion(correo, p.id, { vence_en: '2099-11-15T03:00:00Z' });
   await pagina.goto(`${BASE}/editor/invitacion?token=${token}`);
-  igual(await pagina.title(), 'Te invitaron a coordinar · Parroquia en Vivo', 'título de la pestaña');
+  igual(await pagina.title(), 'Te invitaron a coordinar tu parroquia · Parroquia en Vivo', 'título de la pestaña');
   revisar(await enMain(pagina).getByText('Invitación', { exact: true }).isVisible(), 'chip «Invitación»');
-  igual(await pagina.locator('h1').textContent(), 'Te invitaron a coordinar', 'h1 de A2');
+  igual(await pagina.locator('h1').textContent(), 'Te invitaron a coordinar tu parroquia', 'h1 de A2');
   igual(
     await pagina.locator('p.pv-texto-acceso').textContent(),
-    `Comunicaciones Parroquia Ciudad Arce te invitó a coordinar la parroquia ${p.nombre}.`,
-    'texto con el nombre real de la parroquia',
+    'Crea tu cuenta para editar las pantallas, los horarios y los avisos de la parroquia.',
+    'texto de A2',
   );
-  igual(await pagina.locator('.pv-pie-acceso').textContent(), 'La invitación vence el 14 de noviembre.', 'pie con la fecha de vencimiento');
+  igual(await pagina.locator('.pv-acceso-parroquia b').textContent(), p.nombre, 'con el nombre real de la parroquia');
+  igual(await pagina.locator('.pv-pie-acceso').textContent(), 'La invitación vence el sábado 14 de noviembre de 2099.', 'pie con la fecha de vencimiento');
   const campoCorreo = pagina.getByLabel('Correo');
   igual(await campoCorreo.inputValue(), correo, 'el correo de la invitación');
   revisar(await campoCorreo.evaluate((e) => e.readOnly), 'de solo lectura');
   igual(await fondo(campoCorreo), CLARO.campoLectura, 'con el fondo de solo lectura');
-  igual(Math.round((await pagina.locator('.pv-tarjeta-acceso').boundingBox()).width), 480, 'tarjeta de 480 px');
+  igual(Math.round((await pagina.locator('.pv-tarjeta-acceso').boundingBox()).width), 400, 'columna de 400 px');
   revisar(await pagina.getByText('Así te ven en el registro de cambios.').isVisible(), 'ayuda de «Tu nombre»');
 
   {
@@ -154,7 +155,7 @@ try {
   const tAdmin = await crearInvitacion(`invitado-admin-${sufijo()}@prueba.test`, null, { rol: 'administrador' });
   try {
     await p2.goto(`${BASE}/editor/invitacion?token=${tAdmin}`);
-    await unH1(p2, 'Te invitaron a administrar', 'administrador');
+    await unH1(p2, 'Te invitaron a administrar la plataforma', 'administrador');
   } finally {
     await servicio.from('invitaciones').delete().eq('token_hash', createHash('sha256').update(tAdmin).digest('hex'));
   }

@@ -33,13 +33,11 @@ const medirEncabezado = (p) =>
     return {
       encabezado: enc.bottom,
       titulo: parte('.pv-encabezado-titulo'),
-      sub: parte('.pv-encabezado-sub'),
       chip: parte('.pv-chip-borrador'),
       guardado: parte('.pv-guardado'),
       publicar: parte('.pv-encabezado-publicar'),
       modo: parte('.pv-boton-icono'),
       cuenta: parte('a.pv-usuario'),
-      nombre: parte('.pv-usuario-etiqueta'),
       avatar: parte('.pv-avatar'),
       anchoPagina: document.documentElement.scrollWidth,
       ancho: innerWidth,
@@ -58,7 +56,6 @@ try {
     const m = await medirEncabezado(pg);
     revisar(m.titulo.visible && m.titulo.dentro && !m.titulo.recortado, '«Parroquia en Vivo» se ve entero');
     igual(m.titulo.lineas, 1, '«Parroquia en Vivo» en una línea');
-    revisar(m.sub.visible && m.sub.dentro && !m.sub.recortado, 'el subtítulo se ve entero');
     revisar(m.chip.visible && m.chip.dentro, 'el chip del borrador se ve');
     igual(m.chip.lineas, 1, 'el chip del borrador en una línea');
     // El estado del guardado se ve también en el celular, en la misma fila que el chip.
@@ -66,7 +63,6 @@ try {
     revisar(Math.abs(m.guardado.centro - m.chip.centro) <= 2, `el estado del guardado va en la fila del chip (centros ${m.guardado.centro} y ${m.chip.centro})`);
     igual(await pg.locator('.pv-guardado').getAttribute('role'), 'status', 'y sigue siendo un role="status"');
     // De la cuenta queda el avatar: el nombre, cortado, no decía nada. El enlace conserva su nombre accesible.
-    revisar(!m.nombre.visible, 'el nombre de quien edita no se dibuja (iría cortado)');
     revisar(m.avatar.visible && m.avatar.dentro, 'se ve su avatar');
     const cuenta = pg.locator('header a.pv-usuario');
     igual(await cuenta.getAttribute('aria-label'), 'Mi cuenta: María López · Coordinador', 'el enlace de la cuenta sigue diciendo quién es');
@@ -77,8 +73,8 @@ try {
     revisar(m.modo.ancho >= 44 && m.modo.alto >= 44, `el botón de modo mide 44 × 44 o más (mide ${m.modo.ancho}x${m.modo.alto})`);
     revisar(m.cuenta.alto >= 44, `el enlace de la cuenta mide 44 px de alto o más (mide ${m.cuenta.alto})`);
     const altosMenu = await pg.locator('nav[aria-label="Secciones del editor"] a').evaluateAll((l) => l.map((a) => a.getBoundingClientRect().height));
-    revisar(altosMenu.length === 12 && altosMenu.every((h) => h >= 44), `los 12 ítems del menú miden 44 px o más (el menor mide ${Math.min(...altosMenu)})`);
-    for (const k of ['titulo', 'sub', 'chip', 'guardado', 'publicar', 'modo', 'avatar'])
+    revisar(altosMenu.length === 13 && altosMenu.every((h) => h >= 44), `los 13 ítems del menú miden 44 px o más (el menor mide ${Math.min(...altosMenu)})`);
+    for (const k of ['titulo', 'chip', 'guardado', 'publicar', 'modo', 'avatar'])
       revisar(m[k].abajo <= m.encabezado + 0.5, `${k} dentro de la barra`);
     igual(m.anchoPagina, m.ancho, 'la página no se corre de lado');
     if (ancho === 375) {
@@ -113,7 +109,7 @@ try {
     await pa.waitForURL((url) => !url.pathname.startsWith('/editor/entrar'), { timeout: 60_000 });
     for (const [ruta, nombre] of [
       ['/editor/admin', 'Parroquias'],
-      ['/editor/admin/coordinadores', 'Coordinadores'],
+      ['/editor/admin/coordinadores', 'Personas'],
       ['/editor/admin/registro', 'Registro'],
     ]) {
       await pa.goto(`${BASE}${ruta}`, { timeout: 60_000 });
@@ -123,7 +119,7 @@ try {
       igual(await pa.evaluate(() => document.documentElement.scrollWidth), 375, `${nombre}: la página no se corre de lado`);
       const m = await medirEncabezado(pa);
       revisar(m.titulo.visible && !m.titulo.recortado && m.titulo.lineas === 1, `${nombre}: «Parroquia en Vivo» entero y en una línea`);
-      revisar(m.nombre.visible && m.nombre.dentro, `${nombre}: se ve el nombre de quien entra`);
+      revisar(m.avatar.visible && m.avatar.dentro, `${nombre}: se ve el avatar de quien entra`);
     }
     // La tabla se desplaza dentro de su caja, no la página.
     await pa.goto(`${BASE}/editor/admin/coordinadores`, { timeout: 60_000 });
@@ -140,7 +136,7 @@ try {
     await pe.goto(`${BASE}/editor/admin`, { timeout: 60_000 });
     await pe.locator('h1').first().waitFor();
     revisar(!(await pe.locator('.pv-info', { hasText: AVISO_ADMIN }).isVisible()), 'en la computadora la caja no aparece');
-    igual(Math.round((await pe.locator('header.pv-encabezado').boundingBox()).height), 64, 'en la computadora el encabezado sigue en 64 px');
+    igual(Math.round((await pe.locator("header.pv-encabezado").boundingBox()).height), 56, "en la computadora el encabezado sigue en 56 px");
     await pe.context().close();
   } finally {
     await servicio.from('administradores').delete().eq('usuario_id', u.user.id);

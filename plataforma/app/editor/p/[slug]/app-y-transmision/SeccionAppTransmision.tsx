@@ -1,6 +1,5 @@
 'use client';
-// «App y transmisión» (etapa 3c, Decisiones 6, 8 y 9). Sin artboard: se arma con los componentes del
-// editor. Fuera del borrador: guarda al tocar Guardar, por las rutas de app/editor/api/[slug]/app/.
+// «App y transmisión» (etapa 3c, Decisiones 6, 8 y 9; tablero W-app-transmision). Fuera del borrador: guarda al tocar Guardar, por las rutas de app/editor/api/[slug]/app/.
 // La clave: el navegador la manda una vez y nunca la vuelve a recibir (solo `guardadaEn`); el campo se
 // vacía al guardar y `recordarFormulario` recibe `valor: null`, nunca el texto.
 // Sin type="password" (2026-11-23): con uno en la pantalla, Chrome la trataba como login y llenaba el servidor
@@ -8,7 +7,7 @@
 // La clave es texto tapado con `pv-campo-oculto` (-webkit-text-security).
 // La tarjeta «Facebook de la parroquia» (Tarea 6 del plan de Facebook en vivo) va arriba de todo, con los
 // artboards C1, C4 y D1; con `?error=no-invitada` la pantalla es D2. Solo recibe nombres, nunca tokens ni page_id.
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   type CalidadApp,
   type CampoApp,
@@ -16,19 +15,20 @@ import {
   type EstiloFinalApp,
   type FacebookApp,
 } from '../../../../../lib/app-transmision-reglas';
-import { fechaCompleta, fechaDiaMesCorta } from '../../../../../lib/fecha';
+import { fechaCompleta, formatearDiaMes } from '../../../../../lib/fecha';
 import { Boton, clasesBoton } from '../../../../componentes/Boton';
-import { CajaInfo } from '../../../../componentes/CajaInfo';
+import { Caja, CajaInfo } from '../../../../componentes/CajaInfo';
 import { CampoTexto } from '../../../../componentes/CampoTexto';
+import { Chip } from '../../../../componentes/Chip';
 import { Dialogo } from '../../../../componentes/Dialogo';
+import { Grupo } from '../../../../componentes/Grupo';
+import { Icono } from '../../../../componentes/Icono';
 import { Segmentado } from '../../../../componentes/Segmentado';
-import { Tarjeta } from '../../../../componentes/Tarjeta';
 import { useEnvio } from '../../../../componentes/useEnvio';
 import { CabezaSeccion } from '../CabezaSeccion';
 import { useBorrador } from '../ProveedorBorrador';
 
-export const TEXTO_APP =
-  'Lo que baja la app Parroquia en Vivo en los celulares de la parroquia. Se guarda al tocar Guardar y no pasa por Publicar: la app lo baja la próxima vez que se abre con internet.';
+export const TEXTO_APP = 'Lo que usa la app Parroquia en Vivo al transmitir. Se guarda al tocar Guardar; no hace falta publicar.';
 export const MENSAJE_GUARDADO_APP = 'Guardado. Los celulares lo bajan la próxima vez que abren la app con internet.';
 export const MENSAJE_SIN_LEER_APP = 'No se pudieron leer los ajustes de la app. Recarga la página.';
 const MENSAJE_SIN_CONEXION = 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo';
@@ -71,14 +71,30 @@ async function pedir(url: string, metodo: 'PUT' | 'DELETE', cuerpo?: unknown): P
 const FB_VACIO: FacebookApp = { estado: 'sin-conectar', cuenta: null, conectadoPor: null, conectadoEn: null, principal: null, extras: [] };
 
 function ChipEstadoFacebook({ estado }: { estado: FacebookApp['estado'] }) {
-  if (estado === 'conectado') return <span className="pv-chip pv-chip--verde">Conectado</span>;
-  if (estado === 'reconectar') return <span className="pv-chip pv-chip--ambar">Hay que volver a conectar</span>;
-  return <span className="pv-chip pv-chip--gris">Sin conectar</span>;
+  if (estado === 'conectado') return <Chip tono="verde">Conectado</Chip>;
+  if (estado === 'reconectar') return <Chip tono="ambar">Hay que volver a conectar</Chip>;
+  return <Chip tono="gris">Sin conectar</Chip>;
 }
 
-/** «También se puede mostrar en: Vicaría (marcada por defecto), Sector 3.» */
-const textoExtras = (extras: FacebookApp['extras']) =>
-  `También se puede mostrar en: ${extras.map((e) => (e.porDefecto ? `${e.nombre} (marcada por defecto)` : e.nombre)).join(', ')}.`;
+/** «Conectado por Ana el 26 de noviembre.», sin inventar lo que no se sabe. */
+function textoConexion(f: FacebookApp): string | undefined {
+  if (f.estado !== 'conectado') return undefined;
+  const por = f.conectadoPor ? ` por ${f.conectadoPor}` : '';
+  const cuando = f.conectadoEn ? ` el ${formatearDiaMes(f.conectadoEn)}` : '';
+  return `Conectado${por}${cuando}.`;
+}
+
+/** El círculo de Facebook con su azul: es su marca y no sigue el modo. */
+function IconoPagina() {
+  return (
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" className="apt-pagina-icono">
+      <circle cx="20" cy="20" r="20" fill="#1877F2" />
+      <g transform="translate(10 10) scale(.8333)" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M15 3h-2a4 4 0 0 0-4 4v3H7v4h2v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h2z" />
+      </g>
+    </svg>
+  );
+}
 
 export function SeccionAppTransmision({
   inicial,
@@ -147,28 +163,25 @@ export function SeccionAppTransmision({
 
   if (errorFacebook === 'no-invitada') {
     return (
-      <div className="pv-fbt-pantalla">
-        <a href={seccion} className="pv-fb-volver">
-          ‹ App y transmisión
-        </a>
-        <section role="alert" className="pv-fbt-no-invitada">
-          <h1 className="pv-fbt-titulo">{TITULO_FB_NO_INVITADA}</h1>
-          <p className="pv-fbt-no-invitada-texto">
+      <>
+        <CabezaSeccion migas={[{ texto: 'App y transmisión', href: seccion }, { texto: 'Facebook' }]} titulo={TITULO_FB_NO_INVITADA} />
+        <div className="apt-angosta" role="alert">
+          <Caja tono="aviso">
             Pide a Comunicaciones Parroquia Ciudad Arce que invite la cuenta de Facebook de la parroquia. Cuando la cuenta acepte la invitación en Facebook,
             vuelve a intentarlo.
-          </p>
-          <div className="pv-fbt-acciones">
-            {/* <a> y no <Link>: es una ruta que redirige a Facebook y no se debe precargar. */}
-            <a href={rutaConectar} className={clasesBoton()}>
-              Intentar de nuevo
-            </a>
-            <a href={seccion} className={clasesBoton('secundario')}>
-              Volver
-            </a>
-          </div>
-        </section>
-        <div className="pv-fbt-nota">Mientras tanto, la app sigue transmitiendo con la clave de transmisión de la parroquia.</div>
-      </div>
+          </Caja>
+        </div>
+        <div className="apt-acciones">
+          {/* <a> y no <Link>: es una ruta que redirige a Facebook y no se debe precargar. */}
+          <a href={rutaConectar} className={clasesBoton()}>
+            Intentar de nuevo
+          </a>
+          <a href={seccion} className={clasesBoton('fantasma')}>
+            Volver
+          </a>
+        </div>
+        <CajaInfo icono="phone">Mientras tanto, la app sigue transmitiendo con la clave de transmisión de la parroquia.</CajaInfo>
+      </>
     );
   }
 
@@ -176,9 +189,9 @@ export function SeccionAppTransmision({
     return (
       <>
         <CabezaSeccion titulo="App y transmisión" texto={TEXTO_APP} />
-        <div className="pv-alerta" role="alert">
+        <Caja tono="error" rol="alert">
           {MENSAJE_SIN_LEER_APP}
-        </div>
+        </Caja>
       </>
     );
   }
@@ -247,41 +260,47 @@ export function SeccionAppTransmision({
 
   const conCampo = !guardadaEn || reemplazando;
   const estadoFb = facebook?.estado ?? null;
+  const textoRespaldo = !facebook
+    ? undefined
+    : facebook.estado === 'conectado'
+      ? notaRespaldoConectado(facebook.principal)
+      : facebook.estado === 'reconectar'
+        ? NOTA_RESPALDO_RECONECTAR
+        : NOTA_RESPALDO_SIN_CONECTAR;
 
   return (
     <>
       {estadoFb === 'reconectar' && (
-        <div role="alert" className="pv-fbt-aviso">
+        <Caja tono="aviso" rol="alert">
           {AVISO_FB_RECONECTAR}
-        </div>
+        </Caja>
       )}
       <CabezaSeccion titulo="App y transmisión" texto={TEXTO_APP} />
-      <div className="pv-app-pila pv-app">
-        <Tarjeta como="section" etiqueta="Facebook de la parroquia" relleno={22}>
-          <div className="pv-fbt-tarjeta">
-            <div className="pv-fbt-cabeza">
-              <h2 className="pv-subtitulo pv-fbt-cabeza-titulo">Facebook de la parroquia</h2>
-              {estadoFb && <ChipEstadoFacebook estado={estadoFb} />}
-            </div>
+      <div className="apt-columnas">
+        <div className="apt-izquierda">
+          <Grupo
+            id="apt-facebook"
+            titulo="Facebook de la parroquia"
+            texto={facebook ? textoConexion(facebook) : undefined}
+            accion={estadoFb ? <ChipEstadoFacebook estado={estadoFb} /> : undefined}
+          >
             {errorFacebook === '1' && (
-              <div className="pv-alerta" role="alert">
+              <Caja tono="error" rol="alert">
                 {MENSAJE_FB_ERROR}
-              </div>
+              </Caja>
             )}
             {!facebook && (
-              <div className="pv-alerta" role="alert">
+              <Caja tono="error" rol="alert">
                 {MENSAJE_FB_SIN_LEER}
-              </div>
+              </Caja>
             )}
             {facebook?.estado === 'sin-conectar' && (
               <>
-                <p className="pv-fbt-texto">{TEXTO_FB_SIN_CONECTAR}</p>
-                <div>
+                <p className="apt-texto">{TEXTO_FB_SIN_CONECTAR}</p>
+                <div className="apt-acciones">
                   {/* <a> y no <Link>: es una ruta que redirige a Facebook y no se debe precargar. */}
                   <a id="fb-conectar" href={rutaConectar} className={clasesBoton()}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-                    </svg>
+                    <Icono nombre="facebook" tamano={18} />
                     Conectar con Facebook
                   </a>
                 </div>
@@ -290,32 +309,48 @@ export function SeccionAppTransmision({
             )}
             {facebook?.estado === 'conectado' && (
               <>
-                <div className="pv-fbt-cuenta">
-                  Con la cuenta {facebook.cuenta}
-                  {' · '}
-                  {facebook.conectadoPor ? `la conectó ${facebook.conectadoPor}` : 'conectada'}
-                  {facebook.conectadoEn ? ` el ${fechaDiaMesCorta(facebook.conectadoEn)}` : ''}
+                <div className="apt-pagina">
+                  <IconoPagina />
+                  <div className="apt-pagina-textos">
+                    <span className="apt-rotulo">Sale en</span>
+                    <span className="apt-pagina-principal">{facebook.principal ?? 'Todavía no elegiste dónde sale la misa.'}</span>
+                    <span className="apt-ayuda">Con la cuenta {facebook.cuenta}</span>
+                  </div>
                 </div>
-                <div className="pv-fbt-sale">
-                  <div className="pv-fbt-sale-rotulo">SALE EN</div>
-                  <div className="pv-fbt-sale-principal">{facebook.principal ?? 'Todavía no elegiste dónde sale la misa.'}</div>
-                  {facebook.extras.length > 0 && <div className="pv-fbt-sale-extras">{textoExtras(facebook.extras)}</div>}
-                </div>
-                <div className="pv-fbt-acciones">
-                  <Boton href={`${seccion}/facebook`}>Cambiar páginas</Boton>
-                  <a href={rutaConectar} className={clasesBoton('secundario')}>
+                {facebook.extras.map((e) => (
+                  <Fragment key={e.nombre}>
+                    <hr className="apt-linea" />
+                    <div className="apt-pagina">
+                      <span className="apt-pagina-icono">
+                        <Icono nombre="facebook" tamano={18} />
+                      </span>
+                      <div className="apt-pagina-textos">
+                        <span className="apt-pagina-nombre">{e.nombre}</span>
+                        <span className="apt-ayuda">También se puede mostrar aquí</span>
+                      </div>
+                      {e.porDefecto && <Chip tono="verde">Marcada por defecto</Chip>}
+                    </div>
+                  </Fragment>
+                ))}
+                <hr className="apt-linea" />
+                <div className="apt-acciones">
+                  <Boton variante="fantasma-peligro" className="apt-a-la-izquierda" onClick={() => setDesconectando(true)}>
+                    Desconectar
+                  </Boton>
+                  <a href={rutaConectar} className={clasesBoton('fantasma')}>
                     Volver a conectar
                   </a>
-                  <Boton variante="peligro" onClick={() => setDesconectando(true)}>
-                    Desconectar Facebook
+                  <Boton variante="secundario" href={`${seccion}/facebook`}>
+                    Cambiar páginas
+                    <Icono nombre="arrowr" />
                   </Boton>
                 </div>
               </>
             )}
             {facebook?.estado === 'reconectar' && (
               <>
-                <p className="pv-fbt-texto">{TEXTO_FB_RECONECTAR}</p>
-                <div>
+                <p className="apt-texto">{TEXTO_FB_RECONECTAR}</p>
+                <div className="apt-acciones">
                   <a href={rutaConectar} className={clasesBoton()}>
                     Volver a conectar
                   </a>
@@ -323,24 +358,46 @@ export function SeccionAppTransmision({
               </>
             )}
             {errorFb && (
-              <div className="pv-alerta" role="alert">
+              <Caja tono="error" rol="alert">
                 {errorFb}
-              </div>
+              </Caja>
             )}
-          </div>
-        </Tarjeta>
+          </Grupo>
 
-        <Tarjeta como="section" etiqueta="Clave de transmisión de respaldo" relleno={22}>
-          <div className="pv-app-pila">
-            <h2 className="pv-subtitulo">Clave de transmisión de respaldo</h2>
-            {facebook?.estado === 'sin-conectar' && <p className="pv-fbt-texto">{NOTA_RESPALDO_SIN_CONECTAR}</p>}
-            {facebook?.estado === 'conectado' && <CajaInfo>{notaRespaldoConectado(facebook.principal)}</CajaInfo>}
-            {facebook?.estado === 'reconectar' && <p className="pv-fbt-texto">{NOTA_RESPALDO_RECONECTAR}</p>}
+          <Grupo id="apt-video" titulo="Video y pantalla final">
+            <div className="apt-par">
+              <Segmentado<CalidadApp>
+                etiqueta="Calidad por defecto"
+                opciones={[
+                  { valor: '720p', texto: '720p · recomendada' },
+                  { valor: '1080p', texto: '1080p' },
+                ]}
+                valor={calidad}
+                onCambiar={setCalidad}
+                nota="720p aguanta mejor una señal débil."
+              />
+              <Segmentado<EstiloFinalApp>
+                etiqueta="Pantalla final"
+                opciones={[
+                  { valor: 'claro', texto: 'Claro' },
+                  { valor: 'azul', texto: 'Azul' },
+                ]}
+                valor={estilo}
+                onCambiar={setEstilo}
+                nota="Lo que queda al terminar."
+              />
+            </div>
+            <CajaInfo>Cada celular puede cambiar la calidad y elige su micrófono.</CajaInfo>
+          </Grupo>
+        </div>
+
+        <div className="apt-derecha">
+          <Grupo id="apt-clave" titulo="Clave de transmisión de respaldo" texto={textoRespaldo}>
             <CampoTexto
               id="app-servidor"
-              etiqueta="Servidor (lo muestra Facebook)"
+              etiqueta="Servidor"
               placeholder="rtmps://…"
-              ayuda="Empieza con rtmps://. Si lo dejas vacío, cada celular pone el suyo."
+              ayuda="Lo muestra Facebook y empieza con rtmps://. Si lo dejas vacío, cada celular pone el suyo."
               error={errores.servidor}
               value={servidor}
               spellCheck={false}
@@ -351,17 +408,18 @@ export function SeccionAppTransmision({
               }}
             />
             {conCampo ? (
-              <div className="pv-app-pila">
+              <>
                 <CampoTexto
                   id="app-clave"
-                  etiqueta="Clave de transmisión de la página"
+                  etiqueta="Clave"
+                  icono="lock"
                   type="text"
                   className="pv-campo-oculto"
                   autoComplete="off"
                   autoCapitalize="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  ayuda="Se escribe o se pega una vez. Después no se vuelve a mostrar."
+                  ayuda="Cópiala de Facebook › Herramientas de video en vivo. Se pega una vez y no se vuelve a mostrar."
                   error={errorClave}
                   value={clave}
                   onChange={(e) => {
@@ -369,13 +427,10 @@ export function SeccionAppTransmision({
                     setErrorClave(undefined);
                   }}
                 />
-                <div className="pv-app-fila">
-                  <Boton variante="secundario" ocupado={envioClave.ocupado} onClick={guardarLaClave}>
-                    {reemplazando ? 'Guardar la clave nueva' : 'Guardar la clave'}
-                  </Boton>
+                <div className="apt-acciones apt-acciones--fin">
                   {reemplazando && (
                     <Boton
-                      variante="secundario"
+                      variante="fantasma"
                       onClick={() => {
                         setReemplazando(false);
                         setClave('');
@@ -386,66 +441,56 @@ export function SeccionAppTransmision({
                       Cancelar
                     </Boton>
                   )}
+                  <Boton ocupado={envioClave.ocupado} onClick={guardarLaClave}>
+                    {reemplazando ? 'Guardar clave nueva' : 'Guardar clave'}
+                  </Boton>
                 </div>
-              </div>
+              </>
             ) : (
-              <div className="pv-app-fila pv-app-clave-guardada">
-                <span>Clave guardada el {fechaCompleta(guardadaEn as string)} ·</span>
-                <Boton id="app-reemplazar" variante="secundario" compacto onClick={() => setReemplazando(true)}>
-                  Reemplazar
-                </Boton>
-                <Boton variante="peligro" compacto onClick={() => setQuitando(true)}>
-                  Quitar
-                </Boton>
-              </div>
+              <>
+                <div className="pv-campo">
+                  <span className="pv-campo-etiqueta">Clave</span>
+                  {/* Puntos fijos: la clave nunca vuelve al navegador. */}
+                  <div className="apt-clave-guardada">
+                    <Icono nombre="lock" />
+                    <span aria-hidden="true">••••••••••••</span>
+                    <Boton id="app-reemplazar" variante="fantasma" compacto onClick={() => setReemplazando(true)}>
+                      Reemplazar
+                    </Boton>
+                  </div>
+                  <span className="pv-campo-ayuda">Clave guardada el {fechaCompleta(guardadaEn as string)}</span>
+                </div>
+                <div className="apt-acciones">
+                  <Boton variante="fantasma-peligro" onClick={() => setQuitando(true)}>
+                    Quitar
+                  </Boton>
+                </div>
+              </>
             )}
             {errorGeneralClave && (
-              <div className="pv-alerta" role="alert">
+              <Caja tono="error" rol="alert">
                 {errorGeneralClave}
-              </div>
+              </Caja>
             )}
-          </div>
-        </Tarjeta>
-
-        <Tarjeta como="section" etiqueta="Video y pantalla final" relleno={22} className="pv-app-video">
-          <div className="pv-app-pila">
-            <h2 className="pv-subtitulo">Video y pantalla final</h2>
-            <div>
-              <Segmentado<CalidadApp>
-                etiqueta="Calidad por defecto"
-                opciones={[
-                  { valor: '720p', texto: '720p · recomendado' },
-                  { valor: '1080p', texto: '1080p' },
-                ]}
-                valor={calidad}
-                onCambiar={setCalidad}
-              />
-              <p className="pv-campo-ayuda">Cada celular puede cambiarla.</p>
-            </div>
-            <Segmentado<EstiloFinalApp>
-              etiqueta="Pantalla final"
-              opciones={[
-                { valor: 'claro', texto: 'Claro' },
-                { valor: 'azul', texto: 'Azul' },
-              ]}
-              valor={estilo}
-              onCambiar={setEstilo}
-            />
-            <CajaInfo>El micrófono se elige en cada celular.</CajaInfo>
-          </div>
-        </Tarjeta>
-
-        <div className="pv-app-fila pv-app-guardar">
-          <Boton ocupado={envioAjustes.ocupado} onClick={guardarAjustes}>
-            Guardar
-          </Boton>
-          {estadoAjustes?.tipo === 'ok' && <span role="status">{estadoAjustes.texto}</span>}
+          </Grupo>
+          <CajaInfo icono="phone">Estos ajustes llegan a la app al abrirla.</CajaInfo>
         </div>
-        {estadoAjustes?.tipo === 'error' && (
-          <div className="pv-alerta" role="alert">
+      </div>
+
+      {estadoAjustes?.tipo === 'error' && (
+        <Caja tono="error" rol="alert">
+          {estadoAjustes.texto}
+        </Caja>
+      )}
+      <div className="apt-guardar">
+        {estadoAjustes?.tipo === 'ok' && (
+          <span role="status" className="apt-guardado">
             {estadoAjustes.texto}
-          </div>
+          </span>
         )}
+        <Boton ocupado={envioAjustes.ocupado} onClick={guardarAjustes}>
+          Guardar
+        </Boton>
       </div>
 
       <Dialogo abierto={desconectando} titulo="¿Desconectar Facebook?" onCerrar={() => setDesconectando(false)}>
@@ -453,7 +498,7 @@ export function SeccionAppTransmision({
           La app transmite con la clave de transmisión de respaldo hasta que vuelvas a conectar. Las páginas elegidas se mantienen.
         </p>
         <div className="pv-dialogo-acciones">
-          <Boton variante="secundario" onClick={() => setDesconectando(false)}>
+          <Boton variante="fantasma" onClick={() => setDesconectando(false)}>
             Cancelar
           </Boton>
           <Boton variante="peligro" ocupado={envioFb.ocupado} onClick={desconectarFacebook}>
@@ -465,7 +510,7 @@ export function SeccionAppTransmision({
       <Dialogo abierto={quitando} titulo="¿Quitar la clave?" onCerrar={() => setQuitando(false)}>
         <p className="pv-dialogo-texto">Los celulares que la usan la van a pedir la próxima vez que abran la app con internet.</p>
         <div className="pv-dialogo-acciones">
-          <Boton variante="secundario" onClick={() => setQuitando(false)}>
+          <Boton variante="fantasma" onClick={() => setQuitando(false)}>
             Cancelar
           </Boton>
           <Boton variante="peligro" ocupado={envioClave.ocupado} onClick={quitarLaClave}>

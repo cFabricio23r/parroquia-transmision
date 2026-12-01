@@ -38,17 +38,18 @@ try {
 
   console.log('Aviso vencido en ámbar');
   const revisarCaja = pa.locator('.pv-revisar');
+  await revisarCaja.waitFor({ timeout: 5000 }).catch(() => {});
   revisar(await revisarCaja.isVisible(), 'la sección muestra la caja «Revisar»');
   const textoCaja = (await revisarCaja.innerText()) ?? '';
   revisar(textoCaja.includes('El aviso «Colecta para el techo» ya terminó'), 'con el título del aviso vencido');
   revisar(textoCaja.includes('Ya no sale en la pantalla. Puedes borrarlo o cambiarle las fechas.'), 'y qué hacer');
   const filaColecta = pa.locator('.pv-aviso-fila').filter({ hasText: 'Colecta para el techo' });
   revisar(await filaColecta.locator('.pv-aviso-rango--vencido').isVisible(), 'la fila vencida tiene la fecha en ámbar');
-  const color = await filaColecta.locator('.pv-aviso-rango').evaluate((e) => getComputedStyle(e).color);
+  const color = await filaColecta.locator('.pv-aviso-rango').evaluate((e) => getComputedStyle(e, '::before').backgroundColor);
   // Se compara con el color real de las demás fechas (antes, con un gris fijo que el rediseño cambió).
   const colorDeLasDemas = await pa.locator('.pv-aviso-rango:not(.pv-aviso-rango--vencido)').first().evaluate((e) => getComputedStyle(e).color);
   igual(colorDeLasDemas, CLARO.textoSuave, 'las demás fechas van en el gris del texto suave');
-  igual(color, CLARO.ambar, 'la vencida va en ámbar');
+  igual(color, CLARO.ambar, 'la vencida lleva el punto ámbar de su chip');
   revisar(color !== colorDeLasDemas, `y no el gris de las demás (${color})`);
   igual(await pa.locator('.pv-aviso-rango--vencido').count(), 1, 'solo la vencida');
 
@@ -56,7 +57,7 @@ try {
   const titulo = pa.getByLabel('Título', { exact: true });
   await pa.getByRole('button', { name: 'Editar Inscripciones de catequesis' }).click();
   await titulo.fill('Inscripciones de catequesis 2027');
-  igual(await guardadoDice(pa), 'Sin guardar', 'el encabezado dice «Sin guardar»');
+  igual(await guardadoDice(pa), 'Cambios sin guardar', 'el encabezado dice «Cambios sin guardar»');
   revisar(await pa.getByText('Este aviso tiene cambios sin guardar.').isVisible(), 'y el formulario lo avisa');
 
   await pa.getByRole('button', { name: 'Editar Colecta para el techo' }).click();
@@ -72,7 +73,7 @@ try {
   revisar(pa.url().endsWith('/avisos'), 'ir a otra sección con el aviso sin guardar pregunta antes');
   await descartar.getByRole('button', { name: 'Seguir editando' }).click();
   igual(await pa.getByLabel('Título', { exact: true }).inputValue(), 'Inscripciones de catequesis 2027', 'y «Seguir editando» deja lo escrito');
-  igual(await guardadoDice(pa), 'Sin guardar', 'el encabezado sigue diciendo «Sin guardar»');
+  igual(await guardadoDice(pa), 'Cambios sin guardar', 'el encabezado sigue diciendo «Cambios sin guardar»');
 
   let dialogo = false;
   pa.on('dialog', async (d) => {
@@ -104,13 +105,13 @@ try {
   revisar(await borrar.isVisible(), '«Borrar aviso» abre la confirmación');
   revisar((await borrar.innerText()).includes('¿Borrar el aviso «Retiro de jóvenes»?'), 'que nombra el aviso');
   await borrar.getByRole('button', { name: 'Cancelar' }).click();
-  igual(await pa.getByRole('button', { name: 'Editar Retiro de jóvenes' }).count(), 1, '«Cancelar» no borra');
+  igual(await pa.getByRole('button', { name: 'Mover Retiro de jóvenes' }).count(), 1, '«Cancelar» no borra');
   await pa.waitForTimeout(1200);
   igual((await leerConfig(A.id)).avisos.length, 3, 'y la base sigue con 3');
   await pa.getByRole('button', { name: 'Mover Retiro de jóvenes' }).click();
   await pa.getByRole('menuitem', { name: 'Borrar aviso' }).click();
   await borrar.getByRole('button', { name: 'Sí, borrar' }).click();
-  igual(await pa.getByRole('button', { name: 'Editar Retiro de jóvenes' }).count(), 0, '«Sí, borrar» lo quita');
+  igual(await pa.getByRole('button', { name: 'Mover Retiro de jóvenes' }).count(), 0, '«Sí, borrar» lo quita');
   igual((await esperarEnBase(A.id, (c) => c.avisos.length === 2)).avisos.length, 2, 'y la base queda con 2');
 
   console.log('Lo escrito mientras sube una imagen');
@@ -133,10 +134,11 @@ try {
   const altDe = (n) => grupo(n).getByLabel('Descripción para lectores de pantalla (alt)');
 
   retener();
+  await pi.waitForLoadState('networkidle'); // sin hidratar, elegir el archivo no avisa a nadie
   await pi.locator('input[type=file][data-campo="logo-color"]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG });
   await grupo('Logo a color (opcional)').getByText('Subiendo…').waitFor();
   await altDe('Logo a color (opcional)').fill('Escudo a color');
-  await altDe('Logo blanco (PNG o SVG)').fill('Escudo en blanco');
+  await altDe('Logo blanco').fill('Escudo en blanco');
   revisar(await grupo('Logo a color (opcional)').getByText('Subiendo…').isVisible(), 'el alt se escribe mientras dice «Subiendo…»');
   soltar();
   const conColor = await esperarEnBase(I.id, (c) => typeof c.logos?.color?.src === 'string', 20_000);
@@ -145,16 +147,16 @@ try {
 
   retener();
   await pi.locator('input[type=file][data-campo="logo-blanco"]').setInputFiles({ name: 'logo2.png', mimeType: 'image/png', buffer: PNG });
-  await grupo('Logo blanco (PNG o SVG)').getByText('Subiendo…').waitFor();
-  await altDe('Logo blanco (PNG o SVG)').fill('Escudo nuevo');
-  revisar(await grupo('Logo blanco (PNG o SVG)').getByText('Subiendo…').isVisible(), 'el alt nuevo se escribe mientras dice «Subiendo…»');
+  await grupo('Logo blanco').getByText('Subiendo…').waitFor();
+  await altDe('Logo blanco').fill('Escudo nuevo');
+  revisar(await grupo('Logo blanco').getByText('Subiendo…').isVisible(), 'el alt nuevo se escribe mientras dice «Subiendo…»');
   soltar();
   const nuevo = await esperarEnBase(I.id, (c) => c.logos?.blanco?.src !== 'medios/logo-blanco-00000000.png', 20_000);
   await esperarGuardado(pi);
   const final = await leerConfig(I.id);
   revisar(final.logos.blanco.src !== 'medios/logo-blanco-00000000.png', `la imagen nueva entra (${nuevo.logos?.blanco?.src})`);
   igual(final.logos.blanco.alt, 'Escudo nuevo', 'con el alt escrito durante la subida (campo con imagen)');
-  igual(await altDe('Logo blanco (PNG o SVG)').inputValue(), 'Escudo nuevo', 'y el campo lo sigue mostrando');
+  igual(await altDe('Logo blanco').inputValue(), 'Escudo nuevo', 'y el campo lo sigue mostrando');
 
   console.log('Un dato que el servidor rechaza no frena lo demás');
   await pi.unroute('**/editor/api/*/imagen');
@@ -182,7 +184,7 @@ try {
   igual(conLugar.lugar, 'Otro lugar', 'el cambio de Identidad igual llega a la base');
   // jsonb reordena las claves: se comparan los campos.
   igual(JSON.stringify(conLugar.avisos.map((a) => [a.texto, a.desde, 'activo' in a])), JSON.stringify([['Aviso viejo', 'malo', false]]), 'y el bloque rechazado no se toca');
-  igual(await pm.locator('[role="status"].pv-guardado').textContent(), 'Sin guardar', 'el encabezado sigue diciendo «Sin guardar» por el aviso');
+  igual(await pm.locator('[role="status"].pv-guardado').textContent(), 'Cambios sin guardar', 'el encabezado sigue diciendo «Cambios sin guardar» por el aviso');
 } finally {
   await navegador.close();
   await limpiar();

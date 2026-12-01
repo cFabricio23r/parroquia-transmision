@@ -1,4 +1,4 @@
-// Registro de cambios (D3): cada acción como una frase, con su chip de tipo. Las funciones de texto son
+// Registro de cambios (D3): cada acción como una frase, con su parroquia y su tipo. Las funciones de texto son
 // puras; `listarRegistro` lee con el cliente de servicio (quien llama ya comprobó que es admin).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { TonoChip } from '../app/componentes/Chip';
@@ -48,53 +48,58 @@ export function chipRegistro(accion: string): { texto: 'Publicación' | 'Acceso'
 const texto = (v: unknown): string => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
 /**
- * La frase de una fila. `parroquia` es el nombre actual de la parroquia (null si se borró: se usa
- * `detalle.nombre` o «una parroquia eliminada»). `persona` da el nombre visible de un `usuario_id`
- * del detalle, o null si la cuenta ya no existe. Una acción desconocida se devuelve tal cual.
+ * La frase de una fila, sin la parroquia (tiene su columna). `persona` da el nombre visible de un
+ * `usuario_id` del detalle, o null si la cuenta ya no existe. Una acción desconocida se devuelve tal cual.
  */
-export function fraseRegistro(
-  f: { accion: string; detalle: Record<string, unknown>; parroquia: string | null },
-  persona: (usuarioId: string) => string | null,
-): string {
+export function fraseRegistro(f: { accion: string; detalle: Record<string, unknown> }, persona: (usuarioId: string) => string | null): string {
   const d = f.detalle ?? {};
-  const P = f.parroquia ?? (texto(d.nombre) || 'una parroquia eliminada');
   const quien = () => (typeof d.usuario_id === 'string' ? persona(d.usuario_id) : null) ?? 'una cuenta borrada';
   switch (f.accion) {
     case 'publicar':
-      return `Publicó ${P} · v${texto(d.numero)}`;
+      return `Publicó la versión ${texto(d.numero)}`;
     case 'restaurar':
-      return `Volvió a la versión ${texto(d.numero)} de ${P} · v${texto(d.nuevo)}`;
+      return `Volvió a la versión ${texto(d.numero)} y la publicó como versión ${texto(d.nuevo)}`;
     case 'invitar':
-      return `Invitó a ${texto(d.correo)} a ${P}`;
+      return `Invitó a ${texto(d.correo)}`;
     case 'aceptar_invitacion':
-      return d.rol === 'administrador' ? 'Aceptó la invitación de administrador' : `Aceptó la invitación a ${P}`;
+      return d.rol === 'administrador' ? 'Aceptó la invitación de administrador' : 'Aceptó la invitación';
     case 'asignar':
-      return `Asignó a ${quien()} a ${P}`;
+      return `Asignó a ${quien()}`;
     case 'quitar_acceso':
-      return `Quitó el acceso de ${quien()} a ${P}`;
+      return `Quitó el acceso de ${quien()}`;
     case 'anular_invitacion':
-      return `Anuló la invitación de ${texto(d.correo)} a ${P}`;
+      return `Anuló la invitación de ${texto(d.correo)}`;
     case 'crear_parroquia':
-      return `Creó ${P}`;
+      return 'Creó la parroquia';
     case 'desactivar':
-      return `Desactivó ${P}`;
+      return 'Desactivó la parroquia';
     case 'reactivar':
-      return `Reactivó ${P}`;
+      return 'Reactivó la parroquia';
     case 'cambiar_visible':
-      return d.visible === true ? `Mostró ${P} en la app` : `Quitó ${P} de la app`;
+      return d.visible === true ? 'Mostró la parroquia en la app' : 'Quitó la parroquia de la app';
     case 'cambiar_clave_transmision': {
       const verbo = d.cambio === 'quitar' ? 'Quitó' : d.cambio === 'reemplazar' ? 'Cambió' : 'Guardó';
-      return `${verbo} la clave de transmisión de ${P}`;
+      return `${verbo} la clave de transmisión`;
     }
     case 'cambiar_ajustes_app': {
       const campos = (Array.isArray(d.campos) ? d.campos : [])
         .filter((c): c is CampoApp => typeof c === 'string' && Object.prototype.hasOwnProperty.call(NOMBRES_CAMPOS_APP, c))
         .map((c) => NOMBRES_CAMPOS_APP[c]);
-      return campos.length ? `Cambió los ajustes de la app de ${P}: ${unirLista(campos)}` : `Cambió los ajustes de la app de ${P}`;
+      return campos.length ? `Cambió los ajustes de la app: ${unirLista(campos)}` : 'Cambió los ajustes de la app';
     }
     default:
       return f.accion;
   }
+}
+
+/**
+ * La columna Parroquia: su nombre actual; si se borró, `detalle.nombre` o «Parroquia eliminada»; «—» en lo
+ * que no es de ninguna (aceptar la invitación de administrador).
+ */
+export function parroquiaRegistro(f: { accion: string; detalle: Record<string, unknown>; parroquia: string | null }): string {
+  if (f.parroquia) return f.parroquia;
+  if (f.accion === 'aceptar_invitacion' && f.detalle?.rol === 'administrador') return '—';
+  return texto(f.detalle?.nombre) || 'Parroquia eliminada';
 }
 
 /** Quién (Decisión 17): el nombre visible más « (admin)» si hoy es administrador; sin usuario, «—». */
@@ -110,6 +115,7 @@ export interface FilaRegistro {
   cuando: string;
   quien: string;
   frase: string;
+  parroquia: string;
   chip: { texto: string; tono: TonoChip };
 }
 
@@ -165,10 +171,12 @@ export async function listarRegistro(servicio: SupabaseClient, filtroParroquiaId
       en: f.en,
       cuando: cuandoRegistro(f.en, ahora),
       quien: quienRegistro(p && f.usuario_id ? { ...p, esAdmin: admins.has(f.usuario_id) } : null),
-      frase: fraseRegistro(
-        { accion: f.accion, detalle: f.detalle ?? {}, parroquia: f.parroquia_id ? (nombreParroquia.get(f.parroquia_id) ?? null) : null },
-        visible,
-      ),
+      frase: fraseRegistro({ accion: f.accion, detalle: f.detalle ?? {} }, visible),
+      parroquia: parroquiaRegistro({
+        accion: f.accion,
+        detalle: f.detalle ?? {},
+        parroquia: f.parroquia_id ? (nombreParroquia.get(f.parroquia_id) ?? null) : null,
+      }),
       chip: chipRegistro(f.accion) ?? { texto: f.accion, tono: 'gris' },
     };
   });

@@ -51,7 +51,7 @@ describe('CampoClave', () => {
     expect(h).toContain('type="password"');
     expect(h).toContain('aria-pressed="false"');
     expect(h).toContain('aria-controls="clave"');
-    expect(h).toContain('>Mostrar contraseña</button>');
+    expect(h).toMatch(/aria-label="Mostrar contraseña"[^>]*>Mostrar<\/button>/);
     expect(h).toContain('autoComplete="current-password"');
   });
   it('con error lo ata al input', () => {
@@ -68,14 +68,14 @@ describe('ListaRequisitos', () => {
       <ListaRequisitos
         requisitos={[
           { texto: 'Al menos 8 caracteres', cumplido: true },
-          { texto: 'Las dos son iguales', cumplido: false },
+          { texto: 'Las dos contraseñas coinciden', cumplido: false },
         ]}
       />,
     );
     expect(h).toContain('aria-live="polite"');
     expect(h).toContain('Al menos 8 caracteres<span class="pv-solo-lectores"> (cumplido)</span>');
-    expect(h).toContain('Las dos son iguales<span class="pv-solo-lectores"> (falta)</span>');
-    expect(h).toContain('d="M5 12l5 5 9-10"');
-    expect(h).toContain('r="7"');
+    expect(h).toContain('Las dos contraseñas coinciden<span class="pv-solo-lectores"> (falta)</span>');
+    expect(h).toContain('stroke-width="3"');
+    expect(h).toContain('r="9"');
   });
 });

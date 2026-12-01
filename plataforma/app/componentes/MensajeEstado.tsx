@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Icono } from './Icono';
 import { MENSAJES_ACCESO, type CodigoMensajeAcceso } from '../../lib/mensajes-acceso';
 
 /**
@@ -35,9 +36,11 @@ export function MensajeEstado({
   const m = MENSAJES_ACCESO[codigo];
   const Titulo = nivel === 1 ? 'h1' : 'h2';
   return (
-    <div ref={ref} id={id} className={incrustado ? 'pv-mensaje pv-mensaje--incrustado' : 'pv-mensaje'} role={rol} tabIndex={-1}>
+    <div ref={ref} id={id} className={incrustado ? `pv-mensaje pv-mensaje--incrustado pv-mensaje--${m.tono}` : 'pv-mensaje'} role={rol} tabIndex={-1}>
       <div className="pv-mensaje-cabeza">
-        <span className={`pv-mensaje-punto pv-mensaje-punto--${m.tono}`} aria-hidden="true" />
+        <span className={`pv-mensaje-punto pv-mensaje-punto--${m.tono}`} aria-hidden="true">
+          <Icono nombre={m.tono === 'azul' || m.tono === 'gris' ? 'info' : 'alert'} />
+        </span>
         <Titulo className="pv-mensaje-titulo">{m.titulo}</Titulo>
       </div>
       <p className="pv-mensaje-texto">{m.texto}</p>

@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 export interface ColumnaTabla {
   titulo: string;
   ancho: string;
+  /** Cifras: título y celdas a la derecha. */
+  derecha?: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ export function Tabla({
     <div role="table" aria-label={etiqueta} className={['pv-tabla', className].filter(Boolean).join(' ')}>
       <div role="row" className="pv-tabla-fila pv-tabla-cabecera" style={grilla}>
         {columnas.map((c, i) => (
-          <span key={i} role="columnheader">
+          <span key={i} role="columnheader" className={c.derecha ? 'pv-tabla-derecha' : undefined}>
             {c.titulo}
           </span>
         ))}
@@ -33,7 +35,7 @@ export function Tabla({
       {filas.map((f) => (
         <div key={f.clave} role="row" className="pv-tabla-fila" style={grilla}>
           {f.celdas.map((c, i) => (
-            <span key={i} role="cell">
+            <span key={i} role="cell" className={columnas[i]?.derecha ? 'pv-tabla-derecha' : undefined}>
               {c}
             </span>
           ))}

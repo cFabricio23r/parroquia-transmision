@@ -14,6 +14,8 @@ export function CampoImagenBorrador({
   id,
   etiqueta,
   opcional,
+  ayuda,
+  fondo,
   campo,
   valor,
   textoVacio,
@@ -23,6 +25,8 @@ export function CampoImagenBorrador({
   id: string;
   etiqueta: string;
   opcional?: boolean;
+  ayuda?: string;
+  fondo?: 'cuadros' | (string & {});
   campo: string;
   valor: ValorImagen | undefined;
   textoVacio: string;
@@ -62,7 +66,11 @@ export function CampoImagenBorrador({
         id={id}
         etiqueta={etiqueta}
         opcional={opcional}
-        src={src ? (urls[src] ?? null) : null}
+        // Sin URL firmada (no está entre las imágenes del borrador) se prueba la publicada, como hace la vista previa.
+        src={src ? (urls[src] ?? `/${datos.slug}/${src}`) : null}
+        archivo={src ? src.split('/').pop() : undefined}
+        ayuda={ayuda}
+        fondo={fondo}
         textoVacio={textoVacio}
         alt={alt}
         onAlt={(v) => (src ? onCambiar({ src, alt: v }) : setAltSinImagen(v))}

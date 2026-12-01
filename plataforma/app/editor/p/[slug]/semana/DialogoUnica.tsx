@@ -1,10 +1,10 @@
 'use client';
-// «+ Una transmisión»: fecha, hora, tipo y campos.
+// «Agregar transmisión › Una sola vez»: fecha, hora, tipo y campos.
 import { useEffect, useState } from 'react';
 import { CampoTexto } from '../../../../componentes/CampoTexto';
-import { Dialogo } from '../../../../componentes/Dialogo';
 import { SEMANA, type TipoCampos } from '../../../../../lib/semana';
-import { CamposTransmision, PieDialogo, SelectTipo, type Guardar } from './CamposTransmision';
+import { Cajon } from './Cajon';
+import { CamposTransmision, PieGuardar, SelectTipo, type Guardar } from './CamposTransmision';
 
 export function DialogoUnica({
   abierto,
@@ -42,14 +42,20 @@ export function DialogoUnica({
   };
 
   return (
-    <Dialogo abierto={abierto} titulo="Una transmisión (una sola vez)" onCerrar={onCerrar} ancho={520}>
-      <div className="pv-fila-campos sem-fila">
+    <Cajon
+      abierto={abierto}
+      titulo="Una transmisión"
+      texto="Solo ese día."
+      error={error}
+      onCerrar={onCerrar}
+      pie={<PieGuardar ocupado={ocupado} onCerrar={onCerrar} onGuardar={() => void guardar()} />}
+    >
+      <div className="sem-fila">
         <CampoTexto id="sem-unica-fecha" etiqueta="Fecha de la transmisión" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
         <CampoTexto id="sem-unica-hora" etiqueta="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
       </div>
       <SelectTipo id="sem-unica-tipo" valor={tipo} disponibles={disponibles} onCambiar={setTipo} />
       <CamposTransmision tipo={SEMANA.tipoDeClave(disponibles, tipo)} datos={datos} onCambiar={setDatos} />
-      <PieDialogo error={error} ocupado={ocupado} onCerrar={onCerrar} onGuardar={() => void guardar()} />
-    </Dialogo>
+    </Cajon>
   );
 }

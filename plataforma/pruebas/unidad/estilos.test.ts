@@ -46,6 +46,13 @@ const COLORES: [string, string, string][] = [
   ['--pv-velo', 'rgba(5,23,51,.5)', 'rgba(2,8,20,.74)'],
   ['--pv-sombra-acceso', '0 1px 2px rgba(5,23,51,.05), 0 12px 28px -14px rgba(5,23,51,.18)', '0 16px 40px -12px rgba(2,8,20,.7), inset 0 1px 0 rgba(255,255,255,.05)'],
   ['--pv-sombra-dialogo', '0 20px 50px rgba(5,23,51,.25)', '0 24px 60px rgba(2,8,20,.8)'],
+  ['--pv-encabezado', '#FFFFFF', '#061224'],
+  ['--pv-perilla', '#FFFFFF', '#FFFFFF'],
+  ['--pv-dialogo', '#FFFFFF', '#122543'],
+  ['--pv-dialogo-borde', '#D9E7F5', '#4A6796'],
+  ['--pv-sombra-segmento', 'rgba(0,0,0,.2)', 'rgba(0,0,0,.2)'],
+  ['--pv-ver-logo-oscuro', 'none', 'block'],
+  ['--pv-ver-logo-claro', 'block', 'none'],
   ['--pv-iso-a', '#0B4EA2', '#F1F6FB'],
   ['--pv-iso-b', '#0A90D1', '#F1F6FB'],
   ['--pv-vivo', '#D92D20', '#FF5449'],
@@ -53,10 +60,9 @@ const COLORES: [string, string, string][] = [
 
 /** Variables que valen lo mismo en los dos modos: se declaran una sola vez, en :root. */
 const FIJAS: [string, string][] = [
-  ['--pv-encabezado', 'var(--pv-superficie)'],
   ['--pv-encabezado-sub', 'var(--pv-texto-suave)'],
-  ['--pv-avatar', 'var(--pv-primario)'],
-  ['--pv-menu-activo', 'var(--pv-primario-suave)'],
+  ['--pv-avatar', 'var(--pv-primario-suave)'],
+  ['--pv-menu-activo', 'var(--pv-superficie-2)'],
   ['--pv-radio-chico', '4px'],
   ['--pv-radio-medio', '8px'],
   ['--pv-radio-grande', '12px'],
@@ -228,9 +234,9 @@ describe('zona de toque de 44 px en enlaces y «Mostrar contraseña» (plan 2, r
     expect(after).toMatch(/position:\s*absolute/);
     expect(after).toMatch(/height:\s*44px/);
   });
-  it('«Mostrar contraseña» no sube su zona sobre el campo: arranca en el gap de 6 px (revisión fix2: la zona es el botón)', () => {
-    expect(regla('.pv-mostrar-clave')).toMatch(/margin-top:\s*-6px/);
-    expect(regla('.pv-mostrar-clave')).toMatch(/min-height:\s*44px/);
+  it('«Mostrar» va dentro del campo: 28 px dibujados y 44 de zona de toque', () => {
+    expect(regla('.pv-mostrar-clave')).toMatch(/min-height:\s*28px/);
+    expect(regla('.pv-mostrar-clave::after')).toMatch(/inset:\s*-8px 0/);
     expect(regla('.pv-campo-clave')).toMatch(/gap:\s*6px/);
   });
 });
@@ -244,10 +250,13 @@ const HOJAS = [
   'app/estilos/marco.css',
   'app/estilos/editor-marco.css',
   'app/estilos/editor-estilo.css',
+  'app/estilos/fiel-parroquia.css',
+  'app/estilos/fiel-pantallas.css',
+  'app/estilos/fiel-semana.css',
+  'app/estilos/fiel-general.css',
   'app/estilos/facebook.css',
   'app/estilos/publicar.css',
   'app/estilos/admin.css',
-  'app/editor/p/[slug]/semana/semana.css',
 ];
 
 /**
@@ -307,11 +316,11 @@ describe('formas del rediseño', () => {
     expect(regla('.pv-boton--secundario')).toMatch(/background:\s*transparent/);
     expect(regla('.pv-boton--secundario')).toMatch(/border:\s*1px solid var\(--pv-borde-fuerte\)/);
   });
-  it('campos de 44 px con borde fuerte y fondo de superficie', () => {
+  it('campos de 40 px con borde fuerte y el fondo de la página', () => {
     const campo = css.match(/\.pv-campo-control,\s*\.pv-campo-select\s*\{([^}]*)\}/)?.[1] ?? '';
-    expect(campo).toMatch(/min-height:\s*44px/);
+    expect(campo).toMatch(/min-height:\s*40px/);
     expect(campo).toMatch(/border:\s*1px solid var\(--pv-borde-fuerte\)/);
-    expect(campo).toMatch(/background:\s*var\(--pv-superficie\)/);
+    expect(campo).toMatch(/background:\s*var\(--pv-fondo\)/);
     expect(campo).toMatch(/border-radius:\s*var\(--pv-radio-medio\)/);
   });
   it('chips discretos: radio chico, borde de 1 px y un punto del color del estado', () => {
@@ -320,12 +329,12 @@ describe('formas del rediseño', () => {
     expect(regla('.pv-chip::before')).toMatch(/border-radius:\s*50%/);
     expect(regla('.pv-chip::before')).toMatch(/background:\s*currentColor/);
   });
-  it('tarjetas y diálogos con radio grande y fondo de superficie; cabecera de tabla en superficie-2', () => {
+  it('tarjetas y diálogos con radio grande y su fondo; la cabecera de la tabla, sin fondo y con la línea fuerte', () => {
     expect(regla('.pv-tarjeta')).toMatch(/border-radius:\s*var\(--pv-radio-grande\)/);
     expect(regla('.pv-tarjeta')).toMatch(/background:\s*var\(--pv-superficie\)/);
     expect(regla('.pv-dialogo')).toMatch(/border-radius:\s*var\(--pv-radio-grande\)/);
-    expect(regla('.pv-dialogo')).toMatch(/background:\s*var\(--pv-superficie\)/);
-    expect(regla('.pv-tabla-cabecera')).toMatch(/background:\s*var\(--pv-superficie-2\)/);
+    expect(regla('.pv-dialogo')).toMatch(/background:\s*var\(--pv-dialogo\)/);
+    expect(regla('.pv-tabla-cabecera')).toMatch(/border-bottom-color:\s*var\(--pv-borde-fuerte\)/);
   });
   it('los títulos de página van en Newsreader 600', () => {
     const titulos: [string, string][] = [
@@ -334,8 +343,6 @@ describe('formas del rediseño', () => {
       ['app/estilos/marco.css', '.pv-elegir-titulo'],
       ['app/estilos/marco.css', '.pv-muestrario-titulo'],
       ['app/estilos/editor-marco.css', '.pv-seccion-titulo'],
-      ['app/estilos/facebook.css', '.pv-fb-titulo'],
-      ['app/estilos/facebook.css', '.pv-fbt-titulo'],
       ['app/estilos/admin.css', '.pv-admin-titulo'],
     ];
     for (const [hoja, selector] of titulos) {
@@ -354,22 +361,23 @@ describe('formas del rediseño', () => {
     expect(r).toMatch(/background:\s*var\(--pv-encabezado\)/);
     expect(r).toMatch(/color:\s*var\(--pv-texto\)/);
     expect(r).toMatch(/border-bottom:\s*1px solid var\(--pv-borde\)/);
-    expect(reglaDe(marco, '.pv-avatar')).toMatch(/color:\s*var\(--pv-sobre-primario\)/);
+    expect(reglaDe(marco, '.pv-avatar')).toMatch(/color:\s*var\(--pv-primario-texto\)/);
     // La marca Visor reemplazó al logo PNG blanco: ya no hay ni su regla ni la variable de su fondo.
     expect(marco).not.toContain('.pv-encabezado-logo');
     expect(leer('app/estilos/tokens.css')).not.toContain('--pv-logo-fondo');
   });
-  it('la franja: 64 px, y el título en la letra de títulos con «en Vivo» en cursiva 500', () => {
+  it('la franja: 56 px, y el título en la letra de títulos con «en Vivo» en cursiva 500', () => {
     const marco = leer('app/estilos/marco.css');
-    expect(reglaDe(marco, '.pv-encabezado')).toMatch(/height:\s*64px/);
+    expect(reglaDe(marco, '.pv-encabezado')).toMatch(/height:\s*56px/);
     expect(reglaDe(marco, '.pv-encabezado-titulo')).toMatch(/font-family:\s*var\(--pv-letra-titulo\)/);
     expect(reglaDe(marco, '.pv-encabezado-titulo em')).toMatch(/font-style:\s*italic/);
     expect(reglaDe(marco, '.pv-encabezado-titulo em')).toMatch(/font-weight:\s*500/);
   });
   it('acceso: dos columnas desde 900 px, una por debajo', () => {
     const marco = leer('app/estilos/marco.css');
-    expect(reglaDe(marco, '.pv-acceso-marco')).toMatch(/display:\s*grid/);
-    expect(marco).toMatch(/@media \(max-width: 899px\)\s*\{[^@]*\.pv-acceso-marco\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/);
+    expect(reglaDe(marco, '.pv-acceso-marco')).toMatch(/display:\s*flex/);
+    expect(reglaDe(marco, '.pv-acceso-panel')).toMatch(/width:\s*560px/);
+    expect(marco).toMatch(/@media \(max-width: 899px\)\s*\{\s*\.pv-acceso-panel \{ display: none; \}/);
   });
   it('las vistas previas no siguen el modo: fondo fijo y color-scheme propio (si no, Chrome les pone fondo opaco)', () => {
     const marco = leer('app/estilos/editor-marco.css');

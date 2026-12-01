@@ -177,6 +177,10 @@ function fraseLista(borrador: Config, id: IdSeccion): string {
       if (diseno === 'minimal') return `Diseño Minimal, tipografía ${tipo}.`;
       return `Diseño ${nombreDiseno(diseno)}, tipografía ${tipo}, esquinas ${esquinas}.`;
     }
+    case 'titulos': {
+      const n = lista(borrador.titulosCamara).length;
+      return n === 0 ? 'Sin títulos: se usa el del tipo.' : `${plural(n, 'título', 'títulos')}.`;
+    }
     case 'tipos': {
       // Plan 4, Decisión 16: cuenta filas de la tabla (el grupo de la novena es una), más los propios.
       const t = esObjeto(borrador.tipos) ? borrador.tipos : {};

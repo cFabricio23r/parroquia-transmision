@@ -43,11 +43,13 @@ export function FormNuevaClave({ correo }: { correo: string }) {
 
   return (
     // noValidate: la validación es la nuestra («Contraseña que no sirve»), no el globo del navegador.
-    <form onSubmit={enviar} noValidate>
-      <h1 className="pv-titulo-acceso">Crea una contraseña nueva</h1>
-      <p className="pv-texto-acceso">
-        Para <b>{correo}</b>.
-      </p>
+    <form method="post" onSubmit={enviar} noValidate>
+      <div className="pv-acceso-cabeza">
+        <h1 className="pv-titulo-acceso">Contraseña nueva</h1>
+        <p className="pv-texto-acceso">
+          Para <b>{correo}</b>
+        </p>
+      </div>
       {noSirve > 0 && <MensajeEstado key={noSirve} codigo="clave-no-sirve" incrustado rol="alert" enfocar />}
       {fallos > 0 && <MensajeEstado key={`f${fallos}`} codigo="sin-conexion" incrustado rol="alert" enfocar />}
       {errorServidor && (
@@ -65,7 +67,7 @@ export function FormNuevaClave({ correo }: { correo: string }) {
         error={distintas ? MENSAJE_CLAVES_NO_IGUALES : undefined}
       />
       <ListaRequisitos requisitos={requisitosClave(clave, repetida)} />
-      <Boton type="submit" anchoCompleto ocupado={ocupado}>
+      <Boton type="submit" anchoCompleto grande ocupado={ocupado}>
         Guardar y entrar
       </Boton>
     </form>

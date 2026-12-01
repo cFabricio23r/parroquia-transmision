@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { CREDITO } from '../../lib/sitio/contenido';
 import { BotonTema } from '../sitio/BotonTema';
 import { clasesBoton } from './Boton';
+import { Icono } from './Icono';
 import { Visor } from './Marcas';
 
 export interface UsuarioEncabezado {
@@ -16,51 +16,67 @@ export interface PublicarEncabezado {
   actual?: boolean;
 }
 
-const SUBTITULO = CREDITO;
+/** La parroquia que se edita: su nombre y su logo. Con `href` se puede cambiar de parroquia. */
+export interface ParroquiaEncabezado {
+  nombre: string;
+  logo?: ReactNode;
+  href?: string;
+}
 
 /** El id del <main> de cada página: el destino de «Saltar al contenido». Va con `tabIndex={-1}`. */
 export const ID_CONTENIDO = 'pv-contenido';
 
-/**
- * Barra de arriba (64 px, fondo de superficie con línea abajo): la marca Visor y «Parroquia en Vivo» con su
- * subtítulo; a la derecha, el botón de modo claro/oscuro y, con `usuario`, el nombre y el avatar, que enlazan
- * a Mi cuenta (Decisión 5). En el editor (`variante="editor"`) van antes el estado del guardado y el chip del
- * borrador (`chip`) y, con `publicar`, el botón «Revisar y publicar». En las pantallas de acceso no hay usuario.
- * Antes de todo, el enlace «Saltar al contenido» (solo se ve con el foco), que lleva al <main> de la página.
- */
-export function Encabezado({
-  subtitulo = SUBTITULO,
-  usuario,
-  enlaceInicio,
-  variante = 'general',
-  chip,
-  publicar,
-}: {
-  subtitulo?: string;
-  usuario?: UsuarioEncabezado;
-  enlaceInicio?: boolean;
-  variante?: 'general' | 'editor';
-  chip?: ReactNode;
-  publicar?: PublicarEncabezado;
-}) {
-  const marca = (
+/** Lo primero que recibe el foco: salta la barra (y el menú) hasta el contenido. Solo se ve enfocado. */
+export function SaltarAlContenido() {
+  return (
+    <a href={`#${ID_CONTENIDO}`} className="pv-saltar pv-solo-lectores pv-solo-lectores--foco">
+      Saltar al contenido
+    </a>
+  );
+}
+
+/** La marca: el Visor y «Parroquia en Vivo». */
+export function Marca({ visor = 24, clase }: { visor?: number; clase?: string }) {
+  return (
     <>
-      <Visor tamano={30} />
-      <span className="pv-encabezado-titulos">
-        <span className="pv-encabezado-titulo">
-          Parroquia <em>en Vivo</em>
-        </span>
-        <span className="pv-encabezado-sub">{subtitulo}</span>
+      <Visor tamano={visor} />
+      <span className={clase ? `pv-encabezado-titulo ${clase}` : 'pv-encabezado-titulo'}>
+        Parroquia <em>en Vivo</em>
       </span>
     </>
   );
+}
+
+/**
+ * Barra de arriba (56 px, línea abajo): la marca; en el editor, la parroquia (`parroquia`) y, en la
+ * administración, `titulo`. A la derecha, en el editor, el estado del borrador (`chip`) y los enlaces
+ * (`acciones`); después el botón de modo, «Revisar y publicar» (`publicar`) y el avatar, que lleva a Mi cuenta
+ * (Decisión 5; su nombre va en la etiqueta accesible). Antes de todo, «Saltar al contenido».
+ */
+export function Encabezado({
+  usuario,
+  enlaceInicio,
+  variante = 'general',
+  parroquia,
+  titulo,
+  chip,
+  acciones,
+  publicar,
+}: {
+  usuario?: UsuarioEncabezado;
+  enlaceInicio?: boolean;
+  variante?: 'general' | 'editor';
+  parroquia?: ParroquiaEncabezado;
+  titulo?: string;
+  chip?: ReactNode;
+  acciones?: ReactNode;
+  publicar?: PublicarEncabezado;
+}) {
+  const marca = <Marca />;
   const enEditor = variante === 'editor';
   return (
     <header className={usuario ? `pv-encabezado pv-encabezado--${variante}` : 'pv-encabezado'}>
-      {/* Lo primero que recibe el foco: salta la barra (y el menú) hasta el contenido. Solo se ve enfocado. */}
-      <a href={`#${ID_CONTENIDO}`} className="pv-saltar pv-solo-lectores pv-solo-lectores--foco">
-        Saltar al contenido
-      </a>
+      <SaltarAlContenido />
       {enlaceInicio ? (
         <Link href="/editor" className="pv-marca">
           {marca}
@@ -68,8 +84,35 @@ export function Encabezado({
       ) : (
         <div className="pv-marca">{marca}</div>
       )}
+      {parroquia && (
+        <>
+          <span className="pv-encabezado-linea" aria-hidden="true" />
+          {parroquia.href ? (
+            <Link href={parroquia.href} className="pv-encabezado-parroquia" title="Cambiar de parroquia">
+              {parroquia.logo}
+              <span className="pv-encabezado-parroquia-nombre">{parroquia.nombre}</span>
+              <span className="pv-solo-lectores">: cambiar de parroquia</span>
+              <Icono nombre="chev" tamano={14} clase="pv-icono--suave" />
+            </Link>
+          ) : (
+            <span className="pv-encabezado-parroquia">
+              {parroquia.logo}
+              <span className="pv-encabezado-parroquia-nombre">{parroquia.nombre}</span>
+            </span>
+          )}
+        </>
+      )}
+      {titulo && (
+        <>
+          <span className="pv-encabezado-linea" aria-hidden="true" />
+          <span className="pv-encabezado-contexto">{titulo}</span>
+        </>
+      )}
       <div className={usuario ? `pv-encabezado-acciones pv-usuario-zona pv-usuario-zona--${variante}` : 'pv-encabezado-acciones'}>
         {usuario && enEditor && chip}
+        {usuario && enEditor && chip && acciones && <span className="pv-encabezado-linea pv-encabezado-linea--acciones" aria-hidden="true" />}
+        {usuario && acciones}
+        <BotonTema className={clasesBoton('fantasma', true, false, 'pv-boton-icono')} />
         {usuario && enEditor && publicar && (
           <Link
             href={publicar.href}
@@ -79,10 +122,8 @@ export function Encabezado({
             Revisar y publicar
           </Link>
         )}
-        <BotonTema className={clasesBoton('secundario', false, false, 'pv-boton-icono')} />
         {usuario && (
           <Link href="/editor/cuenta" className={`pv-usuario pv-usuario--${variante}`} aria-label={`Mi cuenta: ${usuario.etiqueta}`} title={usuario.etiqueta}>
-            <span className="pv-usuario-etiqueta">{usuario.etiqueta}</span>
             <span className="pv-avatar" aria-hidden="true">
               {usuario.inicial}
             </span>

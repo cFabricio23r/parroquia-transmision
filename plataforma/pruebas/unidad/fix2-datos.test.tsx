@@ -40,7 +40,7 @@ describe('CampoSelect con error', () => {
     );
     expect(h).toContain('aria-describedby="mes-ayuda mes-error"');
     expect(h).toContain('aria-invalid="true"');
-    expect(h).toContain('<span id="mes-error" class="pv-campo-error">Falta el mes de la fiesta.</span>');
+    expect(h).toMatch(/<span id="mes-error" class="pv-campo-error"><svg[^]*Falta el mes de la fiesta\.<\/span>/);
   });
 });
 
@@ -48,7 +48,8 @@ describe('CampoImagen con «falta»', () => {
   it('muestra el «Falta …» sin role=alert y lo ata al grupo', () => {
     const h = html(<CampoImagen id="logo" etiqueta="Logo" textoVacio="logo" alt="" onAlt={() => {}} onCambiar={() => {}} falta="Falta el logo blanco." />);
     expect(h).toContain('aria-describedby="logo-falta"');
-    expect(h).toContain('<span id="logo-falta" class="pv-campo-error">Falta el logo blanco.</span>');
+    expect(h).toMatch(/<span id="logo-falta" class="pv-campo-error"><svg[^]*Falta el logo blanco\.<\/span>/);
+    expect(h).not.toContain('role="alert"');
   });
 });
 
@@ -60,7 +61,7 @@ describe('título del iframe de la vista previa', () => {
     expect(titulo('pantallas/portada')).toBe('Vista previa: Portada de la fiesta');
     expect(titulo('pantallas/evento')).toBe('Vista previa: Portada de evento');
     expect(titulo('pantallas/produccion')).toBe('Vista previa: Producción');
-    expect(titulo('pantallas/envivo')).toBe('Vista previa: Capa EN VIVO');
+    expect(titulo('pantallas/envivo')).toBe('Vista previa: Cámara');
     expect(titulo('rotulos')).toBe('Vista previa: Rótulos');
   });
 });

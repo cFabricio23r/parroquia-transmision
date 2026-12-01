@@ -142,7 +142,6 @@ function rotulos(p: Config, b: Config): string[] {
   if (pos(a) !== pos(d)) frases.push(`Posición de rótulos: ${pos(d)}`);
   if (distinto(a.logoEsquina, d.logoEsquina)) frases.push('Logo en la esquina');
   if (distinto(a.cargos, d.cargos)) frases.push('Cargos sugeridos');
-  if (distinto(lista(p.titulosCamara), lista(b.titulosCamara))) frases.push('Títulos en cámara');
   return frases;
 }
 
@@ -257,6 +256,7 @@ export function cambiosEntre(publicada: object | null, borrador: object, nombres
     patrono: patrono(p, b),
     pantallas: pantallas(p, b),
     rotulos: rotulos(p, b),
+    titulos: distinto(lista(p.titulosCamara), lista(b.titulosCamara)) ? ['Títulos en cámara'] : [],
     transicion: transicion(p, b),
     tipos: tipos(p, b, nombresTipos),
     galeria: galeria(p, b),
@@ -267,7 +267,7 @@ export function cambiosEntre(publicada: object | null, borrador: object, nombres
 }
 
 export function textoChipBorrador(cambios: number, version: number | null): { texto: string; tono: 'ambar' | 'verde' } {
-  if (version === null) return { texto: 'Borrador · sin publicar todavía', tono: 'ambar' };
-  if (cambios === 0) return { texto: `Al día con la versión ${version}`, tono: 'verde' };
-  return { texto: `Borrador · ${cambios} ${cambios === 1 ? 'cambio' : 'cambios'} sin publicar`, tono: 'ambar' };
+  if (version === null) return { texto: 'Sin publicar todavía', tono: 'ambar' };
+  if (cambios === 0) return { texto: `Todo publicado · versión ${version}`, tono: 'verde' };
+  return { texto: `${cambios} ${cambios === 1 ? 'cambio' : 'cambios'} sin publicar`, tono: 'ambar' };
 }

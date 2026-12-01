@@ -9,11 +9,11 @@ const respuesta = (estado: number, cuerpo: unknown) =>
 describe('textoSobreAcento', () => {
   it('sobre dorado, texto oscuro y se lee bien', () => {
     const r = textoSobreAcento('#d9a441');
-    expect(r.etiqueta).toBe('Sobre acento, texto oscuro');
+    expect(r.etiqueta).toBe('Oscuro sobre el acento');
     expect(r.razon).toBeGreaterThan(4.5);
   });
   it('sobre azul oscuro, texto claro', () => {
-    expect(textoSobreAcento('#0c3562').etiqueta).toBe('Sobre acento, texto claro');
+    expect(textoSobreAcento('#0c3562').etiqueta).toBe('Texto blanco sobre el acento');
   });
   it('RE_HEX solo acepta #rrggbb', () => {
     expect(RE_HEX.test('#8a1c2b')).toBe(true);

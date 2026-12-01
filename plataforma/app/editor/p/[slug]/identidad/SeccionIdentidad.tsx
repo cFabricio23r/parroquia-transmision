@@ -11,10 +11,11 @@ import { Grupo } from '../../../../componentes/Grupo';
 import { PastillaContraste } from '../../../../componentes/PastillaContraste';
 import { CabezaSeccion } from '../CabezaSeccion';
 import { CampoImagenBorrador, type ValorImagen } from '../CampoImagenBorrador';
-import { useBorrador, useNotaVistaPrevia } from '../ProveedorBorrador';
+import { useBorrador } from '../ProveedorBorrador';
 
-export const TEXTO_IDENTIDAD = 'Lo que aparece en todas las pantallas y rótulos.';
-export const NOTA_VISTA_PREVIA_IDENTIDAD = 'La vista previa usa las pantallas de verdad, con el borrador.';
+export const TEXTO_IDENTIDAD = 'Cómo se presenta la parroquia en todas las pantallas.';
+
+const BLANCO = '#ffffff';
 
 type Colores = { principal?: string; oscuro?: string; acento?: string };
 type Logos = { blanco?: ValorImagen; color?: ValorImagen };
@@ -54,7 +55,6 @@ function useColor(enBorrador: string, escribir: (v: string) => void, falta: stri
 
 export function SeccionIdentidad() {
   const { borrador, cambiar } = useBorrador();
-  useNotaVistaPrevia(NOTA_VISTA_PREVIA_IDENTIDAD, 'identidad');
 
   const colores = objeto<Colores>(borrador.colores);
   const logos = objeto<Logos>(borrador.logos);
@@ -81,13 +81,15 @@ export function SeccionIdentidad() {
   const sobreAcento = acentoValido ? textoSobreAcento(texto(colores.acento)) : null;
 
   return (
-    <section className="pv-seccion-form" aria-labelledby="pv-titulo-identidad">
+    <>
       <CabezaSeccion titulo={<span id="pv-titulo-identidad">Identidad</span>} texto={TEXTO_IDENTIDAD} />
-      <Grupo id="pv-identidad-nombre" titulo="Nombre y lugar">
+      <section className="pv-seccion-form" aria-labelledby="pv-titulo-identidad">
+      <Grupo id="pv-identidad-nombre" titulo="Nombre">
         {/* El nombre completo ocupa todo el ancho (es largo); el corto y el lugar comparten la fila de abajo. */}
         <CampoTexto
           id="identidad-nombre"
           etiqueta="Nombre completo"
+          ayuda="Sale en la esquina de las pantallas y debajo del texto de cada rótulo."
           value={texto(borrador.nombre)}
           error={faltaCampo('nombre', borrador.nombre)}
           onChange={(e) => ponerTexto('nombre', false)(e.target.value)}
@@ -96,7 +98,7 @@ export function SeccionIdentidad() {
           <CampoTexto
             id="identidad-nombre-corto"
             etiqueta="Nombre corto"
-            ayuda="Para el panel y la app."
+            ayuda="Para espacios chicos, como el panel y la app."
             value={texto(borrador.nombreCorto)}
             onChange={(e) => ponerTexto('nombreCorto', true)(e.target.value)}
           />
@@ -109,10 +111,12 @@ export function SeccionIdentidad() {
           />
         </div>
       </Grupo>
-      <Grupo id="pv-identidad-logos" titulo="Logos">
+      <Grupo id="pv-identidad-logos" titulo="Logos" texto="El isotipo de la parroquia: va en la esquina de las pantallas y en el rótulo.">
         <CampoImagenBorrador
           id="identidad-logo-blanco"
-          etiqueta="Logo blanco (PNG o SVG)"
+          etiqueta="Logo blanco"
+          ayuda="Para fondos oscuros. SVG o PNG con fondo transparente."
+          fondo={RE_HEX.test(texto(colores.oscuro)) ? texto(colores.oscuro) : 'var(--pv-iso-a)'}
           campo="logo-blanco"
           valor={imagen(logos.blanco)}
           textoVacio="logo blanco"
@@ -122,6 +126,8 @@ export function SeccionIdentidad() {
         <CampoImagenBorrador
           id="identidad-logo-color"
           etiqueta="Logo a color"
+          ayuda="Para fondos claros. SVG o PNG."
+          fondo="cuadros"
           opcional
           campo="logo-color"
           valor={imagen(logos.color)}
@@ -129,24 +135,44 @@ export function SeccionIdentidad() {
           onCambiar={ponerLogo('color')}
         />
       </Grupo>
-      <Grupo id="pv-identidad-colores" titulo="Colores">
-        <div className="pv-fila-campos pv-fila-campos--3">
-          <CampoColor id="identidad-color-principal" etiqueta="Color principal" valor={principal.valor} onCambiar={principal.cambiar} error={principal.error} />
-          <CampoColor id="identidad-color-oscuro" etiqueta="Color oscuro" valor={oscuro.valor} onCambiar={oscuro.cambiar} error={oscuro.error} />
-          <CampoColor id="identidad-color-acento" etiqueta="Color de acento" valor={acento.valor} onCambiar={acento.cambiar} error={acento.error} />
+      <Grupo id="pv-identidad-colores" titulo="Colores" texto="Se usan en todas las pantallas y en los rótulos.">
+        <div className="pv-tres">
+          <CampoColor id="identidad-color-principal" etiqueta="Principal" nombre="Color principal" valor={principal.valor} onCambiar={principal.cambiar} error={principal.error} />
+          <CampoColor id="identidad-color-oscuro" etiqueta="Oscuro" nombre="Color oscuro" valor={oscuro.valor} onCambiar={oscuro.cambiar} error={oscuro.error} />
+          <CampoColor id="identidad-color-acento" etiqueta="Acento" nombre="Color de acento" valor={acento.valor} onCambiar={acento.cambiar} error={acento.error} />
         </div>
-        <div className="pv-pastillas">
+        <div className="pv-contrastes">
           {RE_HEX.test(texto(colores.principal)) && (
-            <PastillaContraste etiqueta="Texto blanco sobre principal" razon={contraste('#ffffff', texto(colores.principal))} bloquea />
+            <PastillaContraste
+              etiqueta="Texto blanco sobre el principal"
+              razon={contraste(BLANCO, texto(colores.principal))}
+              muestra={{ texto: BLANCO, fondo: texto(colores.principal) }}
+              bloquea
+            />
           )}
-          {RE_HEX.test(texto(colores.oscuro)) && <PastillaContraste etiqueta="Sobre oscuro" razon={contraste('#ffffff', texto(colores.oscuro))} bloquea />}
-          {sobreAcento && <PastillaContraste etiqueta={sobreAcento.etiqueta} razon={sobreAcento.razon} bloquea={false} />}
+          {RE_HEX.test(texto(colores.oscuro)) && (
+            <PastillaContraste
+              etiqueta="Texto blanco sobre el oscuro"
+              razon={contraste(BLANCO, texto(colores.oscuro))}
+              muestra={{ texto: BLANCO, fondo: texto(colores.oscuro) }}
+              bloquea
+            />
+          )}
+          {sobreAcento && (
+            <PastillaContraste
+              etiqueta={sobreAcento.etiqueta}
+              razon={sobreAcento.razon}
+              muestra={{ texto: sobreAcento.color, fondo: texto(colores.acento) }}
+              bloquea={false}
+            />
+          )}
         </div>
       </Grupo>
-      <Grupo id="pv-identidad-fachada" titulo="Fachada">
+      <Grupo id="pv-identidad-fachada" titulo="Foto de la fachada">
         <CampoImagenBorrador
           id="identidad-fachada"
-          etiqueta="Foto de la fachada"
+          etiqueta="Foto"
+          ayuda="Fondo de Inicio, Portada, Avisos y Gracias. Mínimo 1920 × 1080."
           campo="fachada"
           valor={imagen(borrador.fachada)}
           textoVacio="fachada"
@@ -154,6 +180,7 @@ export function SeccionIdentidad() {
           onCambiar={(v) => cambiar('fachada', v)}
         />
       </Grupo>
-    </section>
+      </section>
+    </>
   );
 }

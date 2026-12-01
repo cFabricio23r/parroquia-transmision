@@ -7,6 +7,7 @@ import { aFormaNueva, erroresHorario, limpiarHorario, MAX_HORAS, type Horario } 
 import { Boton } from '../../../../componentes/Boton';
 import { CampoTexto } from '../../../../componentes/CampoTexto';
 import { Dialogo } from '../../../../componentes/Dialogo';
+import { Icono } from '../../../../componentes/Icono';
 import { useBorrador } from '../ProveedorBorrador';
 
 export const AYUDA_DIA = 'Por ejemplo: Domingo, o Lunes a viernes.';
@@ -80,26 +81,29 @@ export function DialogoHorario({ abierto, indice, onCerrar }: { abierto: boolean
               />
               <CampoTexto id={`horario-nota-${i}`} etiqueta="Nota (opcional)" value={o.nota ?? ''} onChange={(e) => ponerHora(i, { nota: e.target.value })} />
               {h.horas.length > 1 && (
-                <button
-                  type="button"
-                  className="pv-enlace pv-horario-quitar"
+                <Boton
+                  variante="fantasma-peligro"
+                  compacto
+                  className="pv-boton-icono pv-horario-quitar"
                   aria-label={`Quitar la hora ${i + 1}`}
                   onClick={() => setH({ ...h, horas: h.horas.filter((_, j) => j !== i) })}
                 >
-                  Quitar
-                </button>
+                  <Icono nombre="trash" />
+                </Boton>
               )}
             </div>
           ))}
           {errores.horas && (
             <span id="horario-horas-error" className="pv-campo-error">
+              <Icono nombre="alert" tamano={14} />
               {errores.horas}
             </span>
           )}
           {h.horas.length < MAX_HORAS && (
-            <button type="button" className="pv-enlace pv-horario-otra" onClick={() => setH({ ...h, horas: [...h.horas, { hora: '' }] })}>
-              + Agregar otra hora
-            </button>
+            <Boton variante="secundario" compacto className="pv-horario-otra" onClick={() => setH({ ...h, horas: [...h.horas, { hora: '' }] })}>
+              <Icono nombre="plus" tamano={14} />
+              Agregar otra hora
+            </Boton>
           )}
         </fieldset>
         <CampoTexto
@@ -109,24 +113,23 @@ export function DialogoHorario({ abierto, indice, onCerrar }: { abierto: boolean
           error={errores.lugar}
           onChange={(e) => setH({ ...h, lugar: e.target.value })}
         />
-        <div className={indice !== null ? 'pv-dialogo-acciones pv-dialogo-acciones--separadas' : 'pv-dialogo-acciones'}>
+        <div className="pv-dialogo-acciones">
           {indice !== null && (
-            <Boton variante="peligro" onClick={() => setConfirmar(true)}>
+            <Boton variante="fantasma-peligro" className="pv-accion-izquierda" onClick={() => setConfirmar(true)}>
+              <Icono nombre="trash" />
               Borrar horario
             </Boton>
           )}
-          <span className="pv-dialogo-acciones">
-            <Boton variante="secundario" onClick={onCerrar}>
-              Cancelar
-            </Boton>
-            <Boton onClick={guardar}>Guardar horario</Boton>
-          </span>
+          <Boton variante="fantasma" onClick={onCerrar}>
+            Cancelar
+          </Boton>
+          <Boton onClick={guardar}>Guardar horario</Boton>
         </div>
       </Dialogo>
       <Dialogo abierto={abierto && confirmar} titulo="Borrar horario" onCerrar={() => setConfirmar(false)}>
         <p className="pv-dialogo-texto">{textoBorrarHorario(diaGuardado)}</p>
         <div className="pv-dialogo-acciones">
-          <Boton variante="secundario" onClick={() => setConfirmar(false)}>
+          <Boton variante="fantasma" onClick={() => setConfirmar(false)}>
             Cancelar
           </Boton>
           <Boton variante="peligro" onClick={() => escribir(lista.filter((_, i) => i !== indice))}>

@@ -1,11 +1,11 @@
 'use client';
-// «+ Fija (todas las semanas)» y «Cambiar» en Administrar fijas: día de la semana, hora, tipo y campos.
+// «Agregar transmisión › Fija», «Nueva fija» y «Cambiar» en Administrar fijas: día de la semana, hora, tipo y campos.
 import { useEffect, useState } from 'react';
 import { CampoSelect } from '../../../../componentes/CampoSelect';
 import { CampoTexto } from '../../../../componentes/CampoTexto';
-import { Dialogo } from '../../../../componentes/Dialogo';
 import { SEMANA, type FilaFija, type TipoCampos } from '../../../../../lib/semana';
-import { CamposTransmision, PieDialogo, SelectTipo, type Guardar } from './CamposTransmision';
+import { Cajon } from './Cajon';
+import { CamposTransmision, PieGuardar, SelectTipo, type Guardar } from './CamposTransmision';
 
 export const DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
@@ -49,8 +49,15 @@ export function DialogoFija({
   };
 
   return (
-    <Dialogo abierto={abierto} titulo={inicial ? 'Cambiar la fija' : 'Nueva fija (todas las semanas)'} onCerrar={onCerrar} ancho={520}>
-      <div className="pv-fila-campos sem-fila">
+    <Cajon
+      abierto={abierto}
+      titulo={inicial ? 'Cambiar la fija' : 'Nueva fija'}
+      texto="La app la propone cada semana, ese día y a esa hora."
+      error={error}
+      onCerrar={onCerrar}
+      pie={<PieGuardar ocupado={ocupado} onCerrar={onCerrar} onGuardar={() => void guardar()} />}
+    >
+      <div className="sem-fila">
         <CampoSelect id="sem-fija-dia" etiqueta="Día de la semana" value={String(dia)} onChange={(e) => setDia(Number(e.target.value))}>
           {DIAS_SEMANA.map((d, i) => (
             <option key={d} value={String(i + 1)}>
@@ -62,7 +69,6 @@ export function DialogoFija({
       </div>
       <SelectTipo id="sem-fija-tipo" valor={tipo} disponibles={disponibles} onCambiar={setTipo} />
       <CamposTransmision tipo={SEMANA.tipoDeClave(disponibles, tipo)} datos={datos} onCambiar={setDatos} />
-      <PieDialogo error={error} ocupado={ocupado} onCerrar={onCerrar} onGuardar={() => void guardar()} />
-    </Dialogo>
+    </Cajon>
   );
 }

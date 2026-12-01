@@ -7,6 +7,7 @@ import { CLARO, OSCURO } from './lib/tokens.mjs';
 
 const creadas = { parroquias: [], usuarios: [], correos: [] };
 const estilo = (loc, prop) => loc.evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop);
+const punto = (loc) => loc.evaluate((e) => getComputedStyle(e, '::before').backgroundColor);
 const idActivo = (pg) => pg.evaluate(() => document.activeElement?.id ?? null);
 /** Las acciones de servidor van por POST a la página: con `abortar` se corta la conexión; si no, se retienen hasta `quitar()`. */
 async function interceptarAcciones(pg, ruta, abortar) {
@@ -81,17 +82,16 @@ try {
   // ---------------- Marco ----------------
   console.log('Marco del admin');
   await p.goto(`${BASE}/editor/admin`);
-  igual(await p.locator('header .pv-encabezado-sub').textContent(), 'Comunicaciones Parroquia Ciudad Arce', 'encabezado con el subtítulo');
+  revisar((await p.locator('header.pv-encabezado').textContent()).includes('Administración de la vicaría'), 'encabezado con «Administración de la vicaría»');
   const nav = p.locator('nav[aria-label="Secciones"]');
-  igual(await nav.locator('a').allTextContents().then((t) => t.join('|')), 'Parroquias|Coordinadores|Registro', 'las tres pestañas');
+  igual(await nav.locator('a').allTextContents().then((t) => t.join('|')), 'Parroquias|Personas|Registro', 'las tres pestañas');
   const actual = nav.locator('a[aria-current="page"]');
   igual(await actual.textContent(), 'Parroquias', 'Parroquias es la actual');
-  igual(await estilo(actual, 'border-bottom-width'), '3px', 'la actual con borde inferior de 3px');
-  igual(await estilo(actual, 'border-bottom-color'), CLARO.primario, 'la actual en azul');
-  igual(await estilo(p.locator('main'), 'padding'), '26px 40px', 'main con relleno 26 40');
+  revisar((await estilo(actual, 'box-shadow')).includes(CLARO.primario), 'la actual con la línea azul');
+  igual(await estilo(p.locator('main'), 'padding'), '24px 32px 28px', 'main con relleno 24 32 28');
   igual((await camposSinEtiqueta(p)).length, 0, 'D1 sin campos sin etiqueta');
   await p.goto(`${BASE}/editor/admin/coordinadores`);
-  igual(await p.locator('nav[aria-label="Secciones"] a[aria-current="page"]').textContent(), 'Coordinadores', 'en D2 la actual es Coordinadores');
+  igual(await p.locator('nav[aria-label="Secciones"] a[aria-current="page"]').textContent(), 'Personas', 'en D2 la actual es Personas');
   igual((await camposSinEtiqueta(p)).length, 0, 'D2 sin campos sin etiqueta');
   await p.goto(`${BASE}/editor/admin/registro`);
   igual(await p.locator('nav[aria-label="Secciones"] a[aria-current="page"]').textContent(), 'Registro', 'en D3 la actual es Registro');
@@ -100,7 +100,7 @@ try {
   const vieja = await crearParroquia('Vieja');
   await p.goto(`${BASE}/editor/admin/parroquia/${vieja.slug}`);
   await p.waitForURL((u) => u.pathname === '/editor/admin/coordinadores', { timeout: 15_000 });
-  igual(new URL(p.url()).search, `?parroquia=${vieja.slug}`, 'la ruta vieja redirige a Coordinadores filtrado');
+  igual(new URL(p.url()).search, `?parroquia=${vieja.slug}`, 'la ruta vieja redirige a Personas filtrado');
 
   const coord = await crearUsuario('adm-coord', 'Coord Prueba');
   await hacerMiembro(vieja.id, coord.id);
@@ -177,41 +177,45 @@ try {
 
   await p.goto(`${BASE}/editor/admin`);
   igual(await p.locator('main h1').textContent(), 'Parroquias de la vicaría', 'h1 de D1');
-  revisar(await p.getByRole('button', { name: '+ Nueva parroquia' }).isVisible(), 'botón «+ Nueva parroquia»');
+  revisar(await p.getByRole('button', { name: 'Nueva parroquia' }).isVisible(), 'botón «Nueva parroquia»');
   const cabecera = p.locator('[role="table"] [role="columnheader"]');
-  igual((await cabecera.allInnerTexts()).slice(0, 4).join('|'), 'PARROQUIA|LINK|ESTADO|COORDINADORES', 'cabecera de la tabla');
+  igual((await cabecera.allInnerTexts()).slice(0, 6).join('|'), 'PARROQUIA|LINK|ESTADO|PERSONAS|FACEBOOK|EN LA APP', 'cabecera de la tabla');
   const fila = (pq) => p.locator('[role="row"]', { hasText: pq.slug });
   const chipPub = fila(pub).locator('.pv-chip').first();
   igual(await chipPub.textContent(), 'Publicada · v1', 'chip de la publicada');
-  igual(await estilo(chipPub, 'background-color'), CLARO.verdeChip, 'chip verde');
-  igual(await estilo(chipPub, 'color'), CLARO.verdeChipTexto, 'con el texto verde');
+  igual(await estilo(chipPub, 'border-top-color'), CLARO.bordeFuerte, 'chip con borde');
+  igual(await punto(chipPub), CLARO.verde, 'y el punto verde');
   {
     // Modo oscuro (el del sistema): el mismo chip, la barra y la pestaña actual con los colores oscuros.
     await p.emulateMedia({ colorScheme: 'dark' });
-    igual(await estilo(chipPub, 'background-color'), OSCURO.verdeChip, 'oscuro: chip verde');
-    igual(await estilo(chipPub, 'color'), OSCURO.verdeChipTexto, 'oscuro: texto del chip');
-    igual(await estilo(p.locator('header.pv-encabezado'), 'background-color'), OSCURO.superficie, 'oscuro: barra');
-    igual(await estilo(p.locator('nav[aria-label="Secciones"] a[aria-current="page"]'), 'border-bottom-color'), OSCURO.primario, 'oscuro: la pestaña actual');
+    igual(await punto(chipPub), OSCURO.verde, 'oscuro: punto del chip');
+    igual(await estilo(p.locator('header.pv-encabezado'), 'background-color'), OSCURO.fondo, 'oscuro: barra');
+    revisar((await estilo(p.locator('nav[aria-label="Secciones"] a[aria-current="page"]'), 'box-shadow')).includes(OSCURO.primario), 'oscuro: la pestaña actual');
     await p.emulateMedia({ colorScheme: 'light' });
   }
   const lugarPub = fila(pub).locator('.pv-admin-sub');
   igual(await lugarPub.textContent(), 'Lugar uno', 'el lugar sale de la versión publicada');
   igual(await estilo(lugarPub, 'font-size'), '12px', 'lugar en 12 px');
   revisar((await estilo(fila(pub).locator('.pv-admin-slug'), 'font-family')).includes('monospace'), 'slug en monoespaciada');
+  igual(await fila(pub).locator('.pv-admin-slug').textContent(), `/${pub.slug}`, 'el link con su barra');
   igual(await fila(sinConf).locator('.pv-chip').first().textContent(), 'Sin configurar', 'chip «Sin configurar»');
-  revisar((await fila(sinConf).textContent()).includes('invitación enviada'), 'columna «invitación enviada»');
+  revisar((await fila(sinConf).textContent()).includes('0: invitación enviada'), 'columna Personas: 0 e «invitación enviada» para el lector');
   igual(await fila(deAna).locator('.pv-chip').first().textContent(), 'Borrador', 'chip «Borrador»');
-  revisar((await fila(deAna).textContent()).includes('Ana Pérez'), 'coordinadora en la columna');
-  igual(
-    await p.locator('main .pv-info').textContent(),
-    '«Ver» abre el editor de esa parroquia, para que el admin pueda ayudar a configurarla. Desactivar no borra nada: el link deja de funcionar y sus coordinadores pierden el acceso. Se puede reactivar.',
-    'caja de información de D1',
-  );
+  revisar((await fila(deAna).textContent()).includes('1: Ana Pérez'), 'columna Personas: 1, y quién es');
+  {
+    // «Ver la guía»: los pasos completos (con los de Meta) en un diálogo.
+    const guia = p.getByRole('button', { name: 'Ver la guía' });
+    await guia.click();
+    const dlgGuia = p.getByRole('dialog', { name: 'Conectar Facebook' });
+    igual(await dlgGuia.locator('ol li').count(), 3, 'la guía de Facebook trae los tres pasos');
+    revisar((await dlgGuia.textContent()).includes('«tester»'), 'con la invitación de Meta');
+    await dlgGuia.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
+    revisar(await guia.evaluate((e) => e === document.activeElement), 'el foco vuelve a «Ver la guía»');
+  }
   igual(await p.getByRole('link', { name: `Ver ${pub.nombre}` }).getAttribute('href'), `/editor/p/${pub.slug}`, '«Ver» lleva al editor');
 
   // «Visible en la app» (etapa 3a, Decisión 14): empieza apagado, se prende, se anuncia y queda guardado.
   {
-    igual((await cabecera.allInnerTexts())[5], 'VISIBLE EN LA APP', 'columna «Visible en la app»');
     const interruptor = p.getByRole('switch', { name: `Visible en la app: ${pub.nombre}` });
     igual(await interruptor.getAttribute('aria-checked'), 'false', '«Visible en la app» empieza apagado');
     await interruptor.click();
@@ -234,11 +238,11 @@ try {
   }
 
   // Nueva parroquia
-  const botonNueva = p.getByRole('button', { name: '+ Nueva parroquia' });
+  const botonNueva = p.getByRole('button', { name: 'Nueva parroquia' });
   await botonNueva.click();
   const dlgNueva = p.getByRole('dialog', { name: 'Nueva parroquia' });
   revisar(await dlgNueva.isVisible(), 'abre el diálogo «Nueva parroquia»');
-  igual(await estilo(dlgNueva, 'width'), '556px', 'diálogo de 500 px de contenido + 2 × 28 de relleno, como el artboard');
+  igual(await estilo(dlgNueva, 'width'), '480px', 'diálogo de 480 px');
   await dlgNueva.getByRole('button', { name: 'Crear parroquia' }).click();
   await dlgNueva.locator('#nueva-nombre-error').waitFor({ timeout: 15_000 }).catch(() => {});
   igual(
@@ -275,11 +279,11 @@ try {
     'anuncia «Creaste …»',
   );
   igual(
-    await p.getByRole('status').filter({ hasText: 'Creaste' }).getByRole('link', { name: 'Invitar coordinador' }).getAttribute('href'),
+    await p.getByRole('status').filter({ hasText: 'Creaste' }).getByRole('link', { name: 'Invitar persona' }).getAttribute('href'),
     `/editor/admin/coordinadores?parroquia=santa-lucia-${suf}`,
-    'con el enlace «Invitar coordinador»',
+    'con el enlace «Invitar persona»',
   );
-  igual(await p.evaluate(() => document.activeElement?.textContent), '+ Nueva parroquia', 'el foco vuelve al botón que abrió el diálogo');
+  igual(await p.evaluate(() => document.activeElement?.textContent), 'Nueva parroquia', 'el foco vuelve al botón que abrió el diálogo');
   {
     const { data } = await servicio.from('parroquias').select('id').eq('slug', `santa-lucia-${suf}`).single();
     if (data) creadas.parroquias.push(data.id);
@@ -287,6 +291,13 @@ try {
 
   // Desactivar
   const botonDes = p.getByRole('button', { name: `Desactivar ${deAna.nombre}` });
+  const masDe = (pq) => p.getByRole('button', { name: `Más acciones de ${pq.nombre}` });
+  revisar(!(await botonDes.isVisible()), '«Desactivar» espera dentro de «Más acciones»');
+  await masDe(deAna).click();
+  revisar(await enPantalla(botonDes), '«Más acciones» muestra «Desactivar»');
+  await p.keyboard.press('Escape');
+  revisar(!(await botonDes.isVisible()), 'Escape cierra el menú');
+  await masDe(deAna).click();
   await botonDes.click();
   const dlgDes = p.getByRole('dialog', { name: 'Desactivar parroquia' });
   igual(
@@ -296,7 +307,8 @@ try {
   );
   await dlgDes.getByRole('button', { name: 'Cancelar' }).click();
   igual(await fila(deAna).locator('.pv-chip').first().textContent(), 'Borrador', 'Cancelar no cambia nada');
-  igual(await p.evaluate(() => document.activeElement?.getAttribute('aria-label')), `Desactivar ${deAna.nombre}`, 'el foco vuelve a «Desactivar»');
+  igual(await p.evaluate(() => document.activeElement?.getAttribute('aria-label')), `Más acciones de ${deAna.nombre}`, 'el foco vuelve a «Más acciones»');
+  await masDe(deAna).click();
   await botonDes.click();
   await dlgDes.getByRole('button', { name: 'Sí, desactivar' }).click();
   const chipEs = (slug, texto) =>
@@ -353,16 +365,16 @@ try {
   igual(await anuncio.textContent(), `${deAna.nombre} está activa otra vez. Vuelve a salir en OBS después del próximo despliegue.`, 'anuncia la reactivación');
   await chipEs(deAna.slug, 'Borrador');
   revisar(true, 'vuelve a «Borrador»');
-  await focoEn(`Desactivar ${deAna.nombre}`);
-  igual(await p.evaluate(() => document.activeElement?.getAttribute('aria-label')), `Desactivar ${deAna.nombre}`, 'tras reactivar, el foco va a «Desactivar» de esa fila');
+  await focoEn(`Más acciones de ${deAna.nombre}`);
+  igual(await p.evaluate(() => document.activeElement?.getAttribute('aria-label')), `Más acciones de ${deAna.nombre}`, 'tras reactivar, el foco va a «Más acciones» de esa fila');
   revisar(await enPantalla(anuncio), 'el anuncio de la reactivación se ve en pantalla');
   await pa.goto(`${BASE}/editor/p/${deAna.slug}`);
   revisar(!(await pa.locator('body').textContent()).includes('No encontramos esa parroquia'), 'Ana vuelve a entrar al editor');
   await pa.context().close();
   igual((await camposSinEtiqueta(p)).length, 0, 'D1 sin campos sin etiqueta al final');
 
-  // ---------------- D2 · Coordinadores ----------------
-  console.log('D2 · Coordinadores');
+  // ---------------- D2 · Personas ----------------
+  console.log('D2 · Personas');
   const A = await crearParroquia('Alfa');
   const B = await crearParroquia('Beta');
   const anaD2 = await crearUsuario('adm-ana2', 'Ana Pérez');
@@ -408,7 +420,7 @@ try {
   }
 
   await p.goto(`${BASE}/editor/admin/coordinadores`);
-  igual(await p.locator('main h1').textContent(), 'Coordinadores', 'h1 de D2');
+  igual(await p.locator('main h1').textContent(), 'Personas con acceso', 'h1 de D2');
   {
     // Revisión fix2: las filas de una parroquia desactivada no dicen «Activo» ni ofrecen «Reenviar» (fallaría).
     const filaMario = p.locator('[role="row"]', { hasText: marioD.correo });
@@ -416,36 +428,38 @@ try {
     igual(await filaMario.locator('.pv-chip').getAttribute('class'), 'pv-chip pv-chip--gris', 'chip gris');
     const filaInvDelta = p.locator('[role="row"]', { hasText: invDelta });
     igual(await filaInvDelta.locator('.pv-chip').textContent(), 'Parroquia desactivada', 'invitación de una desactivada: «Parroquia desactivada»');
-    igual((await filaInvDelta.getByRole('button').allTextContents()).join('|'), 'Quitar', 'la invitación de una desactivada no ofrece «Reenviar»');
+    igual((await filaInvDelta.getByRole('button').allTextContents()).join('|'), 'Anular', 'la invitación de una desactivada no ofrece «Reenviar»');
   }
-  revisar(await p.getByRole('button', { name: '+ Invitar coordinador' }).isVisible(), 'botón «+ Invitar coordinador»');
+  revisar(await p.getByRole('button', { name: 'Invitar persona' }).isVisible(), 'botón «Invitar persona»');
   igual(
-    (await p.locator('[role="table"] [role="columnheader"]').allInnerTexts()).slice(0, 4).join('|'),
-    'PERSONA|ASIGNADO A|ESTADO|ÚLTIMA ENTRADA',
+    (await p.locator('[role="table"] [role="columnheader"]').allInnerTexts()).slice(0, 5).join('|'),
+    'PERSONA|ROL|ASIGNADO A|ÚLTIMA ENTRADA|ESTADO',
     'cabecera de D2',
   );
   const filaDe = (texto, extra) => p.locator('[role="row"]', { hasText: texto }).filter(extra ? { hasText: extra } : {});
   const filaAna = filaDe(anaD2.correo, A.nombre);
   igual(await filaAna.locator('b').first().textContent(), 'Ana Pérez', 'Ana en negrita');
-  igual(await estilo(filaAna.locator('.pv-admin-sub'), 'font-size'), '12px', 'su correo en 12 px');
+  igual(await filaAna.locator('.pv-admin-sub').first().textContent(), anaD2.correo, 'su correo debajo');
+  igual(await estilo(filaAna.locator('.pv-admin-sub').first(), 'font-size'), '12px', 'su correo en 12 px');
+  igual(await filaAna.locator('[role="cell"]').nth(1).textContent(), 'CoordinadorEdita y publica', 'rol y qué puede hacer');
   igual(await filaAna.locator('.pv-chip').textContent(), 'Activo', 'chip «Activo»');
-  revisar((await filaAna.textContent()).includes('hoy'), 'última entrada «hoy»');
+  revisar((await filaAna.locator('[role="cell"]').nth(3).textContent()).startsWith('Hoy, '), 'última entrada «Hoy, …»');
   igual((await filaAna.getByRole('button').allTextContents()).join('|'), 'Asignar|Quitar', 'botones Asignar y Quitar');
   const filaVig = filaDe(vigente);
   igual(await filaVig.locator('b').first().textContent(), vigente, 'la invitación con el correo en negrita');
   igual(await filaVig.locator('.pv-chip').textContent(), 'Invitación enviada', 'chip «Invitación enviada»');
-  igual(await estilo(filaVig.locator('.pv-chip'), 'background-color'), CLARO.infoFondo, 'chip azul');
+  igual(await punto(filaVig.locator('.pv-chip')), CLARO.primario, 'punto azul');
   revisar((await filaVig.locator('[role="cell"]').nth(3).textContent()) === '—', 'sin última entrada: «—»');
-  igual((await filaVig.getByRole('button').allTextContents()).join('|'), 'Reenviar|Quitar', 'botones Reenviar y Quitar');
+  igual((await filaVig.getByRole('button').allTextContents()).join('|'), 'Reenviar|Anular', 'botones Reenviar y Anular');
   const filaVen = filaDe(vencida);
   igual(await filaVen.locator('.pv-chip').textContent(), 'Invitación vencida', 'chip «Invitación vencida»');
-  igual(await estilo(filaVen.locator('.pv-chip'), 'background-color'), CLARO.ambarChip, 'chip ámbar');
+  igual(await punto(filaVen.locator('.pv-chip')), CLARO.ambar, 'punto ámbar');
 
   // Invitar
-  await p.getByRole('button', { name: '+ Invitar coordinador' }).click();
-  const dlgInv = p.getByRole('dialog', { name: 'Invitar coordinador' });
-  igual(await estilo(dlgInv, 'width'), '556px', 'diálogo de 500 px de contenido + 2 × 28 de relleno, como el artboard');
-  igual(await estilo(dlgInv.locator('h2'), 'font-size'), '20px', 'h2 de 20 px');
+  await p.getByRole('button', { name: 'Invitar persona' }).click();
+  const dlgInv = p.getByRole('dialog', { name: 'Invitar persona' });
+  igual(await estilo(dlgInv, 'width'), '480px', 'diálogo de 480 px');
+  igual(await estilo(dlgInv.locator('h2'), 'font-size'), '18px', 'h2 de 18 px');
   revisar(await dlgInv.getByLabel('Correo').isVisible(), 'campo Correo');
   revisar(await dlgInv.getByLabel('Asignar a').isVisible(), 'campo Asignar a');
   const textoDlg = await dlgInv.textContent();
@@ -534,7 +548,7 @@ try {
   }
 
   // Anular
-  await p.getByRole('button', { name: `Quitar la invitación de ${vigente}` }).click();
+  await p.getByRole('button', { name: `Anular la invitación de ${vigente}` }).click();
   const dlgAnular = p.getByRole('dialog', { name: 'Anular invitación' });
   igual(
     await dlgAnular.locator('p').first().textContent(),
@@ -547,58 +561,60 @@ try {
 
   // Filtro
   await p.goto(`${BASE}/editor/admin/coordinadores?parroquia=${A.slug}`);
-  const celdasParroquia = await p.locator('[role="row"]:not(.pv-tabla-cabecera) [role="cell"]:nth-child(2)').allTextContents();
+  const celdasParroquia = await p.locator('[role="row"]:not(.pv-tabla-cabecera) [role="cell"]:nth-child(3)').allTextContents();
   revisar(celdasParroquia.length > 0 && celdasParroquia.every((t) => t === A.nombre), 'con filtro, solo filas de A');
-  igual(await p.locator('.pv-admin-filtro').textContent(), `Solo ${A.nombre}. Ver todas`, 'la línea «Solo …» con «Ver todas»');
-  igual(await p.getByRole('link', { name: 'Ver todas' }).getAttribute('href'), '/editor/admin/coordinadores', '«Ver todas» quita el filtro');
-  await p.getByRole('button', { name: '+ Invitar coordinador' }).click();
+  const pastillas = p.getByRole('navigation', { name: 'Filtrar por parroquia' });
+  igual(await pastillas.locator('[aria-current]').textContent(), `${A.nombre} · 1`, 'la pastilla de A es la actual, con cuántas personas tiene');
   igual(
-    await p.getByRole('dialog', { name: 'Invitar coordinador' }).getByLabel('Asignar a').evaluate((s) => s.options[s.selectedIndex].text),
+    await pastillas.getByRole('link', { name: /^Todas las parroquias · \d+$/ }).getAttribute('href'),
+    '/editor/admin/coordinadores',
+    '«Todas las parroquias» quita el filtro',
+  );
+  await p.getByRole('button', { name: 'Invitar persona' }).click();
+  igual(
+    await p.getByRole('dialog', { name: 'Invitar persona' }).getByLabel('Asignar a').evaluate((s) => s.options[s.selectedIndex].text),
     A.nombre,
     'el diálogo trae A elegida',
   );
-  await p.getByRole('dialog', { name: 'Invitar coordinador' }).getByRole('button', { name: 'Cancelar' }).click();
+  await p.getByRole('dialog', { name: 'Invitar persona' }).getByRole('button', { name: 'Cancelar' }).click();
   igual((await camposSinEtiqueta(p)).length, 0, 'D2 sin campos sin etiqueta');
 
   // ---------------- D3 · Registro ----------------
   console.log('D3 · Registro');
   await p.goto(`${BASE}/editor/admin/registro`);
   igual(await p.locator('main h1').textContent(), 'Registro de cambios', 'h1 de D3');
-  const lugar = p.getByLabel('Lugar');
-  revisar(await lugar.isVisible(), 'control «Lugar»');
-  igual(await lugar.evaluate((s) => s.options[s.selectedIndex].text), 'Todos', '«Lugar» empieza en «Todos»');
+  const lugar = p.getByLabel('Parroquia', { exact: true });
+  revisar(await lugar.isVisible(), 'control «Parroquia»');
+  igual(await lugar.evaluate((s) => s.options[s.selectedIndex].text), 'Todas las parroquias', 'empieza en «Todas las parroquias»');
   igual(
     (await p.locator('[role="table"] [role="columnheader"]').allInnerTexts()).join('|'),
-    'CUÁNDO|QUIÉN|QUÉ HIZO|TIPO',
+    'CUÁNDO|QUIÉN|QUÉ HIZO|PARROQUIA|TIPO',
     'cabecera de D3',
   );
-  const filaReg = (texto) => p.locator('[role="row"]', { hasText: texto }).first();
-  const filaDes = filaReg(`Desactivó ${deAna.nombre}`);
-  igual(await filaDes.locator('.pv-chip').textContent(), 'Parroquia', '«Desactivó …» con el chip «Parroquia»');
-  const filaInv = filaReg(`Invitó a ${nuevo} a ${B.nombre}`);
-  igual(await filaInv.locator('.pv-chip').textContent(), 'Acceso', '«Invitó a …» con el chip «Acceso»');
-  igual(await estilo(filaInv.locator('.pv-chip'), 'background-color'), CLARO.infoFondo, '«Invitó» en azul');
-  const filaQui = filaReg(`Quitó el acceso de Ana Pérez a ${B.nombre}`);
-  igual(await filaQui.locator('.pv-chip').textContent(), 'Acceso', '«Quitó el acceso…» con el chip «Acceso»');
-  igual(await estilo(filaQui.locator('.pv-chip'), 'background-color'), CLARO.ambarChip, '«Quitó» en ámbar');
+  const filaReg = (texto, pq) => p.locator('[role="row"]', { hasText: texto }).filter({ hasText: pq.nombre }).first();
+  const tipoDe = (f) => f.locator('[role="cell"]').nth(4).textContent();
+  igual(await tipoDe(filaReg('Desactivó la parroquia', deAna)), 'Parroquia', '«Desactivó…»: tipo «Parroquia»');
+  const filaInv = filaReg(`Invitó a ${nuevo}`, B);
+  igual(await tipoDe(filaInv), 'Acceso', '«Invitó a…»: tipo «Acceso»');
+  igual(await filaInv.locator('[role="cell"]').nth(3).textContent(), B.nombre, 'con su parroquia');
+  igual(await tipoDe(filaReg('Quitó el acceso de Ana Pérez', B)), 'Acceso', '«Quitó el acceso…»: tipo «Acceso»');
   const primeraCelda = filaInv.locator('[role="cell"]').first();
-  revisar((await primeraCelda.textContent()).startsWith('Hoy '), 'el cuándo empieza con «Hoy »');
-  igual(await estilo(primeraCelda, 'color'), CLARO.textoSuave, 'el cuándo en gris');
+  revisar((await primeraCelda.textContent()).startsWith('Hoy, '), 'el cuándo empieza con «Hoy, »');
+  igual(await estilo(filaInv.locator('[role="cell"]').nth(3).locator('span'), 'color'), CLARO.textoSuave, 'la parroquia en gris');
   revisar((await filaInv.locator('[role="cell"]').nth(1).textContent()).endsWith('(admin)'), 'el quién termina en «(admin)»');
   revisar(!(await p.locator('main').textContent()).includes('guardar_borrador'), 'ninguna fila dice «guardar_borrador»');
-  igual(await estilo(filaInv, 'padding'), '14px 18px', 'relleno de fila 14 18');
   const altoFila = await filaInv.evaluate((e) => e.getBoundingClientRect().height);
-  revisar(altoFila >= 45 && altoFila <= 49, `la fila mide como el artboard, unos 47 px (mide ${altoFila})`);
+  revisar(altoFila >= 48, `la fila mide al menos los 48 px del diseño (mide ${altoFila})`);
   igual(
-    await p.locator('.pv-admin-nota').last().textContent(),
-    'Solo quién hizo qué y cuándo. No guarda contraseñas ni datos de las transmisiones.',
+    await p.locator('main .pv-info').textContent(),
+    'Solo los administradores de la vicaría ven este registro. No guarda contraseñas ni datos de las transmisiones.',
     'la nota de D3',
   );
   // Ronda 2 (WCAG 3.2.2): con el teclado, recorrer las opciones no navega; Enter o «Filtrar» sí.
   await lugar.focus();
   await p.keyboard.press('ArrowDown');
   await p.waitForTimeout(1500);
-  igual(new URL(p.url()).search, '', 'una flecha en «Lugar» no cambia la página');
+  igual(new URL(p.url()).search, '', 'una flecha en «Parroquia» no cambia la página');
   await p.keyboard.press('Tab');
   const filtrar = p.getByRole('button', { name: 'Filtrar' });
   revisar(await filtrar.evaluate((e) => e === document.activeElement), 'Tab lleva a «Filtrar»');
@@ -612,16 +628,16 @@ try {
   igual(new URL(p.url()).search, '', 'elegir sin puntero tampoco navega');
   await p.keyboard.press('Enter');
   await p.waitForURL((u) => u.searchParams.get('parroquia') === A.id, { timeout: 15_000 });
-  revisar(true, 'Enter en «Lugar» lleva a ?parroquia=<id de A>');
+  revisar(true, 'Enter en «Parroquia» lleva a ?parroquia=<id de A>');
   await p.locator('[role="row"]:not(.pv-tabla-cabecera)').first().waitFor({ timeout: 15_000 });
-  const frasesA = await p.locator('[role="row"]:not(.pv-tabla-cabecera) [role="cell"]:nth-child(3)').allTextContents();
-  revisar(frasesA.length > 0 && frasesA.every((t) => t.includes(A.nombre)), 'con «Lugar», solo filas de A');
-  igual(await p.getByLabel('Lugar').evaluate((s) => s.options[s.selectedIndex].text), A.nombre, '«Lugar» muestra A');
+  const frasesA = await p.locator('[role="row"]:not(.pv-tabla-cabecera) [role="cell"]:nth-child(4)').allTextContents();
+  revisar(frasesA.length > 0 && frasesA.every((t) => t.includes(A.nombre)), 'con «Parroquia», solo filas de A');
+  igual(await p.getByLabel('Parroquia', { exact: true }).evaluate((s) => s.options[s.selectedIndex].text), A.nombre, '«Parroquia» muestra A');
   // Con el ratón (el puntero toca el select antes del cambio) sigue navegando al elegir (Decisión 19).
-  await p.getByLabel('Lugar').dispatchEvent('pointerdown', { pointerType: 'mouse' });
-  await p.getByLabel('Lugar').selectOption({ label: 'Todos' });
+  await p.getByLabel('Parroquia', { exact: true }).dispatchEvent('pointerdown', { pointerType: 'mouse' });
+  await p.getByLabel('Parroquia', { exact: true }).selectOption({ label: 'Todas las parroquias' });
   await p.waitForURL((u) => !u.searchParams.has('parroquia'), { timeout: 15_000 });
-  revisar(true, 'con el ratón, elegir «Todos» quita el filtro');
+  revisar(true, 'con el ratón, elegir «Todas las parroquias» quita el filtro');
   igual((await camposSinEtiqueta(p)).length, 0, 'D3 sin campos sin etiqueta');
 } catch (e) {
   revisar(false, `error inesperado: ${e instanceof Error ? e.stack : e}`);

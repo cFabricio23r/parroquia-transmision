@@ -9,7 +9,7 @@ import { FormOlvide } from './FormOlvide';
 /** Con ?error=enlace la página es el mensaje «Enlace vencido o usado»: el título es el de su h1. */
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ error?: string }> }): Promise<Metadata> {
   const { error } = await searchParams;
-  const titulo = error === 'enlace' ? MENSAJES_ACCESO['enlace-vencido'].titulo : '¿Olvidaste tu contraseña?';
+  const titulo = error === 'enlace' ? MENSAJES_ACCESO['enlace-vencido'].titulo : 'Crea una contraseña nueva';
   return { title: `${titulo} · Parroquia en Vivo` };
 }
 

@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-export type VarianteBoton = 'primario' | 'secundario' | 'peligro';
+export type VarianteBoton = 'primario' | 'secundario' | 'peligro' | 'fantasma' | 'fantasma-peligro';
 
 export type PropsBoton = {
   variante?: VarianteBoton;
-  /** 40 px visibles (botones de fila); la zona de toque sigue en 44 px. */
+  /** 32 px visibles (botones de fila); la zona de toque sigue en 44 px. */
   compacto?: boolean;
   anchoCompleto?: boolean;
+  /** 48 px: la acción principal de una pantalla de acceso. */
+  grande?: boolean;
   /** Con href se dibuja un enlace (next/link) con aspecto de botón. */
   href?: string;
   /**
@@ -26,8 +28,8 @@ export function clasesBoton(variante: VarianteBoton = 'primario', compacto?: boo
     .join(' ');
 }
 
-export function Boton({ variante = 'primario', compacto, anchoCompleto, href, ocupado, target, children, type, className, ...resto }: PropsBoton) {
-  const clases = clasesBoton(variante, compacto, anchoCompleto, className);
+export function Boton({ variante = 'primario', compacto, anchoCompleto, grande, href, ocupado, target, children, type, className, ...resto }: PropsBoton) {
+  const clases = clasesBoton(variante, compacto, anchoCompleto, [grande && 'pv-boton--grande', className].filter(Boolean).join(' ') || undefined);
   if (href) {
     const { 'aria-label': etiqueta, id, title } = resto;
     return (

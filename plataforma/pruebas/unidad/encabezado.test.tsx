@@ -10,7 +10,7 @@ import { TarjetaAcceso } from '../../app/componentes/TarjetaAcceso';
 const html = (e: ReactElement) => renderToStaticMarkup(e);
 
 describe('Encabezado', () => {
-  it('Encabezado de acceso: marca Visor, título y subtítulo; sin usuario', () => {
+  it('Encabezado de acceso: marca Visor y título, sin subtítulo; sin usuario', () => {
     const h = html(<Encabezado />);
     // La marca Visor (decorativa) reemplaza al logo PNG: el nombre lo da el texto.
     expect(h).not.toContain('<img');
@@ -18,7 +18,7 @@ describe('Encabezado', () => {
     expect(h).toMatch(/<svg[^>]*viewBox="0 0 120 120"[^>]*aria-hidden="true"/);
     expect(h).toContain('Parroquia <em>en Vivo</em>');
     expect(h).toContain('pv-encabezado-titulo');
-    expect(h).toContain('<span class="pv-encabezado-sub">Comunicaciones Parroquia Ciudad Arce</span>');
+    expect(h).not.toContain('pv-encabezado-sub');
     expect(h).not.toContain('Pastoral de Comunicaciones');
     expect(h).not.toContain('/editor/cuenta');
     expect(h).not.toContain('href="/editor"');
@@ -27,7 +27,7 @@ describe('Encabezado', () => {
   });
   it('el botón de modo está siempre, con o sin usuario, con las clases del editor', () => {
     for (const h of [html(<Encabezado />), html(<Encabezado usuario={{ etiqueta: 'Ana · Coordinador', inicial: 'A' }} />)]) {
-      expect(h).toMatch(/<button type="button" class="pv-boton pv-boton--secundario pv-boton-icono" aria-label="Cambiar entre modo claro y oscuro"/);
+      expect(h).toMatch(/<button type="button" class="pv-boton pv-boton--fantasma pv-boton--compacto pv-boton-icono" aria-label="Cambiar entre modo claro y oscuro"/);
       expect((h.match(/Cambiar entre modo claro y oscuro/g) ?? []).length).toBe(1);
     }
   });
@@ -37,14 +37,15 @@ describe('Encabezado', () => {
     expect(h).toContain('aria-label="Mi cuenta: Fabricio · Coordinador"');
     expect(h).toContain('href="/editor"');
     expect(h).toContain('>F</span>');
-    expect(h).toContain('<span class="pv-usuario-etiqueta">Fabricio · Coordinador</span>');
+    // Solo el avatar: el nombre va en la etiqueta accesible.
+    expect(h).not.toContain('pv-usuario-etiqueta');
   });
   it('variante editor con chip antes de la etiqueta', () => {
     const h = html(<Encabezado variante="editor" chip={<span className="x">chip</span>} usuario={{ etiqueta: 'María López · Coordinador', inicial: 'M' }} />);
     expect(h).toContain('pv-usuario--editor');
     expect(h.indexOf('chip')).toBeLessThan(h.indexOf('María López'));
   });
-  it('«Revisar y publicar» solo con `publicar`: enlaza a esa ruta, entre el chip y el botón de modo', () => {
+  it('«Revisar y publicar» solo con `publicar`: enlaza a esa ruta, después del chip y del botón de modo', () => {
     const usuario = { etiqueta: 'María López · Coordinador', inicial: 'M' };
     const sin = html(<Encabezado variante="editor" usuario={usuario} />);
     expect(sin).not.toContain('Revisar y publicar');
@@ -54,7 +55,7 @@ describe('Encabezado', () => {
     expect(h).toMatch(/<a[^>]*class="pv-boton pv-boton--primario pv-encabezado-publicar"[^>]*>Revisar y publicar<\/a>/);
     expect(h).toMatch(/<a[^>]*href="\/editor\/p\/san-jose\/publicar"[^>]*>Revisar y publicar<\/a>/);
     expect(h).not.toMatch(/<a[^>]*aria-current="page"[^>]*>Revisar y publicar<\/a>/);
-    const orden = ['class="x"', 'Revisar y publicar', 'Cambiar entre modo claro y oscuro', 'Mi cuenta: María López'].map((t) => h.indexOf(t));
+    const orden = ['class="x"', 'Cambiar entre modo claro y oscuro', 'Revisar y publicar', 'Mi cuenta: María López'].map((t) => h.indexOf(t));
     expect(orden.every((i) => i >= 0)).toBe(true);
     expect([...orden].sort((a, b) => a - b)).toEqual(orden);
     // En la propia página de Publicar el botón se marca como la página actual.
@@ -69,7 +70,7 @@ describe('Encabezado', () => {
 });
 
 describe('Marcos', () => {
-  it('MarcoAcceso: encabezado sin usuario y main centrado', () => {
+  it('MarcoAcceso: sin barra ni usuario, y main centrado', () => {
     const h = html(<MarcoAcceso>hola</MarcoAcceso>);
     // El <main> es el destino de «Saltar al contenido» (id y tabindex -1).
     expect(h).toContain('<main id="pv-contenido" tabindex="-1" class="pv-acceso">hola</main>');
@@ -77,25 +78,26 @@ describe('Marcos', () => {
   });
   it('MarcoAcceso: dos columnas, el formulario primero y después el panel de marca', () => {
     const h = html(<MarcoAcceso>hola</MarcoAcceso>);
-    expect(h).toContain('<div class="pv-acceso-marco"><main id="pv-contenido" tabindex="-1" class="pv-acceso">hola</main><aside class="pv-acceso-panel"');
+    expect(h.indexOf('>hola</main>')).toBeGreaterThan(0);
+    expect(h.indexOf('>hola</main>')).toBeLessThan(h.indexOf('<aside class="pv-acceso-panel'));
+    expect(h).toContain('Saltar al contenido');
+    expect(h).toContain('Cambiar entre modo claro y oscuro');
+    expect(h).toContain('href="/privacidad"');
+    expect(h).toContain('href="/terminos"');
     const panel = h.slice(h.indexOf('<aside'));
     expect(panel).toContain('aria-label="Parroquia en Vivo"');
     expect(panel).toMatch(/<svg[^>]*viewBox="0 0 120 120"/);
-    expect(panel).toContain('La misa de tu parroquia, <em>en vivo</em> desde un celular.');
+    expect(panel).toContain('La misa de tu parroquia, <em>en vivo</em> y bien presentada.');
     expect(panel).toContain('src="/sitio/img/misa-evangelio-chica.jpg"');
     expect(panel).toMatch(/<img[^>]*alt="[^"]+"/);
-    // El pie de la foto dice que es un ejemplo.
-    expect(panel).toMatch(/<figcaption[^>]*>Ejemplo[^<]*<\/figcaption>/);
+    expect((panel.match(/<li>/g) ?? []).length).toBe(3);
     expect(panel).toContain('aria-label="Hecho por Comunicaciones Parroquia Ciudad Arce"');
-    // Un solo <main> y un solo encabezado.
+    // Un solo <main> y ninguna barra de arriba.
     expect((h.match(/<main/g) ?? []).length).toBe(1);
-    expect((h.match(/<header/g) ?? []).length).toBe(1);
+    expect(h).not.toContain('<header');
   });
-  it('TarjetaAcceso con ancho y separación', () => {
-    expect(html(<TarjetaAcceso ancho={480} separacion={12}>x</TarjetaAcceso>)).toBe(
-      '<div class="pv-tarjeta-acceso pv-tarjeta-acceso--480 pv-tarjeta-acceso--sep-12">x</div>',
-    );
-    expect(html(<TarjetaAcceso>x</TarjetaAcceso>)).toBe('<div class="pv-tarjeta-acceso pv-tarjeta-acceso--440 pv-tarjeta-acceso--sep-18">x</div>');
+  it('TarjetaAcceso es una columna, sin variantes', () => {
+    expect(html(<TarjetaAcceso>x</TarjetaAcceso>)).toBe('<div class="pv-tarjeta-acceso">x</div>');
   });
   it('MarcoPagina: encabezado con usuario y enlace al inicio', () => {
     const h = html(<MarcoPagina usuario={{ etiqueta: 'a@x.org · Coordinador', inicial: 'A' }}>contenido</MarcoPagina>);

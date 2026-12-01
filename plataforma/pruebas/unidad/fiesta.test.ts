@@ -1,6 +1,6 @@
 // Patrono y fiesta (plan 3, Tarea 13).
 import { describe, expect, it } from 'vitest';
-import { cambiarMes, CUENTA_POR_DEFECTO, diasDelMes, OPCIONES_CUENTA, opcionesCuenta } from '../../lib/editor/fiesta';
+import { cambiarMes, CUENTA_POR_DEFECTO, diasDelMes, diasParaFiesta, OPCIONES_CUENTA, opcionesCuenta, textoCuenta } from '../../lib/editor/fiesta';
 
 describe('fiesta', () => {
   it('diasDelMes: febrero 29 (como vicaria), abril 30', () => {
@@ -8,15 +8,23 @@ describe('fiesta', () => {
     expect(diasDelMes(4)).toBe(30);
     expect(diasDelMes(1)).toBe(31);
   });
-  it('opcionesCuenta agrega un valor raro al final y conserva las 4', () => {
+  it('opcionesCuenta agrega un valor raro al final y conserva las 5', () => {
     const o = opcionesCuenta(45);
-    expect(o).toHaveLength(5);
-    expect(o[o.length - 1]).toEqual({ valor: 45, texto: 'Desde 45 días antes' });
-    expect(opcionesCuenta(60)).toHaveLength(4);
+    expect(o).toHaveLength(6);
+    expect(o[o.length - 1]).toEqual({ valor: 45, texto: '45 días antes' });
+    expect(opcionesCuenta(60)).toHaveLength(5);
     expect(opcionesCuenta(undefined)).toEqual(OPCIONES_CUENTA);
-    expect(opcionesCuenta(4.5)).toHaveLength(4);
-    expect(OPCIONES_CUENTA[0]).toEqual({ valor: 9, texto: 'Desde 9 días antes (la novena)' });
+    expect(opcionesCuenta(4.5)).toHaveLength(5);
+    expect(OPCIONES_CUENTA[0]).toEqual({ valor: 9, texto: 'Novena (9 días)' });
     expect(CUENTA_POR_DEFECTO).toBe(60);
+  });
+  it('textoCuenta: qué cuenta Inicio y cuánto falta', () => {
+    expect(diasParaFiesta(8, 12, '2026-11-29')).toBe(9);
+    expect(diasParaFiesta(8, 12, '2026-12-09')).toBe(364);
+    expect(textoCuenta(8, 12, 366, '2026-11-29')).toBe('La pantalla de Inicio cuenta los días hasta el 8 de diciembre. Hoy faltan 9.');
+    expect(textoCuenta(8, 12, 9, '2026-12-07')).toBe('La pantalla de Inicio cuenta los días hasta el 8 de diciembre. Hoy falta 1 día.');
+    expect(textoCuenta(8, 12, 9, '2026-12-08')).toBe('Hoy, 8 de diciembre, es la fiesta.');
+    expect(textoCuenta(8, 12, 9, '2026-11-01')).toBe('La pantalla de Inicio empieza a contar 9 días antes del 8 de diciembre. Hoy faltan 37.');
   });
   it('cambiarMes baja el día si se pasa y no muta', () => {
     const f = { dia: 31, mes: 1, lema: 'x' };
@@ -29,7 +37,7 @@ describe('fiesta', () => {
 describe('notaPatrono (Decisión 19)', () => {
   it('con lema y sin lema', async () => {
     const { notaPatrono } = await import('../../app/editor/p/[slug]/patrono/SeccionPatrono');
-    expect(notaPatrono('José, hombre justo y fiel')).toBe('«José, hombre justo y fiel» aparece como franja abajo, con el color de acento.');
+    expect(notaPatrono('José, hombre justo y fiel')).toBeNull();
     expect(notaPatrono('')).toBe('Sin lema no aparece la franja de abajo.');
   });
 });

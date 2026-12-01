@@ -1,316 +1,274 @@
-/* Marco de las pantallas: encabezado, acceso y utilidades de texto. Colores solo por variables --pv-. */
+/* Marco de las pantallas: encabezado, acceso y utilidades de texto. Colores solo por variables --pv-. Las medidas
+   son las del diseño (tableros W-*): barra de 56 px, menú de 248 px. */
+
+/* ---- Íconos ---- */
+.pv-icono { flex: none; display: block; }
+.pv-icono--suave { color: var(--pv-texto-suave); }
 
 /* ---- Encabezado ---- */
 .pv-encabezado {
-  height: 64px;
+  height: 56px;
   flex-shrink: 0;
   background: var(--pv-encabezado);
   color: var(--pv-texto);
   border-bottom: 1px solid var(--pv-borde);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 28px;
+  gap: 12px;
+  padding: 0 20px;
 }
 .pv-encabezado :focus-visible { outline-color: var(--pv-primario); }
-/* La marca: el Visor (dibujo) y, al lado, «Parroquia en Vivo» con su subtítulo. Es lo que cede ancho
-   cuando la barra se llena: el subtítulo se corta con puntos suspensivos. */
 .pv-marca {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   color: inherit;
   text-decoration: none;
-  min-width: 0;
-  flex: 0 1 auto;
+  flex: none;
+  min-height: 44px;
   border-radius: var(--pv-radio-medio);
 }
-.pv-encabezado-titulos { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-.pv-encabezado-titulo { font-family: var(--pv-letra-titulo); font-weight: 600; font-size: 19px; letter-spacing: -0.015em; white-space: nowrap; }
+.pv-encabezado-titulo { font-family: var(--pv-letra-titulo); font-weight: 600; font-size: 17px; line-height: 1.15; letter-spacing: -0.015em; white-space: nowrap; }
 .pv-encabezado-titulo em { font-style: italic; font-weight: 500; }
-.pv-encabezado-sub {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--pv-encabezado-sub);
-  overflow: hidden;
-  text-overflow: ellipsis;
+.pv-encabezado-titulo--grande { font-size: 20px; }
+.pv-encabezado-linea { width: 1px; height: 24px; background: var(--pv-borde); flex: none; }
+.pv-encabezado-linea--acciones { margin: 0 4px; }
+.pv-encabezado-contexto { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--pv-texto-medio); white-space: nowrap; }
+/* La parroquia que se edita: su logo, el nombre y, si se puede cambiar, la flecha. */
+.pv-encabezado-parroquia {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  min-width: 0;
+  padding: 0 8px;
+  border-radius: var(--pv-radio-medio);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-texto);
+  text-decoration: none;
   white-space: nowrap;
 }
+a.pv-encabezado-parroquia::after { content: ''; position: absolute; inset: -6px 0; }
+a.pv-encabezado-parroquia:hover { background: var(--pv-superficie-2); }
+.pv-encabezado-parroquia-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pv-encabezado-parroquia img { height: 18px; width: auto; max-width: 40px; object-fit: contain; }
 
-/* Lo de la derecha: estado del guardado · chip del borrador · «Revisar y publicar» · modo · cuenta. */
-.pv-encabezado-acciones { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
+/* Cuál de los dos logos se ve sale del modo: tokens.css define --pv-ver-logo-*. */
+.pv-logo-oscuro { display: var(--pv-ver-logo-oscuro); }
+.pv-logo-claro { display: var(--pv-ver-logo-claro); }
+
+/* Lo de la derecha: estado · Abrir en OBS · modo · «Revisar y publicar» · cuenta. */
+.pv-encabezado-acciones { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: 0 0 auto; }
 .pv-usuario-zona { min-width: 0; }
-.pv-encabezado-publicar { flex-shrink: 0; }
-.pv-encabezado-publicar[aria-current='page'] { box-shadow: 0 0 0 2px var(--pv-superficie), 0 0 0 4px var(--pv-primario); }
-/* Botón de solo ícono (el de modo claro/oscuro): cuadrado, del alto de los demás botones. */
-.pv-boton-icono { width: 40px; padding: 0; flex-shrink: 0; color: var(--pv-texto-medio); }
-/* En el celular es de 44 × 44, como el alto de los demás botones. */
+.pv-encabezado-publicar { flex-shrink: 0; min-height: 36px; padding: 0 14px; }
+.pv-encabezado-publicar::after { content: ''; position: absolute; inset: -4px 0; }
+/* En la propia página de Publicar el botón no se repite (tablero W-publicar). */
+.pv-encabezado-publicar[aria-current='page'] { display: none; }
+/* Botón de solo ícono (el de modo claro/oscuro): 32 px dibujados, 44 de toque. */
+.pv-boton.pv-boton-icono { width: 32px; padding: 0; flex-shrink: 0; color: var(--pv-texto-medio); }
+.pv-boton-icono::after { content: ''; position: absolute; inset: -6px; }
 @media (max-width: 720px) {
-  .pv-boton-icono { width: 44px; }
+  .pv-boton.pv-boton-icono { width: 44px; }
+  .pv-boton.pv-encabezado-publicar { min-height: 44px; }
+  .pv-encabezado-publicar::after { inset: 0; }
+  .pv-usuario { min-height: 44px; min-width: 44px; justify-content: center; }
 }
-.pv-usuario {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 500;
-  color: inherit;
-  text-decoration: none;
-  min-height: 44px;
-  min-width: 0;
-  border-radius: var(--pv-radio-medio);
-}
-.pv-usuario--editor { gap: 10px; font-size: 13px; }
-/* En el editor la barra lleva más cosas: entre 901 y 1240 px el nombre no cabe al lado del chip y del
-   botón, y queda solo el avatar (el enlace sigue llamándose «Mi cuenta: …»). */
-@media (min-width: 901px) and (max-width: 1240px) {
-  .pv-usuario--editor .pv-usuario-etiqueta { display: none; }
-}
-/* En el celular tampoco: cortado con puntos suspensivos no decía nada. Queda el avatar; el nombre sigue
-   en el nombre accesible del enlace y en su `title`. */
-@media (max-width: 760px) {
-  .pv-usuario--editor .pv-usuario-etiqueta { display: none; }
-}
-.pv-usuario-etiqueta { color: var(--pv-encabezado-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-usuario { position: relative; display: flex; align-items: center; color: inherit; text-decoration: none; border-radius: 50%; }
+.pv-usuario::after { content: ''; position: absolute; inset: -8px; }
 .pv-avatar {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--pv-avatar);
-  color: var(--pv-sobre-primario);
+  color: var(--pv-primario-texto);
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 11px;
   font-weight: 700;
 }
 
 /* ---- Pantallas de acceso ---- */
-/* Dos columnas desde 900 px: la tarjeta del formulario y el panel de marca. Por debajo, una sola. */
-.pv-acceso-marco {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  min-height: calc(100vh - 64px);
-}
-.pv-acceso {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 40px;
-  padding: 24px 16px;
-}
-.pv-acceso-panel {
+/* A la izquierda el panel de marca (560 px, siempre oscuro) y a la derecha el formulario, sin barra de arriba.
+   En el código el formulario va primero. Por debajo de 900 px queda una sola columna. */
+.pv-acceso-marco { display: flex; align-items: stretch; min-height: 100vh; }
+.pv-acceso-lado {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 32px;
-  padding: 48px clamp(28px, 5vw, 64px) 40px;
-  background: var(--pv-superficie);
-  border-left: 1px solid var(--pv-borde);
+  align-items: center;
+  position: relative;
+  padding: 40px;
+  order: 2;
 }
-.pv-acceso-panel-cuerpo { display: flex; flex-direction: column; gap: 20px; max-width: 520px; margin-block: auto; }
-.pv-acceso-lema {
-  margin: 0;
-  font-family: var(--pv-letra-titulo);
-  font-weight: 600;
-  font-size: clamp(28px, 2.6vw, 36px);
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
+.pv-acceso-tema { position: absolute; top: 12px; right: 16px; }
+.pv-acceso-marca { display: none; align-items: center; gap: 10px; }
+.pv-acceso { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+.pv-acceso-pie { position: absolute; bottom: 24px; left: 0; right: 0; margin: 0; text-align: center; font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); }
+.pv-acceso-pie a { color: inherit; font-weight: 600; text-underline-offset: 3px; position: relative; }
+.pv-acceso-pie a::after { content: ''; position: absolute; inset: -14px -4px; }
+/* El panel no sigue el modo: sus variables son las del modo oscuro (tokens.css, .pv-siempre-oscuro). */
+.pv-acceso-panel {
+  order: 1;
+  width: 560px;
+  max-width: 46vw;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--pv-acceso-fondo);
+  color: var(--pv-texto);
+  border-right: 1px solid var(--pv-borde);
+  overflow: hidden;
 }
+.pv-acceso-franja { height: 8px; flex: none; background: linear-gradient(to bottom, var(--pv-primario) 0 3px, transparent 3px 5px, var(--pv-acceso-franja-2) 5px 8px); }
+.pv-acceso-panel-cuerpo { flex: 1; display: flex; flex-direction: column; gap: 22px; padding: 32px 48px; }
+.pv-acceso-panel .pv-marca { min-height: 0; }
+.pv-acceso-lema { margin: 0; font-family: var(--pv-letra-titulo); font-weight: 600; font-size: 34px; line-height: 40px; letter-spacing: -0.015em; text-wrap: balance; }
 .pv-acceso-lema em { font-style: italic; font-weight: 500; }
-.pv-acceso-foto { margin: 8px 0 0; display: flex; flex-direction: column; gap: 10px; }
-/* La foto es una transmisión de ejemplo: no sigue el modo, solo su marco. */
-.pv-acceso-foto img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: var(--pv-radio-grande);
-  border: 1px solid var(--pv-borde);
-  box-shadow: var(--pv-sombra-acceso);
-}
-.pv-acceso-foto figcaption { font-size: 13px; line-height: 1.45; color: var(--pv-texto-suave); }
+.pv-acceso-foto { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+/* La foto es una transmisión de ejemplo: no sigue el modo. */
+.pv-acceso-foto img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--pv-radio-grande); }
+.pv-acceso-foto figcaption { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); }
+.pv-acceso-foto figcaption > span { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums lining-nums; }
+.pv-acceso-lista { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--pv-borde); }
+.pv-acceso-lista li { display: flex; align-items: flex-start; gap: 14px; padding: 10px 0; border-top: 1px solid var(--pv-borde); }
+.pv-acceso-lista .pv-icono { color: var(--pv-primario-texto); margin-top: 1px; }
+.pv-acceso-lista b { display: block; font-weight: 600; font-size: 14px; line-height: 20px; }
+.pv-acceso-lista span { display: block; margin-top: 1px; font-size: 13px; line-height: 18px; color: var(--pv-texto-suave); }
+.pv-acceso-panel .pv-credito { margin-top: auto; align-self: flex-start; }
 @media (max-width: 899px) {
-  .pv-acceso-marco { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
-  .pv-acceso-panel { border-left: 0; border-top: 1px solid var(--pv-borde); padding: 20px 16px; align-items: center; }
-  .pv-acceso-panel-cuerpo { display: none; }
+  .pv-acceso-panel { display: none; }
+  .pv-acceso-lado { padding: 72px 16px; min-height: 100vh; }
+  .pv-acceso-clave { gap: 0; }
+  .pv-acceso-clave > .pv-enlace { display: inline-flex; align-items: center; min-height: 44px; }
+  .pv-acceso-marca { display: flex; position: absolute; top: 16px; left: 16px; }
 }
 
 /* ---- Crédito «Hecho por Comunicaciones Parroquia Ciudad Arce» (app/componentes/Marcas.tsx, con clase pv-credito) ---- */
 .pv-credito { display: inline-flex; align-items: center; gap: 12px; color: var(--pv-texto); }
 .pv-credito .rule { width: 1px; align-self: stretch; min-height: 28px; background: var(--pv-borde-fuerte); }
 .pv-credito .col { display: flex; flex-direction: column; }
-.pv-credito .k { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-texto-suave); }
+.pv-credito .k { font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-texto-suave); }
 .pv-credito .n { font-size: 14px; line-height: 18px; font-weight: 600; color: var(--pv-texto); }
-.pv-credito.sm { gap: 10px; }
-.pv-credito.sm .n { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--pv-texto-suave); }
+.pv-credito.sm { gap: 8px; }
+.pv-credito.sm .n { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--pv-texto-suave); text-wrap: balance; }
 .pv-credito.sm .n b { font-weight: 600; color: var(--pv-texto-medio); }
 
 /* ---- Páginas con sesión fuera del editor: el contenido y, al pie, el crédito ---- */
 .pv-pagina { display: flex; flex-direction: column; min-height: 100vh; }
 .pv-pagina > main { flex: 1 0 auto; width: 100%; }
-.pv-pie-pagina {
-  display: flex;
-  justify-content: center;
-  padding: 24px 16px 28px;
-  border-top: 1px solid var(--pv-borde);
-  margin: 24px 40px 0;
-}
-@media (max-width: 600px) {
-  .pv-pie-pagina { margin-inline: 16px; }
-}
-.pv-tarjeta-acceso {
-  width: min(440px, 100%);
-  background: var(--pv-superficie);
-  border: 1px solid var(--pv-borde);
-  border-radius: var(--pv-radio-grande);
-  padding: 36px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  box-shadow: var(--pv-sombra-acceso);
-}
-.pv-tarjeta-acceso--480 { width: min(480px, 100%); }
-.pv-tarjeta-acceso--sep-12 { gap: 12px; }
-.pv-tarjeta-acceso--sep-14 { gap: 14px; }
-.pv-tarjeta-acceso--sep-18 { gap: 18px; }
+.pv-pie-pagina { display: flex; justify-content: center; padding: 20px 0 28px; border-top: 1px solid var(--pv-borde); width: calc(100% - 32px); max-width: 980px; margin: 0 auto; }
+.pv-pie-pagina--ancho { width: calc(100% - 64px); max-width: none; }
+.pv-tarjeta-acceso { width: min(400px, 100%); display: flex; flex-direction: column; gap: 20px; }
 .pv-tarjeta-acceso form { display: contents; }
 
-.pv-titulo-acceso { margin: 0; font-size: 30px; line-height: 1.15; font-family: var(--pv-letra-titulo); font-weight: 600; letter-spacing: -0.015em; }
-.pv-titulo-acceso--24 { font-size: 27px; }
+.pv-titulo-acceso { margin: 0; font-size: 28px; line-height: 34px; font-family: var(--pv-letra-titulo); font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
 .pv-titulo-acceso:focus { outline: none; }
-.pv-texto-acceso { margin: 0; font-size: 15px; color: var(--pv-texto-suave); line-height: 1.5; }
+.pv-texto-acceso { margin: 0; font-size: 15px; color: var(--pv-texto-suave); line-height: 24px; }
 .pv-texto-acceso b { color: var(--pv-texto); }
-.pv-centro { text-align: center; }
-/* «Olvidé mi contraseña» y los demás enlaces sueltos del acceso: 44 px de alto de verdad (no solo el
-   ::after); el margen negativo deja el renglón del alto de siempre. */
-.pv-centro > .pv-enlace { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; }
-.pv-pie-acceso { font-size: 12px; color: var(--pv-texto-suave); text-align: center; }
-
-@media (max-width: 520px) {
-  .pv-tarjeta-acceso { padding: 24px; }
-  .pv-encabezado { padding: 0 16px; }
-  .pv-encabezado-acciones { gap: 10px; }
+.pv-texto-acceso--chico { font-size: 13px; line-height: 20px; }
+.pv-acceso-cabeza { display: flex; flex-direction: column; gap: 6px; }
+.pv-acceso-cabeza--12 { gap: 12px; }
+.pv-boton.pv-acceso-volver { align-self: flex-start; padding: 0; }
+/* «Olvidé mi contraseña»: debajo del campo, a la derecha. */
+.pv-acceso-clave { display: flex; flex-direction: column; gap: 8px; }
+.pv-acceso-clave > .pv-enlace { align-self: flex-end; font-size: 13px; line-height: 20px; }
+.pv-pie-acceso { font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); text-align: center; margin: 0; }
+.pv-ceja { font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-texto-suave); }
+.pv-acceso-parroquia { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--pv-borde); border-bottom: 1px solid var(--pv-borde); }
+.pv-acceso-parroquia b { display: block; font-weight: 700; font-size: 15px; line-height: 20px; }
+.pv-acceso-parroquia small { display: block; font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); }
+.pv-acceso-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.pv-acceso-dos-botones { display: flex; gap: 8px; }
+.pv-acceso-dos-botones > * { flex: 1; }
+.pv-acceso-sobre { color: var(--pv-verde); display: flex; }
+@media (max-width: 420px) {
+  .pv-acceso-dos { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Pantallas angostas: la franja crece y se parte en filas, la marca arriba y abajo lo demás (el chip del
-   borrador, «Revisar y publicar», el modo y la cuenta), para que nada se corte ni se esconda. En el editor
-   pasa desde 900 px, porque su barra lleva más cosas; en las demás páginas con sesión, desde 520 px. En las
-   de acceso (sin usuario) la marca y el botón de modo caben siempre en una fila. */
-@media (max-width: 900px) {
-  .pv-encabezado--editor {
-    height: auto;
-    min-height: 64px;
-    flex-wrap: wrap;
-    row-gap: 6px;
-    padding-block: 10px;
-  }
-  .pv-encabezado--editor .pv-marca { flex: 1 1 100%; }
-  .pv-encabezado--editor .pv-encabezado-sub { white-space: normal; }
+/* Pantallas angostas: primero se esconde la hora del guardado (sigue para lectores); después la franja del
+   editor se parte en dos filas, para que nada se corte ni se esconda. */
+@media (max-width: 1240px) and (min-width: 1061px) {
+  .pv-encabezado--editor .pv-guardado--al-dia,
+  .pv-encabezado--editor .pv-guardado-hora { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 1060px) {
+  .pv-encabezado--editor { height: auto; min-height: 56px; flex-wrap: wrap; row-gap: 2px; padding-block: 6px; }
   .pv-encabezado--editor .pv-usuario-zona { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; gap: 8px 10px; }
-  /* El estado y el chip a la izquierda; el botón, el modo y la cuenta a la derecha. */
-  .pv-encabezado--editor .pv-chip-borrador { flex-shrink: 0; margin-right: auto; }
-  .pv-encabezado--editor .pv-guardado:not(:has(+ .pv-chip-borrador)) { margin-right: auto; }
-  /* El nombre cede: ocupa lo que quede en su fila y se corta con puntos suspensivos antes de bajar a otra. */
-  .pv-encabezado--editor .pv-usuario { flex: 1 1 64px; max-width: max-content; justify-content: flex-end; }
+  .pv-encabezado--editor .pv-guardado-zona { margin-right: auto; }
+  .pv-encabezado--editor .pv-encabezado-linea--acciones { display: none; }
 }
 @media (max-width: 520px) {
-  .pv-encabezado--general {
-    height: auto;
-    min-height: 64px;
-    flex-wrap: wrap;
-    row-gap: 6px;
-    padding-block: 10px;
-  }
-  .pv-encabezado--general .pv-marca { flex: 1 1 100%; }
-  .pv-encabezado--general .pv-encabezado-sub { white-space: normal; }
-  .pv-encabezado--general .pv-usuario-zona { flex: 1 1 100%; justify-content: flex-end; }
-  .pv-encabezado--general .pv-usuario { flex: 0 1 auto; }
+  .pv-encabezado { padding: 0 16px; gap: 8px; }
+  /* En la barra del celular los enlaces quedan en su ícono; el texto sigue para lectores. */
+  .pv-encabezado-acciones .pv-boton-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pv-encabezado-acciones > .pv-boton--compacto { min-width: 44px; padding-inline: 0; justify-content: center; }
+  .pv-encabezado--editor .pv-usuario-zona { gap: 4px; }
+  .pv-encabezado--editor .pv-guardado-zona { flex: 1 1 100%; }
+  .pv-encabezado-contexto { display: none; }
+  .pv-encabezado > .pv-encabezado-linea { display: none; }
+  .pv-encabezado--editor .pv-encabezado-parroquia { max-width: 100%; padding: 0; }
 }
 
 /* ---- Menú lateral del editor ---- */
 .pv-menu {
-  width: 236px;
+  width: 248px;
   flex-shrink: 0;
-  background: var(--pv-superficie);
+  background: var(--pv-encabezado);
   border-right: 1px solid var(--pv-borde);
-  padding: 18px 12px;
+  padding: 12px 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
+.pv-menu-seccion { display: flex; flex-direction: column; gap: 2px; }
+.pv-menu-grupo { font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-texto-suave); padding: 12px 12px 4px; }
 .pv-menu-item {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 14px;
-  padding: 10px 12px;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 12px;
   border-radius: var(--pv-radio-medio);
   color: var(--pv-texto-medio);
-  background: transparent;
-  transition: background-color 160ms ease, color 160ms ease;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  flex: none;
 }
-.pv-menu-item:hover { background: var(--pv-superficie-2); color: var(--pv-texto); }
-.pv-menu-item[aria-current='page'] { background: var(--pv-menu-activo); color: var(--pv-primario-texto); font-weight: 600; }
-/* La marca de la página abierta: una barrita al borde, además del fondo. */
-.pv-menu-item[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 9px;
-  bottom: 9px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--pv-primario);
-}
-/* Grupos del menú (Parroquia / En pantalla / Cada semana): la caja del grupo y su título, que no es un enlace. */
-.pv-menu-seccion { display: flex; flex-direction: column; gap: 2px; }
-.pv-menu-grupo {
-  padding: 16px 12px 6px;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--pv-texto-suave);
-}
-/* Pie del menú: la nota y, debajo, el crédito con el isotipo. */
-.pv-menu-pie {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  font-size: 12px;
-  color: var(--pv-texto-suave);
-  line-height: 1.5;
-  padding: 24px 10px 4px;
-}
+/* 34 px dibujados y 2 de separación: la zona de toque llega a los 36 de una fila. */
+.pv-menu-item::after { content: ''; position: absolute; inset: -1px 0; }
+.pv-menu-item .pv-icono { color: var(--pv-texto-suave); }
+.pv-menu-item-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-menu-item .pv-punto { margin-left: auto; width: 8px; height: 8px; }
+.pv-menu-item:hover { background: color-mix(in srgb, var(--pv-superficie-2) 60%, transparent); color: var(--pv-texto); }
+.pv-menu-item[aria-current='page'] { background: var(--pv-menu-activo); color: var(--pv-texto); font-weight: 600; }
+.pv-menu-item[aria-current='page'] .pv-icono { color: var(--pv-primario-texto); }
+.pv-menu-item[aria-current='page']::before { content: ''; position: absolute; left: 0; top: 9px; width: 2px; height: 16px; border-radius: 2px; background: var(--pv-primario); }
+.pv-menu-pie { margin-top: auto; display: flex; flex-direction: column; gap: 12px; padding: 24px 12px 0; font-size: 12px; line-height: 17px; color: var(--pv-texto-suave); }
 .pv-menu-nota { display: block; text-wrap: pretty; }
 .pv-menu-pie .pv-credito { padding-top: 12px; border-top: 1px solid var(--pv-borde); align-items: flex-start; }
-.pv-menu-pie .pv-credito svg { margin-top: 2px; }
 
 /* ---- Pestañas ---- */
-.pv-pestanas {
-  display: flex;
-  gap: 28px;
-  padding: 0 40px;
-  background: var(--pv-superficie);
-  border-bottom: 1px solid var(--pv-borde);
-}
+.pv-pestanas { display: flex; gap: 28px; padding: 0 32px; flex: none; background: var(--pv-encabezado); border-bottom: 1px solid var(--pv-borde); }
 .pv-pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 2px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13.5px;
   text-decoration: none;
-  padding: 16px 4px;
-  border-bottom: 3px solid transparent;
   color: var(--pv-texto-suave);
 }
-.pv-pestana[aria-current='page'] { border-bottom-color: var(--pv-primario); color: var(--pv-texto); }
+.pv-pestana:hover { color: var(--pv-texto); }
+.pv-pestana[aria-current='page'] { color: var(--pv-texto); box-shadow: inset 0 -2px 0 var(--pv-primario); }
 
 /* ---- Muestrario (solo desarrollo) ---- */
 .pv-muestrario { padding: 32px 40px; display: flex; flex-direction: column; gap: 24px; max-width: 1200px; }

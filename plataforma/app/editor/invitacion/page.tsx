@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { consultarInvitacion } from '../../../lib/admin';
-import { formatearDiaMes } from '../../../lib/fecha';
+import { fechaLarga } from '../../../lib/fecha';
 import { tituloInvitacion } from '../../../lib/mensajes-acceso';
 import { clienteServicio } from '../../../lib/supabase/servicio';
 import { clienteServidor } from '../../../lib/supabase/servidor';
 import { Boton } from '../../componentes/Boton';
-import { Chip } from '../../componentes/Chip';
+import { Icono } from '../../componentes/Icono';
 import { MarcoAcceso } from '../../componentes/MarcoAcceso';
 import { MensajeEstado } from '../../componentes/MensajeEstado';
 import { TarjetaAcceso } from '../../componentes/TarjetaAcceso';
@@ -40,7 +40,7 @@ export default async function Invitacion({ searchParams }: Props) {
   if (inv.estado !== 'vigente') {
     return (
       <MarcoAcceso>
-        <TarjetaAcceso ancho={480} separacion={12}>
+        <TarjetaAcceso>
           {inv.estado === 'vencida' ? (
             <MensajeEstado codigo="invitacion-vencida" incrustado rol="alert" nivel={1} />
           ) : (
@@ -64,23 +64,29 @@ export default async function Invitacion({ searchParams }: Props) {
 
   const esAdmin = inv.rol === 'administrador';
   const titulo = tituloInvitacion(inv);
-  const texto = esAdmin ? (
-    <>Comunicaciones Parroquia Ciudad Arce te invitó a administrar la plataforma.</>
-  ) : (
-    <>
-      Comunicaciones Parroquia Ciudad Arce te invitó a coordinar la parroquia <b>{inv.parroquia ?? 'asignada'}</b>.
-    </>
-  );
-  const pie = `La invitación vence el ${formatearDiaMes(inv.venceEn)}.`;
+  const crear = inv.paso === 'crear';
+  const texto = esAdmin
+    ? `Comunicaciones Parroquia Ciudad Arce te invitó. ${crear ? 'Crea tu cuenta para' : 'Acepta para'} administrar las parroquias.`
+    : `${crear ? 'Crea tu cuenta para' : 'Acepta para'} editar las pantallas, los horarios y los avisos de la parroquia.`;
+  const pie = `La invitación vence el ${fechaLarga(inv.venceEn)}.`;
 
   return (
     <MarcoAcceso>
-      <TarjetaAcceso ancho={480} separacion={12}>
-        <div>
-          <Chip tono="azul">Invitación</Chip>
+      <TarjetaAcceso>
+        <div className="pv-acceso-cabeza pv-acceso-cabeza--12">
+          <span className="pv-ceja">Invitación</span>
+          <h1 className="pv-titulo-acceso">{titulo}</h1>
+          {!esAdmin && (
+            <div className="pv-acceso-parroquia">
+              <Icono nombre="church" tamano={30} grosor={1.75} clase="pv-icono--suave" />
+              <div>
+                <b>{inv.parroquia ?? 'Parroquia asignada'}</b>
+                <small>Te invitó Comunicaciones Parroquia Ciudad Arce</small>
+              </div>
+            </div>
+          )}
+          <p className="pv-texto-acceso pv-texto-acceso--chico">{texto}</p>
         </div>
-        <h1 className="pv-titulo-acceso">{titulo}</h1>
-        <p className="pv-texto-acceso">{texto}</p>
         {inv.paso === 'entrar' && (
           <>
             <div role="alert" className="pv-alerta">

@@ -7,6 +7,7 @@ import { Boton } from '../componentes/Boton';
 import { CajaInfo } from '../componentes/CajaInfo';
 import { Chip } from '../componentes/Chip';
 import { ID_CONTENIDO } from '../componentes/Encabezado';
+import { Icono } from '../componentes/Icono';
 import { MarcoPagina } from '../componentes/MarcoPagina';
 import { MensajeEstado } from '../componentes/MensajeEstado';
 import { Tarjeta } from '../componentes/Tarjeta';
@@ -15,7 +16,7 @@ import { salir } from './acciones-sesion';
 export const metadata = { title: '¿Qué vas a editar? · Parroquia en Vivo' };
 export const dynamic = 'force-dynamic';
 
-/** C1 · Elegir parroquia (AB/VicCoordElegir) y «Sin parroquia asignada» (A5). */
+/** C1 · Elegir parroquia (W-elegir-parroquia) y «Sin parroquia asignada» (A5). */
 export default async function ElegirParroquia() {
   const sesion = await clienteServidor();
   const u = await usuarioActual(sesion);
@@ -69,30 +70,48 @@ export default async function ElegirParroquia() {
   return (
     <MarcoPagina usuario={usuario}>
       <main id={ID_CONTENIDO} tabIndex={-1} className="pv-elegir">
-        <h1 className="pv-elegir-titulo">¿Qué vas a editar?</h1>
-        <p className="pv-elegir-texto">
-          {u.esAdmin ? 'Como administrador, ves todas las parroquias.' : 'Ves solo las parroquias que te asignaron.'}
-        </p>
+        <div className="pv-elegir-cabeza">
+          <div>
+            <h1 className="pv-elegir-titulo">¿Qué vas a editar?</h1>
+            <p className="pv-elegir-texto">
+              {u.esAdmin ? 'Administras la vicaría: ves todas las parroquias.' : 'Ves solo las parroquias que te asignaron.'}
+            </p>
+          </div>
+          {u.esAdmin && (
+            <Boton variante="secundario" href="/editor/admin">
+              <Icono nombre="settings" />
+              Administrar parroquias
+            </Boton>
+          )}
+        </div>
         <Tarjeta>
           {parroquias.length ? (
             <ul className="pv-elegir-lista">
-              {parroquias.map((p) => (
+              {parroquias.map((p, i) => (
                 <li key={p.id} className="pv-elegir-fila">
-                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" className="pv-elegir-cruz">
-                    <path d="M10 2h4v6h6v4h-6v10h-4V12H4V8h6z" fill="#1155a4" />
-                  </svg>
+                  <span className="pv-elegir-emblema">
+                    <Icono nombre="church" tamano={22} grosor={1.75} />
+                  </span>
                   <span className="pv-elegir-datos">
                     <span className="pv-elegir-nombre">{p.nombre}</span>
-                    <span className="pv-elegir-slug">Parroquia · {p.slug}</span>
+                    <span className="pv-elegir-slug">
+                      {p.lugar && <>{p.lugar} · </>}
+                      <span className="pv-mono">/{p.slug}</span>
+                    </span>
                   </span>
-                  {p.desactivada ? (
-                    <Chip tono="gris">Desactivada</Chip>
-                  ) : p.version === null ? (
-                    <Chip tono="ambar">Borrador</Chip>
-                  ) : (
-                    <Chip tono="verde">Publicada · v{p.version}</Chip>
-                  )}
-                  <Boton variante="secundario" href={`/editor/p/${p.slug}`} aria-label={`Editar ${p.nombre}`}>
+                  <span className="pv-elegir-chips">
+                    {p.desactivada ? (
+                      <Chip tono="gris">Desactivada</Chip>
+                    ) : p.version === null ? (
+                      <>
+                        <Chip tono="ambar">Falta publicar por primera vez</Chip>
+                        <Chip tono="gris">Borrador</Chip>
+                      </>
+                    ) : (
+                      <Chip tono="verde">Publicada · v{p.version}</Chip>
+                    )}
+                  </span>
+                  <Boton variante={i === 0 ? 'primario' : 'secundario'} compacto href={`/editor/p/${p.slug}`} aria-label={`Editar ${p.nombre}`}>
                     Editar
                   </Boton>
                 </li>
@@ -102,17 +121,7 @@ export default async function ElegirParroquia() {
             <p className="pv-elegir-vacio">Todavía no hay parroquias.</p>
           )}
         </Tarjeta>
-        <CajaInfo>
-          Casi siempre es una sola parroquia: entonces entras directo al editor y esta pantalla no aparece. Si alguien transmite
-          desde una capilla, lo hace la parroquia a cargo, con su misma identidad.
-        </CajaInfo>
-        {u.esAdmin && (
-          <div>
-            <Boton variante="secundario" href="/editor/admin">
-              Administrar parroquias
-            </Boton>
-          </div>
-        )}
+        <CajaInfo>Los cambios quedan como borrador hasta que los publicas. Cada parroquia publica por separado.</CajaInfo>
       </main>
     </MarcoPagina>
   );

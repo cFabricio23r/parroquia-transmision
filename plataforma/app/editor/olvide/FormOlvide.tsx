@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Boton } from '../../componentes/Boton';
 import { CajaInfo } from '../../componentes/CajaInfo';
 import { CampoTexto } from '../../componentes/CampoTexto';
-import { EnlaceTexto } from '../../componentes/EnlaceTexto';
+import { Icono } from '../../componentes/Icono';
 import { MensajeEstado } from '../../componentes/MensajeEstado';
 import { useEnvio } from '../../componentes/useEnvio';
 import { pedirRecuperacion } from '../acciones-sesion';
@@ -37,33 +37,44 @@ export function FormOlvide() {
   if (enviado !== undefined) {
     return (
       <>
-        <h1 ref={titulo} tabIndex={-1} className="pv-titulo-acceso pv-titulo-acceso--24">
-          Revisa tu correo
-        </h1>
-        <p className="pv-texto-acceso">
-          Si <b>{enviado}</b> tiene una cuenta, le llegó un enlace para crear una contraseña nueva.
-        </p>
-        <CajaInfo>
-          <b>¿No te llegó?</b> Revisa la carpeta de spam. El enlace dura 1 hora.
-        </CajaInfo>
-        <Boton variante="secundario" anchoCompleto href="/editor/entrar">
-          Volver a entrar
-        </Boton>
+        <span className="pv-acceso-sobre">
+          <Icono nombre="mail" tamano={32} grosor={1.75} />
+        </span>
+        <div className="pv-acceso-cabeza">
+          <h1 ref={titulo} tabIndex={-1} className="pv-titulo-acceso">
+            Revisa tu correo
+          </h1>
+          <p className="pv-texto-acceso">
+            Si <b>{enviado}</b> tiene una cuenta, le llegó un enlace. Ábrelo desde este dispositivo para crear la contraseña nueva.
+          </p>
+        </div>
+        <CajaInfo>¿No llega? Busca en la carpeta de spam o de promociones. El enlace dura una hora.</CajaInfo>
+        <div className="pv-acceso-dos-botones">
+          <Boton variante="secundario" href="/editor/entrar">
+            Volver a entrar
+          </Boton>
+          <Boton variante="fantasma" onClick={() => setEnviado(undefined)}>
+            Enviar otro enlace
+          </Boton>
+        </div>
       </>
     );
   }
   return (
-    <form onSubmit={enviar}>
-      <h1 className="pv-titulo-acceso pv-titulo-acceso--24">¿Olvidaste tu contraseña?</h1>
-      <p className="pv-texto-acceso">Escribe tu correo y te mandamos un enlace para crear una nueva.</p>
+    <form method="post" onSubmit={enviar}>
+      <Boton variante="fantasma" compacto href="/editor/entrar" className="pv-acceso-volver">
+        <Icono nombre="arrowl" tamano={14} />
+        Volver a entrar
+      </Boton>
+      <div className="pv-acceso-cabeza">
+        <h1 className="pv-titulo-acceso">Crea una contraseña nueva</h1>
+        <p className="pv-texto-acceso">Escribe tu correo y te enviamos un enlace. El enlace sirve una sola vez y dura una hora.</p>
+      </div>
       {fallos > 0 && <MensajeEstado key={fallos} codigo="sin-conexion" incrustado rol="alert" enfocar />}
-      <CampoTexto id="correo" etiqueta="Correo" type="email" autoComplete="email" required />
-      <Boton type="submit" anchoCompleto ocupado={ocupado}>
+      <CampoTexto id="correo" etiqueta="Correo" type="email" icono="mail" autoComplete="email" required />
+      <Boton type="submit" anchoCompleto grande ocupado={ocupado}>
         Enviar enlace
       </Boton>
-      <div className="pv-centro">
-        <EnlaceTexto href="/editor/entrar">Volver a entrar</EnlaceTexto>
-      </div>
     </form>
   );
 }

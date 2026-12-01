@@ -79,12 +79,12 @@ try {
   console.log('Pantalla');
   const titulo = pagina.getByRole('heading', { level: 1 });
   igual(await titulo.innerText(), '¿Dónde sale la misa?', 'el título es «¿Dónde sale la misa?»');
-  igual(await titulo.evaluate((e) => getComputedStyle(e).fontSize), '26px', 'el título mide 26 px');
+  igual(await titulo.evaluate((e) => getComputedStyle(e).fontSize), '24px', 'el título es el de las secciones (24 px)');
   const menu = pagina.locator('nav[aria-label="Secciones del editor"]');
   igual(await menu.locator('a[aria-current="page"]').innerText(), 'App y transmisión', 'en el menú sigue marcada «App y transmisión»');
   igual(await pagina.locator('.pv-chip-borrador').count(), 0, 'no hay chip «Borrador · N cambios sin publicar»');
   revisar(await pagina.locator('[role="status"].pv-guardado').isVisible(), 'el encabezado sigue diciendo el estado del guardado');
-  revisar((await pagina.getByText('con la cuenta').innerText()).includes('Comunicaciones Ciudad Arce · ve 5 páginas'), 'dice la cuenta y que ve 5 páginas');
+  revisar((await pagina.getByText(/^Con la cuenta/).innerText()).includes('Comunicaciones Ciudad Arce · ve 5 páginas'), 'dice la cuenta y que ve 5 páginas');
   revisar(await pagina.getByText('Conectado', { exact: true }).isVisible(), 'el estado «Conectado» tiene texto');
 
   const principal = pagina.locator('#principal');
@@ -94,7 +94,7 @@ try {
   revisar((await principal.locator(`option[value="${ID.arce}"]`).innerText()).includes('2.340 seguidores'), 'la opción muestra «2.340 seguidores»');
 
   console.log('Elegir');
-  await pagina.getByRole('button', { name: 'Guardar páginas' }).click();
+  await pagina.getByRole('button', { name: 'Guardar', exact: true }).click();
   await pagina.getByText('Elige la página principal.').waitFor();
   revisar(true, 'sin principal, pide elegirla y no guarda');
   igual((await servicio.from('facebook_parroquia').select('parroquia_id').eq('parroquia_id', P.id)).data.length, 0, 'nada guardado todavía');
@@ -103,21 +103,21 @@ try {
   revisar(await pagina.getByText('Menos de 100 seguidores: Facebook no deja transmitir').isVisible(), 'una principal con menos de 100 seguidores muestra el chip ámbar');
   await principal.selectOption(ID.arce);
   igual(await pagina.getByText('Menos de 100 seguidores: Facebook no deja transmitir').count(), 0, 'con 2.340 seguidores el chip no sale');
-  igual(await pagina.locator('.pv-fb-extras').getByText('Parroquia Ciudad Arce').count(), 0, 'la principal no se ofrece como extra');
+  igual(await pagina.locator('.fbp-extras').getByText('Parroquia Ciudad Arce').count(), 0, 'la principal no se ofrece como extra');
 
   await pagina.getByLabel('Vicaría Ciudad Arce').check();
   await pagina.getByLabel('Marcada por defecto').first().check();
   await pagina.getByLabel('Sector 5').check();
   revisar(await pagina.getByText('No marcada: no se ofrece en la app').first().isVisible(), 'una extra sin marcar dice «No marcada: no se ofrece en la app»');
-  await pagina.getByRole('button', { name: 'Guardar páginas' }).click();
+  await pagina.getByRole('button', { name: 'Guardar', exact: true }).click();
   await pagina.getByText('Páginas guardadas.').waitFor({ timeout: 15_000 });
 
-  const filaVicaria = pagina.locator('.pv-fb-fila').filter({ hasText: 'Vicaría Ciudad Arce' });
-  const filaFalta = pagina.locator('.pv-fb-fila').filter({ hasText: 'Sector 5' });
+  const filaVicaria = pagina.locator('.fbp-fila').filter({ hasText: 'Vicaría Ciudad Arce' });
+  const filaFalta = pagina.locator('.fbp-fila').filter({ hasText: 'Sector 5' });
   revisar(await filaVicaria.getByText('Listo para compartir').isVisible(), 'la extra con permiso queda «Listo para compartir»');
   revisar(await filaFalta.getByText('Falta permitir que comparta').isVisible(), 'la extra sin permiso queda «Falta permitir que comparta»');
-  const como = filaFalta.getByRole('button', { name: 'Cómo hacerlo' });
-  revisar(await como.isVisible(), 'y trae el enlace «Cómo hacerlo»');
+  const como = filaFalta.getByRole('button', { name: 'Cómo permitirlo' });
+  revisar(await como.isVisible(), 'y trae el enlace «Cómo permitirlo»');
   await como.click();
   const dialogo = pagina.getByRole('dialog', { name: 'Cómo permitir que la página comparta' });
   await dialogo.waitFor();
@@ -143,8 +143,8 @@ try {
   igual(await pagina.locator('#principal').inputValue(), ID.arce, 'después de recargar sigue la principal');
   // Al recargar, la sección muestra primero su silueta de carga (loading.tsx, del rediseño) y el contenido
   // llega oculto hasta que se cambia por ella: se espera a que la fila se vea antes de mirarla.
-  await pagina.locator('.pv-fb-fila').filter({ hasText: 'Sector 5' }).waitFor({ timeout: 15_000 }).catch(() => {});
-  revisar(await pagina.locator('.pv-fb-fila').filter({ hasText: 'Sector 5' }).getByText('Falta permitir que comparta').isVisible(), 'y los chips');
+  await pagina.locator('.fbp-fila').filter({ hasText: 'Sector 5' }).waitFor({ timeout: 15_000 }).catch(() => {});
+  revisar(await pagina.locator('.fbp-fila').filter({ hasText: 'Sector 5' }).getByText('Falta permitir que comparta').isVisible(), 'y los chips');
 
   console.log('Error de principal ajena');
   const r = await pagina.evaluate(async (args) => {
@@ -165,16 +165,16 @@ try {
   );
 
   console.log('Usabilidad');
-  const marcas = pagina.locator('.pv-fb-marca');
+  const marcas = pagina.locator('.fbp-marca');
   let chicos = 0;
   for (const m of await marcas.all()) if ((await alto(m)) < 44) chicos++;
   igual(chicos, 0, 'cada fila de página mide 44 px o más');
   // Rediseño (plan, tanda 1): los botones miden 40 px en la computadora y 44 px en pantallas de hasta 720 px
   // (la zona de toque). Se mide cada caso en su ancho.
-  igual((await alto(pagina.getByRole('button', { name: 'Guardar páginas' }))) >= 40, true, '«Guardar páginas» mide 40 px o más en la computadora');
+  igual((await alto(pagina.getByRole('button', { name: 'Guardar', exact: true }))) >= 40, true, '«Guardar» mide 40 px o más en la computadora');
   igual((await alto(pagina.getByRole('link', { name: 'Cancelar' }))) >= 40, true, '«Cancelar» mide 40 px o más en la computadora');
   await pagina.setViewportSize({ width: 375, height: 812 });
-  igual((await alto(pagina.getByRole('button', { name: 'Guardar páginas' }))) >= 44, true, 'en el celular «Guardar páginas» mide 44 px o más');
+  igual((await alto(pagina.getByRole('button', { name: 'Guardar', exact: true }))) >= 44, true, 'en el celular «Guardar» mide 44 px o más');
   igual((await alto(pagina.getByRole('link', { name: 'Cancelar' }))) >= 44, true, 'en el celular «Cancelar» mide 44 px o más');
   let chicosCelular = 0;
   for (const m of await marcas.all()) if ((await alto(m)) < 44) chicosCelular++;
@@ -219,14 +219,18 @@ try {
   revisar(await fila(Q).getByText('Usa la clave de transmisión').isVisible(), 'Q: «Usa la clave de transmisión»');
   revisar(await fila(R).getByText('Sin conectar').isVisible(), 'R: «Sin conectar»');
   igual(await tabla.locator('[role="cell"] button, [role="cell"] input').filter({ hasText: /Facebook/ }).count(), 0, 'la columna es solo lectura (sin botones de Facebook)');
-  const tarjeta = pa.getByRole('region', { name: 'Para que una parroquia pueda conectar su Facebook' });
-  revisar(await tarjeta.isVisible(), 'está la tarjeta «Para que una parroquia pueda conectar su Facebook»');
+  // La fila bajo la tabla abre la guía: los pasos completos, con los de Meta.
+  const fila3 = pa.getByRole('region', { name: 'Conectar Facebook en 3 pasos' });
+  revisar(await fila3.isVisible(), 'está la fila «Conectar Facebook en 3 pasos»');
+  await fila3.getByRole('button', { name: 'Ver la guía' }).click();
+  const tarjeta = pa.getByRole('dialog', { name: 'Conectar Facebook' });
+  revisar(await tarjeta.getByText('Para que una parroquia pueda conectar su Facebook').isVisible(), 'la guía dice para qué es');
   igual(await tarjeta.locator('ol > li').count(), 3, 'con los tres pasos');
   revisar((await tarjeta.locator('ol > li').first().innerText()).includes('«tester»'), 'el primero habla de «tester»');
   const htmlAdmin = await pa.content();
   revisar(!htmlAdmin.includes(MARCA_TOKEN) && !SOBRE.test(htmlAdmin) && !htmlAdmin.includes(sfx), 'el HTML del admin no trae tokens ni page_id');
   // El título de Parroquias es el de toda la administración (rediseño: 28 px, en la letra de los títulos).
-  igual(await pa.locator('h1').evaluate((e) => getComputedStyle(e).fontSize), '28px', 'el título de Parroquias es el de la administración (28 px)');
+  igual(await pa.locator('h1').evaluate((e) => getComputedStyle(e).fontSize), '24px', 'el título de Parroquias es el de la administración (24 px)');
 } catch (e) {
   revisar(false, `excepción: ${e instanceof Error ? e.message : e}`);
 } finally {

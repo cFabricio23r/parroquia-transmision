@@ -1,0 +1,228 @@
+/* Lote «semana» del editor fiel al diseño: Semana y Administrar fijas (sem-), App y transmisión (apt-) y
+   «¿Dónde sale la misa?» (fbp-). Solo variables --pv-. */
+
+/* ==== Semana ==== */
+.sem-barra { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sem-rango { margin-left: 6px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
+.sem-conteo { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 20px; color: var(--pv-texto-suave); text-align: right; }
+.sem-anuncio { margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--pv-verde-chip-texto); }
+.sem-anuncio:empty { display: none; }
+.sem-vacia { margin: 0; padding: 22px 20px; font-size: 14px; line-height: 1.5; color: var(--pv-texto-suave); }
+.sem-sin { margin: 0; font-size: 13px; line-height: 20px; color: var(--pv-texto-suave); }
+
+/* «Agregar transmisión»: sus tres opciones. */
+.sem-agregar { position: relative; }
+.sem-agregar-opciones {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  width: 240px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--pv-dialogo);
+  border: 1px solid var(--pv-dialogo-borde);
+  border-radius: var(--pv-radio-grande);
+  box-shadow: var(--pv-sombra-dialogo);
+}
+.sem-agregar-opcion {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--pv-radio-medio);
+  background: transparent;
+  color: var(--pv-texto);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sem-agregar-opcion:hover { background: color-mix(in srgb, var(--pv-primario) 12%, transparent); }
+.sem-agregar-opcion:focus-visible { outline: 2px solid var(--pv-primario); outline-offset: -2px; }
+.sem-agregar-opcion > .pv-icono { color: var(--pv-texto-suave); flex: none; }
+.sem-agregar-textos { display: flex; flex-direction: column; min-width: 0; }
+.sem-agregar-titulo { font-size: 14px; line-height: 20px; font-weight: 600; }
+.sem-agregar-texto { font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); }
+
+/* La semana: una tarjeta, un renglón por día. */
+.sem-lista { background: var(--pv-superficie); border: 1px solid var(--pv-borde); border-radius: var(--pv-radio-grande); overflow: hidden; }
+.sem-lista[aria-busy='true'] { opacity: .7; }
+.sem-dia { position: relative; display: grid; grid-template-columns: 132px minmax(0, 1fr); padding: 0 16px 0 24px; border-bottom: 1px solid var(--pv-borde); }
+.sem-dia:last-child { border-bottom: 0; }
+.sem-dia--hoy::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--pv-primario); }
+.sem-dia-titulo { margin: 0; padding-top: 18px; display: flex; flex-direction: column; font-weight: 400; }
+.sem-dia-nombre { font-size: 14px; line-height: 20px; font-weight: 600; }
+.sem-dia-fecha { font-size: 12.5px; line-height: 18px; color: var(--pv-texto-suave); font-variant-numeric: tabular-nums lining-nums; }
+.sem-dia--hoy .sem-dia-nombre { font-weight: 700; }
+.sem-dia--hoy .sem-dia-fecha { font-weight: 600; color: var(--pv-primario-texto); }
+.sem-dia-lista { min-width: 0; }
+
+/* Una transmisión. */
+.sem-tx { display: flex; align-items: center; gap: 16px; min-height: 56px; min-width: 0; }
+.sem-tx + .sem-tx { border-top: 1px solid var(--pv-borde); }
+.sem-hora { width: 88px; flex: none; font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.sem-hora > small { font-size: 12px; font-weight: 500; color: var(--pv-texto-suave); }
+.sem-tx-textos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 8px 0; }
+.sem-tx-titulo { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.sem-tx-sub { font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sem-tx-sub > .pv-icono { display: inline-block; margin-right: 4px; vertical-align: -1px; }
+/* Lo saltado se distingue por el tachado, no por la opacidad: con ella el texto suave bajaba de 4,5:1. */
+.sem-tx--saltada .sem-tx-titulo { text-decoration: line-through; text-decoration-color: var(--pv-borde-fuerte); }
+.sem-tx-saltada { font-size: 12.5px; font-weight: 600; color: var(--pv-texto-suave); white-space: nowrap; }
+.sem-estado { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap; flex: none; }
+.sem-estado--listo { color: var(--pv-texto-suave); }
+.sem-estado--listo > .pv-icono { color: var(--pv-verde); }
+.sem-estado--falta { font-weight: 600; color: var(--pv-ambar-chip-texto); }
+.sem-origen { width: 64px; flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--pv-texto-suave); white-space: nowrap; }
+.sem-origen > .pv-icono { color: var(--pv-verde); }
+.sem-tx > .pv-boton.pv-boton-icono { color: var(--pv-texto-suave); }
+.sem-aviso { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--pv-rojo-texto); }
+
+/* ==== Administrar fijas ==== */
+.sem-bloque { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sem-tabla .pv-tabla-fila > [role='cell'] { min-width: 0; }
+.sem-tabla b { font-weight: 600; }
+.sem-suave { color: var(--pv-texto-suave); }
+.sem-celda { display: block; min-width: 0; line-height: 18px; }
+.sem-celda-sub { display: block; font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sem-acciones { display: flex; justify-content: flex-end; gap: 2px; }
+
+/* ==== El cajón ==== */
+.sem-cajon {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(560px, 100%);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--pv-borde-fuerte);
+  background: var(--pv-superficie);
+  color: var(--pv-texto);
+  box-shadow: var(--pv-sombra-dialogo);
+}
+.sem-cajon[open] { display: flex; flex-direction: column; }
+.sem-cajon::backdrop { background: var(--pv-velo); }
+.sem-cajon-cabeza { flex: none; display: flex; align-items: center; gap: 12px; padding: 20px 24px; border-bottom: 1px solid var(--pv-borde); }
+.sem-cajon-textos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sem-cajon-titulo { margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; overflow-wrap: anywhere; }
+.sem-cajon-texto { margin: 0; font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); }
+.sem-cajon-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+.sem-cajon-cuerpo > * { flex: none; }
+.sem-cajon-error { flex: none; padding: 0 24px 14px; }
+.sem-cajon-pie { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px 24px; border-top: 1px solid var(--pv-borde); }
+.sem-cajon-nota { margin-right: auto; font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); }
+
+.sem-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; align-items: start; }
+.sem-campos { display: flex; flex-direction: column; gap: 16px; }
+.sem-cajon-cuerpo > .sem-campos:not(:first-child) { border-top: 1px solid var(--pv-borde); padding-top: 16px; }
+.sem-campos-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sem-rotulo { margin: 0; font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-texto-suave); }
+/* Los rótulos de un solo campo, de dos en dos; el que queda solo ocupa todo el ancho. */
+.sem-sueltos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.sem-sueltos > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.sem-par { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: start; }
+.sem-par--ancho { grid-template-columns: 160px minmax(0, 1fr); }
+.sem-grupo { position: relative; border: 0; border-top: 1px solid var(--pv-borde); margin: 0; padding: 16px 0 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.sem-grupo + .sem-sueltos { border-top: 1px solid var(--pv-borde); padding-top: 16px; }
+/* Pegado a la cabeza no hace falta otra línea. */
+.sem-campos-cabeza + .sem-grupo { border-top: 0; padding-top: 0; }
+/* El <legend> flota para quedar dentro del grupo, debajo de la línea. */
+.sem-grupo legend { float: left; width: 100%; padding: 0; font-size: 14px; line-height: 22px; font-weight: 700; }
+.sem-grupo legend + * { clear: both; }
+.sem-grupo-chip { position: absolute; right: 0; top: 16px; }
+.sem-campos-cabeza + .sem-grupo > .sem-grupo-chip { top: 0; }
+.sem-campo--falta .pv-campo-control { border-color: var(--pv-ambar); }
+.sem-falta-texto { display: flex; align-items: flex-start; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--pv-ambar-chip-texto); }
+.sem-campo--del-tipo .pv-campo-control { padding-right: 72px; }
+.sem-campo--del-tipo .pv-campo-control::placeholder { color: var(--pv-texto); }
+/* En la columna angosta no cabe la marca a la vista; queda para lectores de pantalla. */
+.sem-par > :first-child .pv-campo-control { padding-right: 12px; text-overflow: ellipsis; }
+.sem-par > :first-child .sem-del-tipo { clip-path: inset(50%); }
+.sem-del-tipo { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); pointer-events: none; }
+
+/* ==== App y transmisión ==== */
+.apt-columnas { display: flex; align-items: flex-start; gap: 24px; min-width: 0; }
+.apt-izquierda { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.apt-derecha { width: 420px; flex: none; display: flex; flex-direction: column; gap: 16px; }
+.apt-pagina { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.apt-pagina-icono { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--pv-texto-suave); }
+.apt-pagina-textos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.apt-pagina-principal { font-size: 15px; line-height: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.apt-pagina-nombre { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.apt-rotulo { font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-texto-suave); }
+.apt-ayuda { margin: 0; font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); }
+.apt-linea { height: 1px; margin: 0; border: 0; background: var(--pv-borde); }
+.apt-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.apt-acciones > .apt-a-la-izquierda { margin-right: auto; }
+.apt-acciones--fin { justify-content: flex-end; }
+.apt-texto { margin: 0; font-size: 13px; line-height: 20px; color: var(--pv-texto-medio); }
+.apt-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+/* «720p · recomendada» y «1080p» en un solo renglón, como en el tablero. */
+.apt-par .pv-segmento { padding: 0 12px; }
+.apt-clave-guardada { position: relative; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--pv-borde-fuerte); border-radius: var(--pv-radio-medio); background: var(--pv-campo-lectura); color: var(--pv-texto-medio); font-size: 14px; }
+.apt-clave-guardada > .pv-icono { color: var(--pv-texto-suave); flex: none; }
+.apt-clave-guardada > .pv-boton { margin: 0 -6px 0 auto; }
+.apt-guardar { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex-wrap: wrap; }
+.apt-guardado { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--pv-verde-chip-texto); }
+.apt-angosta { max-width: 760px; }
+
+/* ==== «¿Dónde sale la misa?» ==== */
+.fbp { display: flex; flex-direction: column; gap: 20px; max-width: 760px; }
+.fbp-fila { flex-wrap: wrap; }
+.fbp-marca { flex: 1 1 220px; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+.fbp-marca > .pv-icono { flex: none; color: var(--pv-texto-suave); }
+.fbp-marca--apagada { color: var(--pv-texto-suave); cursor: default; }
+.fbp-hueco { width: 20px; height: 20px; flex: none; border: 1px solid var(--pv-borde-fuerte); border-radius: var(--pv-radio-chico); opacity: .45; }
+.fbp-defecto { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 12.5px; color: var(--pv-texto-suave); cursor: pointer; }
+.fbp-fila input[type='checkbox'] { appearance: none; position: relative; width: 20px; height: 20px; margin: 0; flex: none; border: 1px solid var(--pv-borde-fuerte); border-radius: var(--pv-radio-chico); background: var(--pv-fondo); cursor: pointer; }
+.fbp-fila input[type='checkbox']:checked { background: var(--pv-primario); border-color: var(--pv-primario); }
+.fbp-fila input[type='checkbox']:checked::after { content: ''; position: absolute; left: 6px; top: 2px; width: 6px; height: 10px; border: solid var(--pv-sobre-primario); border-width: 0 2.5px 2.5px 0; border-radius: 1px; transform: rotate(45deg); }
+.fbp-fila input[type='checkbox']:focus-visible { outline: 2px solid var(--pv-primario); outline-offset: 2px; }
+.fbp-estado { margin: 0; font-size: 12.5px; line-height: 18px; color: var(--pv-texto-suave); }
+.fbp-guardado { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--pv-verde-chip-texto); }
+.fbp-acciones { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.fbp-acciones > .fbp-guardado { margin-right: auto; }
+.fbp-pasos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 22px; }
+
+@media (max-width: 1100px) {
+  .apt-columnas { flex-direction: column; align-items: stretch; gap: 20px; }
+  .apt-derecha { width: auto; }
+}
+@media (max-width: 760px) {
+  .sem-barra { flex-wrap: wrap; }
+  .sem-rango { font-size: 15px; margin-left: 2px; flex: 1 1 180px; }
+  .sem-conteo { margin-left: 0; width: 100%; justify-content: space-between; flex-direction: row-reverse; text-align: left; }
+  .sem-dia { grid-template-columns: minmax(0, 1fr); padding: 0 16px; }
+  .sem-dia-titulo { flex-direction: row; align-items: baseline; gap: 8px; padding-top: 14px; }
+  .sem-tx { flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; }
+  .sem-tx.sem-sin { min-height: 40px; }
+  .sem-hora { width: 76px; }
+  .sem-tx-textos { flex: 1 1 160px; padding: 0; }
+  .sem-tx-sub { white-space: normal; }
+  .sem-tx > .pv-boton { margin-left: auto; }
+  /* Las tablas pasan a renglones: lo principal arriba y las acciones al pie. */
+  .sem-tabla { position: relative; }
+  .sem-tabla .pv-tabla-cabecera { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .sem-tabla .pv-tabla-fila:not(.pv-tabla-cabecera) { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 12px 16px; }
+  .sem-tabla .pv-tabla-fila:not(.pv-tabla-cabecera) > [role='cell']:nth-child(-n + 2) { flex: 1 1 100%; }
+  .sem-tabla .pv-tabla-fila:not(.pv-tabla-cabecera) > [role='cell']:last-child { margin-left: auto; }
+  .sem-celda-sub { white-space: normal; }
+  .sem-cajon { border-left: 0; }
+  .sem-cajon-cabeza, .sem-cajon-cuerpo { padding: 16px; }
+  .sem-cajon-error { padding: 0 16px 12px; }
+  .sem-cajon-pie { padding: 12px 16px; flex-wrap: wrap; }
+  .sem-cajon-nota { flex: 1 1 100%; }
+  .sem-sueltos, .sem-par, .sem-par--ancho { grid-template-columns: minmax(0, 1fr); }
+  .apt-par { grid-template-columns: minmax(0, 1fr); }
+  .apt-clave-guardada > .pv-boton { margin-right: -10px; }
+}
+@media (max-width: 360px) {
+  .sem-agregar-opciones { right: auto; left: 0; }
+}

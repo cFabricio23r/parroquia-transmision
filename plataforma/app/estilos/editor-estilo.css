@@ -2,156 +2,16 @@
    Rediseño (2026-11-30): colores solo por variables --pv-. */
 
 /* ---- F4 Pantallas de OBS ---- */
-.pv-pantallas-grilla { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.pv-pantalla-tarjeta {
-  background: var(--pv-superficie);
-  border: 1px solid var(--pv-borde);
-  border-radius: var(--pv-radio-grande);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
 /* La miniatura es la página real que sale al aire: su fondo NO sigue el modo. El granate es el de la pantalla
    mientras carga; el gris azulado hace de cámara detrás de los rótulos en «En vivo». */
 .pv-pantalla-marco { aspect-ratio: 16 / 9; width: 100%; background: #4b0f18; }
 .pv-pantalla-marco--envivo { background: #3b4a5c; }
 /* color-scheme propio: si el <iframe> heredara «dark», Chrome le pondría un fondo opaco a la página de adentro. */
 .pv-pantalla-miniatura { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; color-scheme: light; }
-.pv-pantalla-tarjeta { transition: border-color 160ms ease; }
-.pv-pantalla-tarjeta:hover { border-color: var(--pv-borde-fuerte); }
-.pv-pantalla-marco { border-bottom: 1px solid var(--pv-borde); }
-/* El cuerpo llena la tarjeta y el botón «Editar» queda abajo, a la misma altura en toda la fila. */
-.pv-pantalla-cuerpo { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; }
-.pv-pantalla-cuerpo > .pv-boton { margin-top: auto; }
-.pv-pantalla-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.pv-pantalla-nombre { margin: 0; font-size: 15px; font-weight: 700; }
-.pv-pantalla-descripcion { margin: 0 0 4px; font-size: 13px; color: var(--pv-texto-suave); line-height: 1.45; }
-@media (max-width: 1100px) {
-  .pv-pantallas-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 760px) {
-  .pv-pantallas-grilla { grid-template-columns: minmax(0, 1fr); }
-}
 
 /* ---- Migas (F5 y F8) ---- */
-.pv-migas { font-size: 13px; font-weight: 500; color: var(--pv-texto-suave); margin-bottom: -6px; }
-.pv-migas-enlace { font-size: 13px; font-weight: 600; color: var(--pv-primario-texto); text-underline-offset: 3px; }
-.pv-migas-enlace:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; border-radius: var(--pv-radio-chico); }
-.pv-migas-actual { color: var(--pv-texto); }
-
-/* ---- Grupos de F5 y F6 ---- */
-.pv-estilo-grupo { display: flex; flex-direction: column; gap: 12px; }
-
-/* Tarjeta «Qué se muestra» (F5) y «Rótulos que se ofrecen en el panel» (F8): el mismo aspecto que .pv-grupo. */
-.pv-tarjeta-opciones {
-  background: var(--pv-superficie);
-  border: 1px solid var(--pv-borde);
-  border-radius: var(--pv-radio-grande);
-  padding: 20px 22px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-.pv-tarjeta-opciones > .pv-subtitulo { margin-bottom: 8px; }
-/* Una fila por interruptor, con una línea entre una y otra. */
-.pv-opcion-fila { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 6px 0; }
-.pv-opcion-fila + .pv-opcion-fila { border-top: 1px solid var(--pv-borde); }
-.pv-opcion-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pv-opcion-etiqueta { font-size: 14px; font-weight: 600; }
-.pv-opcion-ayuda { font-size: 12px; font-weight: 400; color: var(--pv-texto-suave); line-height: 1.4; }
-@media (max-width: 760px) {
-  .pv-tarjeta-opciones { padding: 16px 16px 10px; }
-}
-
-/* ---- F6 Rótulos y estilo ---- */
-.pv-color-select {
-  border: 0;
-  background: transparent;
-  font-family: monospace;
-  font-size: 15px;
-  color: var(--pv-texto);
-  width: 100%;
-  min-height: 40px;
-  cursor: pointer;
-}
-.pv-color-select:focus-visible { outline: none; }
-/* En el celular los campos de color miden 44 px de alto por dentro (el desplegable y el texto). */
-@media (max-width: 720px) {
-  .pv-color-select,
-  .pv-color-input { min-height: 44px; }
-}
-/* «Fondo del rótulo» y «Línea de acento»: uno debajo del otro, a todo el ancho. Lado a lado, la opción
-   elegida («Como viene (degradado)») se cortaba. */
-.pv-fila-campos:has(> .pv-campo > .pv-color > .pv-color-select) { flex-direction: column; align-items: stretch; }
-/* Las opciones del desplegable nativo: con fondo transparente heredado no se leerían en oscuro. */
-.pv-color-select option { background: var(--pv-superficie); color: var(--pv-texto); }
-.pv-color-muestra--borde { box-shadow: inset 0 0 0 1px var(--pv-borde-fuerte); }
-.pv-nota-acento {
-  margin: 0;
-  background: var(--pv-ambar-chip);
-  color: var(--pv-ambar-chip-texto);
-  border-radius: var(--pv-radio-medio);
-  padding: 12px 14px;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-/* ---- F7 Tipos de transmisión (AB/VicEdTipos) ---- */
-.pv-tipos-cabeza { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.pv-tipos-cabeza > :first-child { min-width: 0; }
-.pv-tipos-nuevo { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
-.pv-tabla-tipos .pv-tabla-fila { gap: 14px; padding: 12px 18px; }
-.pv-tabla-tipos .pv-tabla-cabecera { background: var(--pv-superficie-2); padding: 11px 18px; }
-.pv-tabla-tipos .pv-tabla-cabecera > :last-child { text-align: right; }
-.pv-tabla-tipos [role='cell']:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pv-tabla-tipos [role='cell']:nth-child(2) { justify-self: start; }
-.pv-tabla-tipos [role='cell']:last-child { justify-self: end; }
-.pv-tabla-tipos .pv-boton { font-size: 13px; min-height: 40px; padding: 0 12px; }
-.pv-tipo-nombre { font-size: 15px; }
-.pv-tipo-descripcion { font-size: 13px; color: var(--pv-texto-suave); }
-.pv-tipos-ultimo { margin: 0; }
-@media (max-width: 760px) {
-  .pv-tipos-cabeza { flex-direction: column; align-items: stretch; }
-  .pv-tipos-nuevo { align-items: flex-start; }
-  .pv-tabla-tipos .pv-tabla-fila { grid-template-columns: minmax(0, 1fr) auto !important; }
-}
-
-/* ---- F8 Editar tipo (AB/VicEdTipoEditar) ---- */
-.pv-tipo-form .pv-miniatura { font-size: 11px; color: var(--pv-texto-suave); text-align: center; }
-.pv-tipo-rotulos { margin: 0; min-width: 0; gap: 8px; }
-.pv-tipo-rotulos > legend { padding: 0; margin-bottom: 8px; float: left; width: 100%; }
-.pv-casillas { clear: both; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 16px; }
-.pv-casilla { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 0; font-size: 14px; font-weight: 500; cursor: pointer; }
-.pv-casilla > input { width: 20px; height: 20px; margin: 0; accent-color: var(--pv-primario); flex-shrink: 0; }
-.pv-tipo-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-@media (max-width: 760px) {
-  .pv-casillas { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* ==== Rediseño, tanda 3 (segunda mitad): Rótulos y estilo, Tipos ==== */
-
-/* Rótulos: el interruptor del logo cierra su grupo, separado con una línea. */
-.pv-opcion-fila--sola { border-top: 1px solid var(--pv-borde); padding: 14px 0 0; min-height: 0; }
-/* La caja del acento: una nota ámbar con su raya, como «Revisar». */
-.pv-nota-acento { border-left: 4px solid var(--pv-ambar); }
-
-/* Títulos en cámara: un campo por título con «Quitar» a su derecha, a la altura del campo. */
-.pv-titulos-camara-lista { display: flex; flex-direction: column; gap: 12px; }
-.pv-titulo-camara { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
-.pv-titulo-camara > .pv-boton { margin-bottom: 2px; }
-.pv-titulos-camara-vacio { margin: 0; padding: 24px 20px; font-size: 14px; line-height: 1.5; color: var(--pv-texto-suave); }
-.pv-titulos-camara-agregar { display: flex; }
-
-/* Tipos: filas más bajas, el nombre arriba y la descripción en una línea; la nota de quién mantiene los
-   comunes va callada, debajo de la tabla. */
-.pv-tabla-tipos .pv-tabla-fila { min-height: 60px; padding: 8px 18px; }
-.pv-tabla-tipos .pv-tabla-cabecera { min-height: 0; padding: 11px 18px; }
-.pv-tabla-tipos .pv-tabla-cabecera > :last-child { white-space: nowrap; }
-.pv-tipo-nombre { font-size: 14px; font-weight: 700; }
-.pv-tipos-nota .pv-info { background: transparent; padding: 0 2px; color: var(--pv-texto-suave); }
-
-/* Editar tipo: las casillas en filas con línea, y las acciones que deshacen o borran, a la derecha. */
-.pv-tipo-rotulos { padding-bottom: 18px; }
-.pv-casilla { min-height: 44px; }
-.pv-tipo-acciones-aparte { flex: 1 1 0; }
-.pv-tipo-acciones > .pv-campo-ayuda { flex-basis: 100%; text-align: right; order: 9; }
+.pv-migas { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--pv-texto-suave); }
+.pv-migas a { position: relative; color: inherit; text-decoration: none; }
+.pv-migas a::after { content: ''; position: absolute; inset: -14px -4px; }
+.pv-migas a:hover { color: var(--pv-texto); text-decoration: underline; text-underline-offset: 3px; }
+.pv-migas b { color: var(--pv-texto); font-weight: 600; }

@@ -1,34 +1,39 @@
 'use client';
-// «Transmisiones de la semana» (etapa 3b). Fuera del borrador: cada cambio se guarda al momento con
+// «Semana» (etapa 3b). Fuera del borrador: cada cambio se guarda al momento con
 // POST /editor/api/[slug]/semana y la app lo baja. Los tipos que se ofrecen son los publicados
 // (Decisión 8): es lo que el panel de la app va a tener.
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Boton, clasesBoton } from '../../../../componentes/Boton';
-import { CajaInfo } from '../../../../componentes/CajaInfo';
+import { Boton } from '../../../../componentes/Boton';
+import { Caja, CajaInfo } from '../../../../componentes/CajaInfo';
 import { Dialogo } from '../../../../componentes/Dialogo';
+import { Icono, type NombreIcono } from '../../../../componentes/Icono';
 import { useEnvio } from '../../../../componentes/useEnvio';
 import { hoyIso } from '../../../../../lib/fecha';
 import {
   AVISO_TIPO_EDITOR,
   cambiadoDesdeApp,
-  encabezadoDia,
+  diaCorto,
   etiquetaAccion,
-  etiquetaFila,
+  horaDoce,
+  nombreDia,
+  ORIGENES,
   rangoSemana,
+  textoConteo,
+  textoFaltas,
+  tituloItem,
 } from '../../../../../lib/editor/semana-textos';
 import type { OperacionSemana } from '../../../../../lib/semana-editor';
-import { SEMANA, type ItemSemana, type TipoCampos } from '../../../../../lib/semana';
+import { SEMANA, type ItemSemana, type Origen, type TipoCampos } from '../../../../../lib/semana';
 import { CabezaSeccion } from '../CabezaSeccion';
 import { useBorrador } from '../ProveedorBorrador';
+import { BotonAgregar, type Agregar } from './BotonAgregar';
 import { DialogoDia } from './DialogoDia';
 import { DialogoFija } from './DialogoFija';
 import { DialogoSerie } from './DialogoSerie';
 import { DialogoUnica } from './DialogoUnica';
 import { MENSAJE_SIN_CONEXION, usarSemana } from './usarSemana';
-import './semana.css';
 
-export const TEXTO_SEMANA = 'Las transmisiones que la app ofrece cada día: las fijas, las series de días y las que van una sola vez.';
+export const TEXTO_SEMANA = 'Lo que la app propone transmitir cada día, con su título en Facebook. Se guarda al momento.';
 export const TEXTO_SEMANA_VACIA = 'Todavía no hay transmisiones esta semana. Empieza con una fija, como la misa del domingo.';
 
 /** Los tipos que se ofrecen: los publicados, o los comunes si no hay nada publicado (Decisión 8). */
@@ -66,7 +71,7 @@ export function usarOperar(operar: (op: OperacionSemana) => Promise<{ error?: st
   return { ocupado: envio.ocupado, anuncio, error, hacer };
 }
 
-type Abierto = 'fija' | 'serie' | 'unica' | null;
+const ICONO_ORIGEN: Record<Origen, NombreIcono> = { fija: 'refresh', serie: 'layers', unica: 'calendar' };
 
 export function SeccionSemana() {
   const { datos: editor } = useBorrador();
@@ -75,7 +80,7 @@ export function SeccionSemana() {
   const semana = usarSemana(editor.slug, lunes);
   const disponibles = usarTiposDisponibles();
   const { ocupado, anuncio, error, hacer } = usarOperar(semana.operar);
-  const [abierto, setAbierto] = useState<Abierto>(null);
+  const [abierto, setAbierto] = useState<Agregar | null>(null);
   const [dia, setDia] = useState<ItemSemana | null>(null);
   const [borrar, setBorrar] = useState<ItemSemana | null>(null);
 
@@ -90,47 +95,63 @@ export function SeccionSemana() {
   const nombreTipo = (clave: string) => SEMANA.tipoDeClave(disponibles, clave)?.nombre ?? clave;
   const cerrar = () => setAbierto(null);
 
+  const activas = items.filter((it) => !it.saltada).length;
+
+  /** Debajo del título: lo que haya que avisar, el tipo de la serie, el título propio en Facebook y el cambio de la app. */
+  const segundaLinea = (it: ItemSemana, tipo: TipoCampos | null, nombre: string) => {
+    const desdeApp = cambiadoDesdeApp(it);
+    const enFacebook = SEMANA.leerCampo(it.datos, 'facebook.titulo').trim();
+    const tipoDeSerie = it.serie && !it.serie.nombre.toLowerCase().includes(nombre.toLowerCase()) ? nombre : null;
+    return (
+      <>
+        {!tipo && <span className="sem-aviso">{AVISO_TIPO_EDITOR}</span>}
+        {tipoDeSerie && <span className="sem-tx-sub">{tipoDeSerie}</span>}
+        {enFacebook && (
+          <span className="sem-tx-sub">
+            <Icono nombre="facebook" tamano={12} />
+            <span className="pv-solo-lectores">Título en Facebook: </span>«{enFacebook}»
+          </span>
+        )}
+        {desdeApp && <span className="sem-tx-sub">{desdeApp}</span>}
+      </>
+    );
+  };
+
   return (
     <>
-      <div className="sem-cabeza">
-        <CabezaSeccion titulo="Transmisiones de la semana" texto={TEXTO_SEMANA}>
-          <CajaInfo>Esto se guarda al momento y la app lo baja. No hace falta publicar. Los tipos propios aparecen aquí cuando se publican.</CajaInfo>
-        </CabezaSeccion>
-        <Link href={`/editor/p/${encodeURIComponent(editor.slug)}/semana/fijas`} className={clasesBoton('secundario')}>
-          Administrar fijas
-        </Link>
-      </div>
+      <CabezaSeccion
+        titulo="Transmisiones de la semana"
+        texto={TEXTO_SEMANA}
+        acciones={
+          <>
+            <Boton variante="secundario" href={`/editor/p/${encodeURIComponent(editor.slug)}/semana/fijas`}>
+              Administrar fijas
+            </Boton>
+            <BotonAgregar onElegir={setAbierto} />
+          </>
+        }
+      />
 
       <div className="sem-barra">
-        <div className="sem-navegar">
-          <Boton variante="secundario" compacto aria-label="Semana anterior" onClick={() => setLunes(SEMANA.sumarDias(lunes, -7))}>
-            ‹ Anterior
-          </Boton>
-          <span className="sem-rango">{rangoSemana(lunes)}</span>
-          <Boton variante="secundario" compacto aria-label="Semana siguiente" onClick={() => setLunes(SEMANA.sumarDias(lunes, 7))}>
-            Siguiente ›
-          </Boton>
-        </div>
-        <div className="sem-crear">
-          <Boton compacto onClick={() => setAbierto('fija')}>
-            + Fija (todas las semanas)
-          </Boton>
-          <Boton variante="secundario" compacto onClick={() => setAbierto('serie')}>
-            + Serie de días (novena)
-          </Boton>
-          <Boton variante="secundario" compacto onClick={() => setAbierto('unica')}>
-            + Una transmisión
-          </Boton>
-        </div>
+        <Boton variante="secundario" compacto className="pv-boton-icono" aria-label="Semana anterior" onClick={() => setLunes(SEMANA.sumarDias(lunes, -7))}>
+          <Icono nombre="arrowl" />
+        </Boton>
+        <Boton variante="secundario" compacto className="pv-boton-icono" aria-label="Semana siguiente" onClick={() => setLunes(SEMANA.sumarDias(lunes, 7))}>
+          <Icono nombre="arrowr" />
+        </Boton>
+        <span className="sem-rango">{rangoSemana(lunes)}</span>
+        <span className="sem-conteo">
+          <span role="status" className="sem-anuncio">
+            {anuncio ?? ''}
+          </span>
+          {semana.datos && <span>{textoConteo(activas)}</span>}
+        </span>
       </div>
 
-      <p role="status" className="sem-anuncio">
-        {anuncio ?? ''}
-      </p>
       {(error || semana.error) && (
-        <div className="pv-alerta" role="alert">
+        <Caja tono="error" rol="alert">
           {error ?? semana.error}
-        </div>
+        </Caja>
       )}
 
       {semana.datos && items.length === 0 && <p className="sem-vacia pv-vacio">{TEXTO_SEMANA_VACIA}</p>}
@@ -141,33 +162,46 @@ export function SeccionSemana() {
           return (
             <section key={f} className={f === hoy ? 'sem-dia sem-dia--hoy' : 'sem-dia'} aria-labelledby={`sem-dia-${f}`}>
               <h2 id={`sem-dia-${f}`} className="sem-dia-titulo" aria-current={f === hoy ? 'date' : undefined}>
-                {encabezadoDia(f)}
+                <span className="sem-dia-nombre">{nombreDia(f)} </span>
+                <span className="sem-dia-fecha">
+                  {diaCorto(f)}
+                  {f === hoy && <span aria-hidden="true"> · hoy</span>}
+                </span>
                 {f === hoy && <span className="pv-solo-lectores"> (hoy)</span>}
               </h2>
-              {delDia.length === 0 && <p className="sem-sin">Sin transmisiones</p>}
-              {delDia.map((it) => {
-                const tipo = SEMANA.tipoDeClave(disponibles, it.tipo);
-                const nombre = nombreTipo(it.tipo);
-                const faltan = SEMANA.contarFaltas(tipo, it.datos);
-                const desdeApp = cambiadoDesdeApp(it);
-                const datosBase = { clave: it.clave, hora: it.hora, tipo: it.tipo, datos: it.datos };
-                return (
-                  <div key={it.clave} className={it.saltada ? 'sem-item sem-item--saltada' : 'sem-item'}>
-                    <div className="sem-item-texto">
-                      <span className="sem-item-linea">{etiquetaFila(it, nombre)}</span>
-                      <span className="sem-item-origen">{SEMANA.textoOrigen(it)}</span>
+              <div className="sem-dia-lista">
+                {delDia.length === 0 && <p className="sem-tx sem-sin">Sin transmisiones</p>}
+                {delDia.map((it) => {
+                  const tipo = SEMANA.tipoDeClave(disponibles, it.tipo);
+                  const nombre = nombreTipo(it.tipo);
+                  const faltan = SEMANA.contarFaltas(tipo, it.datos);
+                  const h = horaDoce(it.hora);
+                  return (
+                    <div key={it.clave} className={it.saltada ? 'sem-tx sem-tx--saltada' : 'sem-tx'}>
+                      <span className="sem-hora">
+                        {h.hora}
+                        <small> {h.periodo}</small>
+                      </span>
+                      <div className="sem-tx-textos">
+                        <span className="sem-tx-titulo">{tituloItem(it, nombre)}</span>
+                        {segundaLinea(it, tipo, nombre)}
+                      </div>
                       {it.saltada ? (
-                        <span className="sem-item-saltada">saltada esta semana</span>
+                        <span className="sem-tx-saltada">saltada esta semana</span>
                       ) : (
-                        <span className={`sem-estado ${faltan === 0 ? 'sem-estado--listo' : 'sem-estado--falta'}`}>{SEMANA.textoEstado(faltan)}</span>
+                        <span className={faltan === 0 ? 'sem-estado sem-estado--listo' : 'sem-estado sem-estado--falta'}>
+                          {faltan === 0 && <Icono nombre="check" tamano={14} grosor={2.5} />}
+                          {textoFaltas(faltan)}
+                        </span>
                       )}
-                      {!tipo && <span className="sem-aviso">{AVISO_TIPO_EDITOR}</span>}
-                      {desdeApp && <span className="sem-item-app">{desdeApp}</span>}
-                    </div>
-                    <div className="sem-item-acciones">
+                      <span className="sem-origen">
+                        <Icono nombre={ICONO_ORIGEN[it.origen]} tamano={14} />
+                        <span aria-hidden="true">{ORIGENES[it.origen]}</span>
+                        <span className="pv-solo-lectores">{SEMANA.textoOrigen(it)}</span>
+                      </span>
                       {it.saltada ? (
                         <Boton
-                          variante="secundario"
+                          variante="fantasma"
                           compacto
                           ocupado={ocupado}
                           aria-label={etiquetaAccion('Volver a ponerla', it, nombre)}
@@ -176,35 +210,19 @@ export function SeccionSemana() {
                           Volver a ponerla
                         </Boton>
                       ) : (
-                        <>
-                          <Boton variante="secundario" compacto aria-label={etiquetaAccion('Editar', it, nombre)} onClick={() => setDia(it)}>
-                            {it.origen === 'unica' ? 'Editar' : 'Editar este día'}
-                          </Boton>
-                          {it.origen === 'unica' ? (
-                            <Boton variante="peligro" compacto aria-label={etiquetaAccion('Borrar', it, nombre)} onClick={() => setBorrar(it)}>
-                              Borrar
-                            </Boton>
-                          ) : (
-                            <Boton
-                              variante="secundario"
-                              compacto
-                              ocupado={ocupado}
-                              aria-label={etiquetaAccion('Saltar', it, nombre)}
-                              onClick={() => void hacer({ op: 'saltar-dia', ...datosBase } as unknown as OperacionSemana)}
-                            >
-                              Saltar esta semana
-                            </Boton>
-                          )}
-                        </>
+                        <Boton variante="fantasma" compacto className="pv-boton-icono" aria-label={etiquetaAccion('Editar', it, nombre)} onClick={() => setDia(it)}>
+                          <Icono nombre="edit" />
+                        </Boton>
                       )}
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </section>
           );
         })}
       </div>
+      <CajaInfo>No hace falta publicar. Los tipos propios aparecen aquí cuando se publican.</CajaInfo>
 
       <DialogoFija
         abierto={abierto === 'fija'}
@@ -230,10 +248,24 @@ export function SeccionSemana() {
         onCerrar={cerrar}
         onGuardar={(op) => hacer(op, cerrar)}
       />
-      <DialogoDia item={dia} disponibles={disponibles} ocupado={ocupado} onCerrar={() => setDia(null)} onGuardar={(op) => hacer(op, () => setDia(null))} />
+      <DialogoDia
+        item={dia}
+        disponibles={disponibles}
+        ocupado={ocupado}
+        onCerrar={() => setDia(null)}
+        onGuardar={(op) => hacer(op, () => setDia(null))}
+        onSaltar={(it) =>
+          hacer({ op: 'saltar-dia', clave: it.clave, hora: it.hora, tipo: it.tipo, datos: it.datos } as unknown as OperacionSemana, () => setDia(null))
+        }
+        onBorrar={(it) => {
+          setDia(null);
+          setBorrar(it);
+        }}
+      />
       <Dialogo abierto={borrar !== null} titulo="¿Borrar esta transmisión?" onCerrar={() => setBorrar(null)}>
+        <p className="pv-dialogo-texto">La app deja de proponerla.</p>
         <div className="pv-dialogo-acciones">
-          <Boton variante="secundario" onClick={() => setBorrar(null)}>
+          <Boton variante="fantasma" onClick={() => setBorrar(null)}>
             Cancelar
           </Boton>
           <Boton

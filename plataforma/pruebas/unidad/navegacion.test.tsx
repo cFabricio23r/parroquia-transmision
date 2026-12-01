@@ -24,10 +24,11 @@ describe('MenuLateral', () => {
     );
     expect(h).toContain('aria-label="Secciones del editor"');
     expect((h.match(/aria-current="page"/g) ?? []).length).toBe(1);
-    expect(h).toMatch(/aria-current="page"[^>]*>Identidad/);
+    expect(h).toMatch(/aria-current="page"[^>]*><span class="pv-menu-item-texto">Identidad/);
     const publicar = h.slice(h.indexOf('>Publicar'));
     expect(publicar.slice(0, publicar.indexOf('</a>'))).not.toContain('pv-punto');
-    expect((h.match(/pv-punto /g) ?? []).length).toBe(2);
+    // «Sin errores» no lleva punto: solo lo que pide algo.
+    expect(h).not.toContain('pv-punto ');
     expect(h).toContain('Todo se guarda solo como borrador.');
     expect(h).toContain('pv-menu-pie');
     // Sin grupos ni crédito (administración, muestrario): el menú plano de siempre.
@@ -42,7 +43,7 @@ describe('MenuLateral', () => {
           { href: '/i', texto: 'Identidad', estado: 'listo', actual: true, grupo: 'Parroquia' },
           { href: '/p', texto: 'Patrono y fiesta', estado: 'falta', grupo: 'Parroquia' },
           { href: '/pa', texto: 'Pantallas', estado: 'listo', grupo: 'En pantalla' },
-          { href: '/s', texto: 'Transmisiones de la semana', grupo: 'Cada semana' },
+          { href: '/s', texto: 'Semana', grupo: 'Cada semana' },
         ]}
       />,
     );
@@ -52,7 +53,7 @@ describe('MenuLateral', () => {
     for (const m of titulos) expect(h).toContain(`role="group" aria-labelledby="${m[1]}"`);
     expect(new Set(titulos.map((m) => m[1])).size).toBe(3);
     expect(h).not.toMatch(/<(a|button)[^>]*pv-menu-grupo/);
-    const orden = ['>Resumen', '>Parroquia<', '>Identidad', '>Patrono y fiesta', '>En pantalla<', '>Pantallas', '>Cada semana<', '>Transmisiones de la semana'].map((t) =>
+    const orden = ['>Resumen', '>Parroquia<', '>Identidad', '>Patrono y fiesta', '>En pantalla<', '>Pantallas', '>Cada semana<', '>Semana'].map((t) =>
       h.indexOf(t),
     );
     expect(orden.every((i) => i >= 0)).toBe(true);
@@ -61,8 +62,9 @@ describe('MenuLateral', () => {
     expect(h.indexOf('>Resumen')).toBeLessThan(h.indexOf('role="group"'));
     // Los puntos y la página actual, como siempre.
     expect((h.match(/aria-current="page"/g) ?? []).length).toBe(1);
-    expect(h).toMatch(/aria-current="page"[^>]*>Identidad/);
-    expect((h.match(/pv-punto /g) ?? []).length).toBe(4);
+    expect(h).toMatch(/aria-current="page"[^>]*><span class="pv-menu-item-texto">Identidad/);
+    expect((h.match(/pv-punto /g) ?? []).length).toBe(1);
+    expect(h).toContain('pv-punto--falta');
     expect((h.match(/class="pv-menu-item"/g) ?? []).length).toBe(5);
   });
   it('al pie: la nota y, debajo, el crédito con el isotipo', () => {

@@ -1,5 +1,6 @@
 // Redes y contacto (F10). Convierte lo que escribe la persona en una dirección https:// (Decisión 13).
 // Sin React: se prueba sola.
+import type { NombreIcono } from '../../app/componentes/Icono';
 
 export type Red = 'facebook' | 'youtube' | 'whatsapp' | 'web' | 'instagram';
 export interface EntradaRed {
@@ -8,12 +9,12 @@ export interface EntradaRed {
   texto: string;
 }
 
-export const CAMPOS_REDES: { red: Red; etiqueta: string; ayuda?: string }[] = [
-  { red: 'facebook', etiqueta: 'Facebook' },
-  { red: 'youtube', etiqueta: 'YouTube', ayuda: 'Opcional.' },
-  { red: 'whatsapp', etiqueta: 'WhatsApp' },
-  { red: 'web', etiqueta: 'Sitio web', ayuda: 'Opcional.' },
-  { red: 'instagram', etiqueta: 'Instagram', ayuda: 'Opcional.' },
+export const CAMPOS_REDES: { red: Red; etiqueta: string; icono: NombreIcono; ejemplo?: string }[] = [
+  { red: 'facebook', etiqueta: 'Facebook', icono: 'facebook', ejemplo: 'facebook.com/tu-parroquia' },
+  { red: 'youtube', etiqueta: 'YouTube', icono: 'youtube', ejemplo: '@tuparroquia' },
+  { red: 'instagram', etiqueta: 'Instagram', icono: 'instagram', ejemplo: '@tuparroquia' },
+  { red: 'whatsapp', etiqueta: 'WhatsApp', icono: 'phone', ejemplo: 'Ej.: 7123 4567' },
+  { red: 'web', etiqueta: 'Sitio web', icono: 'globe', ejemplo: 'parroquia.org' },
 ];
 
 export const MENSAJE_WHATSAPP = 'Escribe el número con 8 dígitos, o con el código del país.';

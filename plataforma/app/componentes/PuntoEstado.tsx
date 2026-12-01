@@ -9,11 +9,11 @@ export const TEXTO_ESTADO: Record<Estado, string> = {
 };
 
 /** Punto de color de 9 px con su texto para lectores de pantalla (el color solo no basta). */
-export function PuntoEstado({ estado }: { estado: Estado }) {
+export function PuntoEstado({ estado, soloSiFalta }: { estado: Estado; soloSiFalta?: boolean }) {
   const texto = TEXTO_ESTADO[estado];
   return (
     <>
-      <span className={`pv-punto pv-punto--${estado}`} title={texto} aria-hidden="true" />
+      {(!soloSiFalta || estado === 'falta' || estado === 'revisar') && <span className={`pv-punto pv-punto--${estado}`} title={texto} aria-hidden="true" />}
       <span className="pv-solo-lectores">{texto}</span>
     </>
   );

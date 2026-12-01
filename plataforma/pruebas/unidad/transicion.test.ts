@@ -93,3 +93,12 @@ describe('versionesTransicion', () => {
     expect(versionElegida({ patrono: { imagen: { src: 'medios/p.png' } } }, 'logo')).toBe('logo');
   });
 });
+
+describe('los cuadros de la sección (W-transicion)', async () => {
+  const { cuadrosDeTransicion } = await import('../../app/editor/p/[slug]/transicion/CuadrosTransicion');
+  it('salen de la duración: el del medio es el punto de transición', () => {
+    expect(cuadrosDeTransicion(2).map((c) => c.rotulo)).toEqual(['0,3 s', '1 s', '1,7 s']);
+    expect(cuadrosDeTransicion(3)[1].segundo).toBe(1.5);
+    expect(cuadrosDeTransicion(1).map((c) => c.segundo)).toEqual([0.15, 0.5, 0.85]);
+  });
+});

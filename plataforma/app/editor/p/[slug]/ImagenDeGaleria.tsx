@@ -5,10 +5,11 @@
 // de la Galería: la descripción es obligatoria y la escribe la persona, para esta imagen) y la agrega a
 // la galería en ese momento; el tipo se queda con `galeria:<id>` y se guarda con «Guardar tipo».
 import { useRef, useState } from 'react';
-import { galeriaLlena, imagenesDe, MENSAJE_GALERIA_LLENA } from '../../../../lib/editor/galeria';
+import { galeriaLlena, imagenesDe, nombreDeImagen, MENSAJE_GALERIA_LLENA } from '../../../../lib/editor/galeria';
 import { MENSAJE_ALT_VACIO } from '../../../../lib/editor/imagen';
-import { clasesBoton } from '../../../componentes/Boton';
+import { Boton } from '../../../componentes/Boton';
 import { CampoTexto } from '../../../componentes/CampoTexto';
+import { Icono } from '../../../componentes/Icono';
 import { ElegirDeGaleria } from './ElegirDeGaleria';
 import { DialogoSubir } from './galeria/DialogoSubir';
 import { useBorrador } from './ProveedorBorrador';
@@ -81,34 +82,43 @@ export function ImagenDeGaleria({
         <span id={`${id}-etiqueta`} className="pv-campo-etiqueta">
           {etiqueta}
         </span>
-        <div className="pv-imagen-fila">
-          <div className="pv-miniatura">{src ? <img alt="" src={src} /> : nombreSinImagen}</div>
-          <div className="pv-imagen-columna">
-            <CampoTexto
-              id={`${id}-alt`}
-              etiqueta="Descripción para lectores de pantalla (alt)"
-              compacto
-              disabled={!im}
-              ayuda={im ? AYUDA_ALT_GALERIA : AYUDA_ALT_PALABRA}
-              value={im ? alt : ''}
-              onChange={(e) => escribirAlt(e.target.value)}
-              error={im && !alt.trim() ? MENSAJE_ALT_VACIO : undefined}
-            />
-            <span className="pv-imagen-acciones">
-              <button type="button" className={clasesBoton('secundario', true)} onClick={pedirArchivo}>
-                Cambiar
-              </button>
-              <button type="button" className={clasesBoton('secundario', true)} onClick={() => setElegir(true)}>
-                Elegir de la galería
-              </button>
-              {valor !== undefined && (
-                <button type="button" className={clasesBoton('secundario', true)} onClick={() => onCambiar(undefined)}>
-                  Usar la de siempre
-                </button>
-              )}
-            </span>
+        <div className="pv-imagen-archivo">
+          <div className="pv-miniatura pv-miniatura--foto">{src ? <img alt="" src={src} /> : <Icono nombre="image" tamano={22} />}</div>
+          <div className="pv-imagen-textos">
+            <span className="pv-imagen-nombre">{im ? nombreDeImagen(im) : nombreSinImagen}</span>
+            {im && <span className="pv-campo-ayuda">De la galería de la parroquia.</span>}
           </div>
+          <span className="pv-imagen-acciones">
+            <Boton variante="secundario" compacto onClick={pedirArchivo}>
+              Cambiar
+            </Boton>
+          </span>
         </div>
+        <div className="pv-imagen-alt">
+          <CampoTexto
+            id={`${id}-alt`}
+            etiqueta="Descripción para lectores de pantalla (alt)"
+            compacto
+            disabled={!im}
+            ayuda={im ? AYUDA_ALT_GALERIA : AYUDA_ALT_PALABRA}
+            value={im ? alt : ''}
+            onChange={(e) => escribirAlt(e.target.value)}
+            error={im && !alt.trim() ? MENSAJE_ALT_VACIO : undefined}
+          />
+          <span className="pv-imagen-acciones">
+            <Boton variante="fantasma" compacto onClick={() => setElegir(true)}>
+              Elegir de la galería
+            </Boton>
+          </span>
+        </div>
+        {valor !== undefined && (
+          <span className="pv-imagen-acciones">
+            <Boton variante="fantasma" compacto onClick={() => onCambiar(undefined)}>
+              <Icono nombre="refresh" tamano={14} />
+              Usar la de siempre
+            </Boton>
+          </span>
+        )}
         {error && (
           <span id={`${id}-error`} className="pv-campo-error" role="alert">
             {error}

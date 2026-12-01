@@ -1,12 +1,13 @@
-// «¿Dónde sale la misa?» (artboard C3): el coordinador elige la página principal y las extras.
+// «¿Dónde sale la misa?» (tablero W-facebook-paginas): el coordinador elige la página principal y las extras.
 // Se lee con el cliente de servicio DESPUÉS de comprobar el acceso a esta parroquia (lib/facebook).
-import Link from 'next/link';
 import { leerAsignacion, type VistaAsignacion } from '../../../../../../lib/facebook/asignaciones';
 import { leerConexion, type VistaConexion } from '../../../../../../lib/facebook/conexion';
 import { clienteServicio } from '../../../../../../lib/supabase/servicio';
 import { clienteServidor } from '../../../../../../lib/supabase/servidor';
 import { clasesBoton } from '../../../../../componentes/Boton';
-import { ElegirPaginas, TITULO_ELEGIR } from './ElegirPaginas';
+import { Caja } from '../../../../../componentes/CajaInfo';
+import { CabezaSeccion } from '../../CabezaSeccion';
+import { ElegirPaginas, TEXTO_ELEGIR, TITULO_ELEGIR } from './ElegirPaginas';
 
 export const metadata = { title: '¿Dónde sale la misa? · Parroquia en Vivo' };
 export const dynamic = 'force-dynamic';
@@ -19,23 +20,22 @@ export default async function Pagina({ params }: { params: Promise<{ slug: strin
   const a = c.estado === 200 ? await leerAsignacion(d, slug) : c;
 
   const aviso = (texto: string, accion?: { href: string; texto: string }) => (
-    <div className="pv-fb">
-      <Link href={base} className="pv-fb-volver">
-        ‹ App y transmisión
-      </Link>
-      <h1 className="pv-fb-titulo">{TITULO_ELEGIR}</h1>
-      <div role="alert" className="pv-alerta">
-        {texto}
+    <>
+      <CabezaSeccion migas={[{ texto: 'App y transmisión', href: base }, { texto: 'Facebook' }]} titulo={TITULO_ELEGIR} texto={TEXTO_ELEGIR} />
+      <div className="fbp">
+        <Caja tono={accion ? 'aviso' : 'error'} rol="alert">
+          {texto}
+        </Caja>
+        {accion && (
+          <div className="apt-acciones">
+            {/* <a> y no <Link>: es una ruta que redirige a Facebook y no se debe precargar. */}
+            <a href={accion.href} className={clasesBoton()}>
+              {accion.texto}
+            </a>
+          </div>
+        )}
       </div>
-      {accion && (
-        <div className="pv-fb-acciones">
-          {/* <a> y no <Link>: es una ruta que redirige a Facebook y no se debe precargar. */}
-          <a href={accion.href} className={clasesBoton()}>
-            {accion.texto}
-          </a>
-        </div>
-      )}
-    </div>
+    </>
   );
 
   if (c.estado !== 200 || a.estado !== 200) return aviso('No se pudieron leer las páginas. Recarga la página.');

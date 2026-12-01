@@ -14,12 +14,12 @@ const OSCURO = '#14223a';
 const CLARO = '#ffffff';
 
 /** Decisión 20: el texto (oscuro o claro) que más contrasta sobre el acento. */
-export function textoSobreAcento(hex: string): { etiqueta: string; razon: number } {
+export function textoSobreAcento(hex: string): { etiqueta: string; razon: number; color: string } {
   const oscuro = contraste(hex, OSCURO);
   const claro = contraste(hex, CLARO);
   return oscuro >= claro
-    ? { etiqueta: 'Sobre acento, texto oscuro', razon: oscuro }
-    : { etiqueta: 'Sobre acento, texto claro', razon: claro };
+    ? { etiqueta: 'Oscuro sobre el acento', razon: oscuro, color: OSCURO }
+    : { etiqueta: 'Texto blanco sobre el acento', razon: claro, color: CLARO };
 }
 
 export type ResultadoSubida = { src: string; url: string } | { error: string; estado: number };

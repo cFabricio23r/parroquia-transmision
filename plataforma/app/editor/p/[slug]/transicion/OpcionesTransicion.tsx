@@ -16,8 +16,8 @@ import { Segmentado } from '../../../../componentes/Segmentado';
 export const NOTA_SIN_PATRONO = 'Sube la imagen del patrono en Patrono y fiesta para usar esta versión.';
 
 const OPCIONES_VERSION: { valor: VersionTransicion; texto: string }[] = [
-  { valor: 'logo', texto: 'Solo el logo' },
-  { valor: 'patrono', texto: 'Con la imagen del patrono' },
+  { valor: 'logo', texto: 'Con el isotipo' },
+  { valor: 'patrono', texto: 'Con el patrono' },
 ];
 
 /** `deshabilitado`: mientras se arma el video, cambiar la duración dejaría un archivo cortado (revisión final). */
@@ -57,9 +57,22 @@ export function OpcionesTransicion({
 export function PasosObs({ duracion }: { duracion: DuracionTransicion }) {
   return (
     <ol>
-      <li>En OBS, en el cuadro «Transiciones de escena», toca el botón «+» y elige «Stinger».</li>
-      <li>En «Archivo de video», elige el archivo que descargaste.</li>
-      <li>{`En «Punto de transición», escribe ${puntoTransicionMs(duracion)} ms y toca «Aceptar».`}</li>
+      <li>
+        <span>Descarga el video de la transición.</span>
+      </li>
+      <li>
+        <span>
+          En OBS, abre <b>Transiciones de escena</b> y agrega una de tipo <b>Stinger</b>.
+        </span>
+      </li>
+      <li>
+        <span>
+          Elige el archivo descargado y pon <b>Punto de transición</b> en {`${puntoTransicionMs(duracion)} ms`}.
+        </span>
+      </li>
+      <li>
+        <span>Márcala como transición por defecto.</span>
+      </li>
     </ol>
   );
 }

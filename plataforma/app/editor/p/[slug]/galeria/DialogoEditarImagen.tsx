@@ -15,8 +15,10 @@ import { Boton } from '../../../../componentes/Boton';
 import { CampoSelect } from '../../../../componentes/CampoSelect';
 import { CampoTexto } from '../../../../componentes/CampoTexto';
 import { Dialogo } from '../../../../componentes/Dialogo';
+import { Icono } from '../../../../componentes/Icono';
 import { useBorrador } from '../ProveedorBorrador';
-import { AYUDA_ALT, AYUDA_NOMBRE } from './DialogoSubir';
+import { CampoDescripcion, CerrarDialogo } from './CampoDescripcion';
+import { AYUDA_NOMBRE } from './DialogoSubir';
 
 /** El texto de la confirmación de borrar (Decisión 3). */
 export function textoBorrar(usos: string[]): string {
@@ -83,45 +85,53 @@ export function DialogoEditarImagen({ imagen, onCerrar }: { imagen: ImagenGaleri
       <Dialogo abierto={existe && !confirmar} titulo="Editar imagen" onCerrar={onCerrar} ancho={520}>
         {imagen && (
           <>
-            <div className="pv-editar-miniatura">{urls[imagen.src] ? <img alt="" src={urls[imagen.src]} /> : null}</div>
-            <CampoTexto id="editar-alt" etiqueta="Descripción (alt)" ayuda={AYUDA_ALT} value={alt} error={errores.alt} maxLength={MAX_TEXTO_IMAGEN}
-              onChange={(e) => {
-                setAlt(e.target.value);
-                if (!erroresTextosImagen({ alt: e.target.value, nombre: '' }).alt) setErrores((x) => ({ ...x, alt: undefined }));
+            <div className="pv-imagen-cabeza">
+              <span className="pv-imagen-cuadro">
+                {urls[imagen.src] ? <img alt="" src={urls[imagen.src]} /> : <span className="pv-imagen-cuadro-texto">Sin vista previa</span>}
+              </span>
+              <div className="pv-imagen-campos">
+                <CampoTexto id="editar-nombre" etiqueta="Nombre (opcional)" ayuda={AYUDA_NOMBRE} value={nombre} error={errores.nombre} maxLength={MAX_TEXTO_IMAGEN}
+                  onChange={(e) => {
+                    setNombre(e.target.value);
+                    if (!erroresTextosImagen({ alt: 'x', nombre: e.target.value }).nombre) setErrores((x) => ({ ...x, nombre: undefined }));
+                  }}
+                />
+                <CampoSelect id="editar-etiqueta" etiqueta="Etiqueta" value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)}>
+                  {!etiqueta && <option value="">Sin etiqueta</option>}
+                  {ETIQUETAS_GALERIA.map((e) => (
+                    <option key={e.valor} value={e.valor}>
+                      {e.texto}
+                    </option>
+                  ))}
+                </CampoSelect>
+              </div>
+            </div>
+            <CampoDescripcion id="editar-alt" valor={alt} error={errores.alt}
+              onCambiar={(v) => {
+                setAlt(v);
+                if (!erroresTextosImagen({ alt: v, nombre: '' }).alt) setErrores((x) => ({ ...x, alt: undefined }));
               }}
             />
-            <CampoTexto id="editar-nombre" etiqueta="Nombre (opcional)" ayuda={AYUDA_NOMBRE} value={nombre} error={errores.nombre} maxLength={MAX_TEXTO_IMAGEN}
-              onChange={(e) => {
-                setNombre(e.target.value);
-                if (!erroresTextosImagen({ alt: 'x', nombre: e.target.value }).nombre) setErrores((x) => ({ ...x, nombre: undefined }));
-              }}
-            />
-            <CampoSelect id="editar-etiqueta" etiqueta="Etiqueta" value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)}>
-              {!etiqueta && <option value="">Sin etiqueta</option>}
-              {ETIQUETAS_GALERIA.map((e) => (
-                <option key={e.valor} value={e.valor}>
-                  {e.texto}
-                </option>
-              ))}
-            </CampoSelect>
             <div className="pv-dialogo-acciones pv-dialogo-acciones--separadas">
-              <Boton variante="peligro" onClick={() => setConfirmar(true)}>
+              <Boton variante="fantasma-peligro" onClick={() => setConfirmar(true)}>
+                <Icono nombre="trash" />
                 Borrar imagen
               </Boton>
               <span className="pv-dialogo-acciones">
-                <Boton variante="secundario" onClick={onCerrar}>
+                <Boton variante="fantasma" onClick={onCerrar}>
                   Cancelar
                 </Boton>
                 <Boton onClick={guardar}>Guardar</Boton>
               </span>
             </div>
+            <CerrarDialogo onCerrar={onCerrar} />
           </>
         )}
       </Dialogo>
       <Dialogo abierto={existe && confirmar} titulo="Borrar imagen" onCerrar={() => setConfirmar(false)}>
         <p className="pv-dialogo-texto">{textoBorrar(usos)}</p>
         <div className="pv-dialogo-acciones">
-          <Boton variante="secundario" onClick={() => setConfirmar(false)}>
+          <Boton variante="fantasma" onClick={() => setConfirmar(false)}>
             Cancelar
           </Boton>
           <Boton variante="peligro" onClick={borrar}>

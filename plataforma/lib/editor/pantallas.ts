@@ -34,14 +34,18 @@ export interface VistaEditor {
   conFondoEImagen: boolean;
 }
 
-const LOGO: InterruptorPantalla = { elemento: 'marca', etiqueta: 'Logo' };
-const CUENTA: InterruptorPantalla = { elemento: 'cuenta', etiqueta: 'Cuenta regresiva' };
-const FRANJA: InterruptorPantalla = { elemento: 'franja', etiqueta: 'Franja del lema', ayuda: 'Solo en la novena y la fiesta.' };
-const REDES: InterruptorPantalla = { elemento: 'redes', etiqueta: 'Redes sociales' };
-const HORARIOS: InterruptorPantalla = { elemento: 'horarios', etiqueta: 'Horarios' };
-const EN_VIVO: InterruptorPantalla = { elemento: 'envivo', etiqueta: 'EN VIVO' };
+const LOGO: InterruptorPantalla = { elemento: 'marca', etiqueta: 'Mostrar el isotipo de la parroquia' };
+const CUENTA: InterruptorPantalla = { elemento: 'cuenta', etiqueta: 'Mostrar la cuenta regresiva' };
+const FRANJA: InterruptorPantalla = { elemento: 'franja', etiqueta: 'Mostrar la franja del lema', ayuda: 'Solo en la novena y la fiesta.' };
+const REDES: InterruptorPantalla = { elemento: 'redes', etiqueta: 'Mostrar las redes sociales' };
+const HORARIOS: InterruptorPantalla = { elemento: 'horarios', etiqueta: 'Mostrar los horarios' };
+const EN_VIVO: InterruptorPantalla = { elemento: 'envivo', etiqueta: 'Mostrar «EN VIVO»' };
 
 export const AYUDA_TEXTO_INICIO = 'Cada tipo de transmisión puede tener el suyo; este es el que se usa si no.';
+
+/** La oración que sale si la parroquia no escribe otra (comun.js, `comunion_oracion`). */
+export const ORACION_DE_SIEMPRE =
+  'Creo, Jesús mío, que estás realmente presente en el Santísimo Sacramento del Altar. Te amo sobre todas las cosas y deseo recibirte en mi alma. Pero como ahora no puedo recibirte sacramentalmente, ven al menos espiritualmente a mi corazón. Como si ya te hubiese recibido, te abrazo y me uno todo a ti. No permitas, Señor, que jamás me separe de ti. Amén.';
 
 /** Las 8 pantallas de F4, en su orden (Decisiones 1 y 5). */
 export const VISTAS_PANTALLA: readonly VistaEditor[] = [
@@ -76,20 +80,28 @@ export const VISTAS_PANTALLA: readonly VistaEditor[] = [
     vista: 'avisos',
     nombre: NOMBRES_VISTAS.avisos,
     titulo: 'Pantalla de Avisos',
-    descripcion: 'Avisos fijos, horarios y redes.',
+    descripcion: 'La pantalla que muestra los avisos fijos durante la transmisión.',
     interruptores: [LOGO, HORARIOS, REDES],
-    textos: [{ clave: 'avisos_titulo', etiqueta: 'Título' }],
+    textos: [{ clave: 'avisos_titulo', etiqueta: 'Título de la pantalla', placeholder: 'Avisos' }],
     conFondoEImagen: true,
   },
   {
     vista: 'comunion',
     nombre: NOMBRES_VISTAS.comunion,
     titulo: 'Pantalla de Comunión',
-    descripcion: 'La oración de comunión espiritual, para quienes no pueden comulgar.',
+    descripcion: 'La pantalla para el momento de la comunión, con la oración de la comunión espiritual.',
     interruptores: [LOGO, EN_VIVO, FRANJA],
     textos: [
-      { clave: 'comunion_titulo', etiqueta: 'Título' },
-      { clave: 'comunion_oracion', etiqueta: 'Oración', ayuda: 'Enter hace un salto de línea.', multilinea: true, maximo: 600 },
+      { clave: 'comunion_ceja', etiqueta: 'Texto pequeño', ayuda: 'Va arriba del título, en mayúsculas.' },
+      { clave: 'comunion_titulo', etiqueta: 'Título', placeholder: 'Comunión espiritual' },
+      {
+        clave: 'comunion_oracion',
+        etiqueta: 'Oración',
+        ayuda: 'Si no cabe, la letra se achica sola. Enter hace un salto de línea. Puedes poner la que use tu parroquia.',
+        placeholder: ORACION_DE_SIEMPRE,
+        multilinea: true,
+        maximo: 600,
+      },
     ],
     conFondoEImagen: true,
   },
@@ -117,7 +129,7 @@ export const VISTAS_PANTALLA: readonly VistaEditor[] = [
   {
     vista: 'envivo',
     nombre: NOMBRES_VISTAS.envivo,
-    titulo: 'Capa EN VIVO',
+    titulo: 'Cámara',
     descripcion: 'Encima de la cámara: logo y barra.',
     interruptores: [LOGO, EN_VIVO],
     textos: [],
@@ -267,6 +279,9 @@ export const OPCIONES_TAMANO = [
 /** La letra de la frase: la cursiva de hoy (Great Vibes) y las mismas tipografías de los rótulos. */
 export const OPCIONES_LETRA_FRASE = [{ valor: 'vibes', texto: 'Great Vibes (la de hoy)' }, ...OPCIONES_TIPOGRAFIA];
 export const FAMILIA_LETRA_FRASE: Record<string, string> = { vibes: 'Vibes', ...FAMILIA_TIPOGRAFIA };
+
+/** El isotipo de las pantallas: los mismos tres tamaños, con «Mediano» en el medio. */
+export const OPCIONES_ISOTIPO = OPCIONES_TAMANO.map((o) => (o.valor === 'normal' ? { ...o, texto: 'Mediano' } : o));
 
 export type ClaveEstilo = 'letraTitulo' | 'letraFrase' | 'logo';
 const ESTILO_DE_SIEMPRE: Record<ClaveEstilo, string> = { letraTitulo: 'montserrat', letraFrase: 'vibes', logo: 'normal' };

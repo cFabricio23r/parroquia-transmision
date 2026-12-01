@@ -248,6 +248,21 @@ export function formularioDeTipo(borrador: object, id: string, comunes: TipoComu
   };
 }
 
+/** Con qué empieza la transmisión: la portada que manda el panel (tipos.js: la novena y «Evento especial»). */
+export const TEXTOS_PORTADA: Record<Portada, string> = { ninguna: 'Sin portada', evento: 'Portada de evento', fiesta: 'Portada de la fiesta' };
+const PORTADA_COMUN: Record<string, Portada> = { novena: 'fiesta', evento: 'evento' };
+
+/** La portada de una fila común (su id) o de un propio (su clave). */
+export function portadaDeTipo(tipos: unknown, id: string): Portada {
+  const propio = propiosDe(tipos).find((p) => p.clave === id);
+  return propio ? portadaDe(propio.portada) : (PORTADA_COMUN[id] ?? 'ninguna');
+}
+
+/** Cuántos rótulos ofrece el panel con este tipo. */
+export function rotulosEnPanel(borrador: object, id: string, comunes: TipoComun[]): number {
+  return Object.values(formularioDeTipo(borrador, id, comunes)?.casillas ?? {}).filter(Boolean).length;
+}
+
 export interface ErroresTipo {
   nombre?: string;
   nombrePanel?: string;

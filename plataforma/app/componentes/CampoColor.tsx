@@ -1,5 +1,6 @@
 'use client';
 import { useRef } from 'react';
+import { Icono } from './Icono';
 
 const RE_HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -20,9 +21,14 @@ export function CampoColor({
   valor,
   onCambiar,
   error,
+  nombre,
+  ayuda,
 }: {
   id: string;
   etiqueta: string;
+  /** El nombre para lectores de pantalla, si la etiqueta visible es más corta («Principal» → «Color principal»). */
+  nombre?: string;
+  ayuda?: string;
   valor: string;
   onCambiar: (v: string) => void;
   error?: string;
@@ -31,7 +37,7 @@ export function CampoColor({
   const ultimoValido = useRef<string | null>(null);
   if (valido) ultimoValido.current = valor;
   const nativo = useRef<HTMLInputElement>(null);
-  const nombreBoton = `Elegir ${etiqueta.toLowerCase()}`;
+  const nombreBoton = `Elegir ${(nombre ?? etiqueta).toLowerCase()}`;
   // Desde el texto, el selector abre solo con el clic que trae el foco: con el foco ya ahí, un clic
   // es para poner el cursor o seleccionar (corregir una letra), no para elegir otro color.
   const textoYaEnfocado = useRef(false);
@@ -93,13 +99,21 @@ export function CampoColor({
             textoYaEnfocado.current = false;
           }}
           onChange={(e) => onCambiar(e.target.value)}
-          aria-labelledby={`${id}-etiqueta`}
+          aria-label={nombre}
+          aria-labelledby={nombre ? undefined : `${id}-etiqueta`}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={[ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(' ') || undefined}
         />
+        <Icono nombre="edit" tamano={14} />
       </span>
+      {ayuda && (
+        <span id={`${id}-ayuda`} className="pv-campo-ayuda">
+          {ayuda}
+        </span>
+      )}
       {error && (
         <span id={`${id}-error`} className="pv-campo-error">
+          <Icono nombre="alert" tamano={14} />
           {error}
         </span>
       )}

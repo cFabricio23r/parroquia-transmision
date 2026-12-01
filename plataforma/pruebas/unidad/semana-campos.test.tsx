@@ -31,17 +31,16 @@ describe('gruposDeCampos', () => {
 });
 
 describe('CamposTransmision', () => {
-  it('un fieldset con su nombre por rótulo, y los campos opcionales marcados', () => {
+  it('un grupo por rótulo de varios campos; el de uno solo lleva su nombre como etiqueta', () => {
     const h = pintar('dominical');
-    for (const n of ['Celebrante', '1.ª lectura', 'Salmo', '2.ª lectura', 'Evangelio', 'Oración de los fieles']) {
-      expect(h).toContain(`<legend>${n}</legend>`);
-    }
-    expect(h.match(/<fieldset/g)).toHaveLength(7); // los 6 rótulos y Facebook
+    for (const n of ['Celebrante', 'Salmo', 'Oración de los fieles']) expect(h).toContain(`<legend>${n}</legend>`);
+    for (const n of ['1.ª lectura', '2.ª lectura', 'Evangelio']) expect(h).toContain(`>${n}</span>`);
+    expect(h.match(/<fieldset/g)).toHaveLength(4); // los 3 de varios campos y Facebook
     expect(h).toContain('>Cargo (opcional)</span>');
     expect(h).toContain('>Salmo (opcional)</span>');
     expect(h).toContain('>Nombre</span>');
     expect(h).toContain('>Texto opcional</span>'); // ya lo dice la etiqueta del panel
-    expect(h).toContain('Faltan 5 datos');
+    expect(h).toContain('Faltan 5 de 5');
   });
   it('el texto de siempre se ve en gris y cada campo trae su tope', () => {
     const h = pintar('dominical');
@@ -63,6 +62,11 @@ describe('CamposTransmision', () => {
       const ids = [...pintar(t.clave).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
       expect(new Set(ids).size, t.clave).toBe(ids.length);
     }
+  });
+  it('marcarFaltas señala cada campo que falta, y solo entonces', () => {
+    const h = renderToStaticMarkup(<CamposTransmision tipo={tipo('dominical')} datos={{}} onCambiar={nada} marcarFaltas />);
+    expect(h.match(/sem-campo--falta/g)).toHaveLength(5);
+    expect(pintar('dominical')).not.toContain('sem-campo--falta');
   });
   it('muestra lo guardado', () => {
     expect(pintar('dominical', { rotulosTexto: { fieles: { t: 'Escúchanos' } } })).toContain('value="Escúchanos"');

@@ -60,8 +60,8 @@ try {
     const s = getComputedStyle(e);
     return { ancho: s.width, alto: s.height, fondo: s.backgroundColor };
   });
-  igual(medidas.ancho, '48px', 'interruptor de 48 px de ancho');
-  igual(medidas.alto, '28px', 'interruptor de 28 px de alto');
+  igual(medidas.ancho, '40px', 'interruptor de 40 px de ancho');
+  igual(medidas.alto, '24px', 'interruptor de 24 px de alto');
   igual(medidas.fondo, CLARO.primario, 'interruptor encendido en el azul primario');
   await pagina.emulateMedia({ colorScheme: 'dark' });
   await pagina.waitForTimeout(400); // el color cambia con una transición
@@ -98,8 +98,8 @@ try {
   revisar(await abrir.evaluate((e) => e === document.activeElement), 'el foco vuelve al botón que lo abrió');
 
   const actual = pagina.locator('.pv-menu-item[aria-current="page"]');
-  igual(await actual.evaluate((e) => getComputedStyle(e).backgroundColor), CLARO.primarioSuave, 'el ítem actual del menú tiene el fondo «primario suave»');
-  igual(await actual.evaluate((e) => getComputedStyle(e).color), CLARO.primarioTexto, 'y el texto en el primario');
+  igual(await actual.evaluate((e) => getComputedStyle(e).backgroundColor), CLARO.superficie2, 'el ítem actual del menú tiene el fondo «superficie-2»');
+  igual(await actual.evaluate((e) => getComputedStyle(e).color), CLARO.texto, 'y el texto fuerte');
 
   console.log('Mensajes de acceso (A5)');
   await pagina.goto(`${BASE}/editor/muestrario?seccion=mensajes`);

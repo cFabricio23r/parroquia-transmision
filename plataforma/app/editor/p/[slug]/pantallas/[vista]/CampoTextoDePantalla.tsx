@@ -27,6 +27,7 @@ export function CampoTextoDePantalla({
       />
     );
   }
+  const ayuda = `Hasta ${maximo} caracteres (lleva ${(valor || campo.placeholder || '').length}).${campo.ayuda ? ` ${campo.ayuda}` : ''}`;
   return (
     <label className="pv-campo">
       <span id={`${id}-etiqueta`} className="pv-campo-etiqueta">
@@ -38,17 +39,15 @@ export function CampoTextoDePantalla({
         className="pv-campo-control"
         rows={6}
         aria-labelledby={`${id}-etiqueta`}
-        aria-describedby={describirCon(id, campo.ayuda)}
+        aria-describedby={describirCon(id, ayuda)}
         placeholder={campo.placeholder}
         maxLength={maximo}
         value={valor}
         onChange={(e) => onCambiar(e.target.value)}
       />
-      {campo.ayuda && (
-        <span id={`${id}-ayuda`} className="pv-campo-ayuda">
-          {campo.ayuda}
-        </span>
-      )}
+      <span id={`${id}-ayuda`} className="pv-campo-ayuda">
+        {ayuda}
+      </span>
     </label>
   );
 }

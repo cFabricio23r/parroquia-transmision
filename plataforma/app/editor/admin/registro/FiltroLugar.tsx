@@ -1,9 +1,10 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useRef } from 'react';
+import { Icono } from '../../../componentes/Icono';
 
 /**
- * Filtro «Lugar» de D3 (Decisión 19 del plan 5): «Todos» más una opción por parroquia, por id.
+ * Filtro por parroquia de D3 (Decisión 19 del plan 5): «Todas las parroquias» más una opción por parroquia, por id.
  * Con el ratón (o el dedo), elegir navega a `?parroquia=<id>`. Con el teclado no (WCAG 3.2.2, ronda 2):
  * las flechas solo recorren las opciones y se aplica con Enter o con «Filtrar», que se ve al recibir el
  * foco. Sin JavaScript, el formulario GET con «Filtrar» hace lo mismo.
@@ -22,9 +23,10 @@ export function FiltroLugar({ parroquias, elegida }: { parroquias: { id: string;
         ir(String(new FormData(e.currentTarget).get('parroquia') ?? ''));
       }}
     >
-      <label className="pv-admin-lugar">
-        Lugar
+      <span className="pv-campo-caja pv-campo-caja--select">
         <select
+          className="pv-campo-select"
+          aria-label="Parroquia"
           key={elegida}
           name="parroquia"
           defaultValue={elegida}
@@ -42,14 +44,15 @@ export function FiltroLugar({ parroquias, elegida }: { parroquias: { id: string;
             if (conPuntero.current) ir(e.target.value);
           }}
         >
-          <option value="">Todos</option>
+          <option value="">Todas las parroquias</option>
           {parroquias.map((p) => (
             <option key={p.id} value={p.id}>
               {p.nombre}
             </option>
           ))}
         </select>
-      </label>
+        <Icono nombre="chev" tamano={14} />
+      </span>
       <button type="submit" className="pv-boton pv-boton--secundario pv-boton--compacto pv-solo-lectores pv-solo-lectores--foco">
         Filtrar
       </button>

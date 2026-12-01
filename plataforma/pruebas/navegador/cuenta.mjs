@@ -48,6 +48,7 @@ async function entrar(pagina, correo, clave = CLAVE) {
   // 60 s: la base local compartida junta cientos de parroquias de pruebas viejas y C1 de un admin tarda.
   await pagina.waitForURL((url) => !url.pathname.startsWith('/editor/entrar'), { timeout: 60_000 });
 }
+const punto = (loc) => loc.evaluate((e) => getComputedStyle(e, '::before').backgroundColor);
 const estilo = (loc, prop) => loc.evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop);
 const nuevaPagina = async () => (await navegador.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 
@@ -68,18 +69,16 @@ try {
   igual(await p.title(), 'Mi cuenta · Parroquia en Vivo', 'título de la pestaña');
   const usuario = p.locator('header a.pv-usuario');
   igual(await usuario.getAttribute('href'), '/editor/cuenta', 'el encabezado enlaza a Mi cuenta');
-  igual((await usuario.locator('.pv-usuario-etiqueta').textContent()), `${c.correo} · Coordinador`, 'sin nombre: «<correo> · Coordinador»');
+  igual(await usuario.getAttribute('aria-label'), `Mi cuenta: ${c.correo} · Coordinador`, 'sin nombre: «<correo> · Coordinador»');
   igual(await usuario.locator('.pv-avatar').textContent(), c.correo[0].toUpperCase(), 'avatar con la inicial del correo');
   const chipRol = p.locator('.pv-cuenta-chips .pv-chip').first();
-  igual(await chipRol.textContent(), 'Coordinador', 'chip «Coordinador»');
-  igual(await estilo(chipRol, 'background-color'), CLARO.infoFondo, 'chip del rol en azul claro');
-  igual(await estilo(chipRol, 'color'), CLARO.infoTexto, 'con el texto azul');
+  igual(await chipRol.textContent(), `Coordinador · ${A.nombre}`, 'un chip por parroquia, con el rol');
+  igual(await estilo(chipRol, 'border-top-color'), CLARO.bordeFuerte, 'chip neutro, con borde');
   igual(await estilo(chipRol, 'border-radius'), '4px', 'chip con radio 4');
-  igual(await p.locator('.pv-cuenta-chips .pv-chip').nth(1).textContent(), A.nombre, 'un chip por parroquia');
+  igual(await p.locator('.pv-cuenta-chips .pv-chip').count(), 1, 'una sola parroquia, un solo chip');
   for (const s of await p.locator('main section').all()) {
     igual(await estilo(s, 'border-radius'), '12px', 'sección con radio 12');
     igual(await estilo(s, 'background-color'), CLARO.superficie, 'sección sobre la superficie');
-    igual(await estilo(s, 'padding-top'), '26px', 'sección con relleno 26');
   }
 
   await p.getByLabel('Nombre').fill('   ');
@@ -93,7 +92,7 @@ try {
   // Ronda 2: el botón no se deshabilita mientras espera, así el foco no se cae al <body>.
   igual(await p.evaluate(() => document.activeElement?.textContent?.trim()), 'Guardar', 'después de «Guardado.» el foco sigue en Guardar');
   await p.reload();
-  igual(await usuario.locator('.pv-usuario-etiqueta').textContent(), 'Fabricio · Coordinador', 'al recargar: «Fabricio · Coordinador»');
+  igual(await usuario.getAttribute('aria-label'), 'Mi cuenta: Fabricio · Coordinador', 'al recargar: «Fabricio · Coordinador»');
   igual(await usuario.locator('.pv-avatar').textContent(), 'F', 'avatar «F»');
 
   await p.getByLabel('Contraseña actual', { exact: true }).fill('clave-equivocada-1');
@@ -131,7 +130,7 @@ try {
   // título (máximo 10 s) y recién ahí se compara el texto exacto.
   await q.waitForFunction(() => document.title !== '', null, { timeout: 10_000 }).catch(() => {});
   igual(await q.title(), '¿Qué vas a editar? · Parroquia en Vivo', 'título de la pestaña');
-  igual(await estilo(q.locator('h1'), 'font-size'), '30px', 'h1 de 30 px');
+  igual(await estilo(q.locator('h1'), 'font-size'), '28px', 'h1 de 28 px');
   revisar(/^"?Newsreader/.test(await estilo(q.locator('h1'), 'font-family')), 'h1 en Newsreader');
   igual((await q.locator('.pv-elegir-texto').textContent())?.trim(), 'Ves solo las parroquias que te asignaron.', 'un coordinador lee «Ves solo las parroquias que te asignaron.»');
   const filaA = q.locator('li', { hasText: A.nombre });
@@ -139,10 +138,10 @@ try {
   const chipA = filaA.locator('.pv-chip');
   const chipB = filaB.locator('.pv-chip');
   igual(await chipA.textContent(), 'Publicada · v3', 'A: «Publicada · v3»');
-  igual(await estilo(chipA, 'background-color'), CLARO.verdeChip, 'chip verde');
-  igual(await chipB.textContent(), 'Borrador', 'B: «Borrador»');
-  igual(await estilo(chipB, 'background-color'), CLARO.ambarChip, 'chip ámbar');
-  revisar(await filaA.getByText(`Parroquia · ${A.slug}`).isVisible(), '«Parroquia · <slug>»');
+  igual(await punto(chipA), CLARO.verde, 'punto verde');
+  igual((await chipB.allTextContents()).join('|'), 'Falta publicar por primera vez|Borrador', 'B: «Falta publicar por primera vez» y «Borrador»');
+  igual(await punto(chipB.first()), CLARO.ambar, 'punto ámbar');
+  revisar(await filaA.getByText(`/${A.slug}`, { exact: true }).isVisible(), '«/<slug>»');
   await q.getByRole('link', { name: `Editar ${A.nombre}` }).click();
   await q.waitForURL(`${BASE}/editor/p/${A.slug}`);
   revisar(true, '«Editar» lleva al editor de la parroquia');
@@ -177,7 +176,7 @@ try {
   revisar(await t.getByRole('link', { name: 'Administrar parroquias' }).isVisible(), 'y tiene «Administrar parroquias»');
   igual(
     (await t.locator('.pv-elegir-texto').textContent())?.trim(),
-    'Como administrador, ves todas las parroquias.',
+    'Administras la vicaría: ves todas las parroquias.',
     'un admin lee que ve todas las parroquias (no «las que te asignaron»)',
   );
   await t.context().close();

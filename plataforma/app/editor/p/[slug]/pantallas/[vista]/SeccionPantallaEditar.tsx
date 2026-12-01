@@ -1,6 +1,6 @@
 'use client';
-// F5 · Editar una pantalla (AB/VicEdPantallaEditar): fondo, imagen grande, distribución, qué se
-// muestra, los textos y «Volver a como venía». Todo se escribe con las ayudas de lib/editor/pantallas
+// F5 · Editar una pantalla (tableros W-pantalla-editar y W-pantalla-comunion): el fondo, el contenido (imagen,
+// distribución, textos y qué se muestra), la letra y los tamaños, y «Volver a como venía». Todo se escribe con las ayudas de lib/editor/pantallas
 // (plan 4, Decisiones 1–5 y 27): cualquier cambio pone `modo: 'personalizada'` y conserva lo que el
 // editor no muestra. Abrir la página no escribe nada.
 import Link from 'next/link';
@@ -48,15 +48,21 @@ import { CampoTextoDePantalla } from './CampoTextoDePantalla';
 import { DeslizadoresFoto } from '../../../../../componentes/DeslizadoresFoto';
 import { Dialogo } from '../../../../../componentes/Dialogo';
 import { Grupo } from '../../../../../componentes/Grupo';
+import { Icono } from '../../../../../componentes/Icono';
 import { Interruptor } from '../../../../../componentes/Interruptor';
 import { ListaTipografias } from '../../../../../componentes/ListaTipografias';
 import { Segmentado } from '../../../../../componentes/Segmentado';
 import { FAMILIA_TIPOGRAFIA, OPCIONES_TIPOGRAFIA } from '../../../../../../lib/editor/rotulos';
 import { CabezaSeccion } from '../../CabezaSeccion';
-import { Migas } from '../../Migas';
 import { useBorrador, useNotaVistaPrevia } from '../../ProveedorBorrador';
 
 export const NOTA_VISTA_PREVIA = 'La vista previa usa las pantallas de verdad, con el borrador.';
+/** La nota debajo de la vista previa; las demás pantallas llevan la general. */
+export const NOTA_DE_VISTA: Record<string, string> = {
+  avisos: 'Muestra los avisos activos hoy, numerados. El orden se cambia en «Avisos fijos».',
+  comunion: 'En la app es una escena más. Se lee entera: la oración va en letra común, no en cursiva.',
+};
+export const TEXTO_BORRADOR = 'Los cambios se guardan solos como borrador.';
 export const MENSAJE_SIN_CONTRASTE = 'El texto blanco no se lee sobre este color. Elige uno más oscuro.';
 export const MENSAJE_SIN_FOTOS = 'Todavía no hay fotos en la galería.';
 
@@ -74,6 +80,9 @@ const OPCIONES_IMAGEN: { valor: OpcionImagen; texto: string }[] = [
   { valor: 'fija', texto: 'Siempre la misma' },
   { valor: 'ninguna', texto: 'Sin imagen' },
 ];
+// En Comunión, sin elegir otra, sale siempre la custodia (pantallas.js).
+const OPCIONES_IMAGEN_COMUNION = OPCIONES_IMAGEN.map((o) => (o.valor === 'tipo' ? { ...o, texto: 'La custodia' } : o));
+export const NOTA_CUSTODIA_COMUNION = 'La custodia, aunque la transmisión de ese día use otra imagen.';
 const OPCIONES_DISTRIBUCION = [
   { valor: 'derecha', texto: 'Imagen a la derecha' },
   { valor: 'izquierda', texto: 'Imagen a la izquierda' },
@@ -107,7 +116,7 @@ export function errorColorFondo(v: string): string | undefined {
 export function SeccionPantallaEditar({ vista }: { vista: string }) {
   const { datos, borrador, cambiar } = useBorrador();
   const v = vistaEditor(vista);
-  useNotaVistaPrevia(NOTA_VISTA_PREVIA, 'pantalla');
+  useNotaVistaPrevia(NOTA_DE_VISTA[vista] ?? NOTA_VISTA_PREVIA, `pantalla:${vista}`);
   const [sinFotos, setSinFotos] = useState(false);
   const [textoColor, setTextoColor] = useState<string | null>(null);
   const [textos, setTextos] = useState<Record<string, string>>({});
@@ -116,13 +125,11 @@ export function SeccionPantallaEditar({ vista }: { vista: string }) {
 
   if (!v) {
     return (
-      <section className="pv-seccion-form">
-        <CabezaSeccion titulo="Esa pantalla no existe" texto="Vuelve a la lista de pantallas.">
-          <Link href={hrefPantallas} className="pv-enlace">
-            Pantallas
-          </Link>
-        </CabezaSeccion>
-      </section>
+      <CabezaSeccion titulo="Esa pantalla no existe" texto="Vuelve a la lista de pantallas.">
+        <Link href={hrefPantallas} className="pv-enlace">
+          Pantallas
+        </Link>
+      </CabezaSeccion>
     );
   }
 
@@ -177,21 +184,106 @@ export function SeccionPantallaEditar({ vista }: { vista: string }) {
   const tamanos = TAMANOS_DE_VISTA[vista] ?? [];
   const letras = LETRAS_DE_VISTA[vista] ?? [];
 
-  return (
-    <section className="pv-seccion-form" aria-labelledby="pv-titulo-pantalla">
-      <Migas items={[{ texto: 'Pantallas', href: hrefPantallas }, { texto: v.nombre }]} />
-      <div className="pv-seccion-titulo-fila">
-        <h1 id="pv-titulo-pantalla" className="pv-seccion-titulo">
-          {v.titulo}
-        </h1>
-        {/* El mismo estado que muestra la lista de pantallas. */}
-        {p.modo === 'personalizada' ? <Chip tono="azul">Personalizada</Chip> : <Chip tono="gris">Como viene</Chip>}
-      </div>
+  const enComunion = vista === 'comunion';
+  const textosDeVista = v.textos.length > 0 && (
+    <>
+      {v.textos.map((t) => (
+        <CampoTextoDePantalla
+          key={t.clave}
+          campo={t}
+          valor={textos[t.clave] ?? texto(objeto(p.textos)[t.clave])}
+          onCambiar={(valor) => escribir(t.clave, valor)}
+        />
+      ))}
+    </>
+  );
+  const imagenGrande = v.conFondoEImagen && (
+    <div className="pv-grupo-parte">
+      <Segmentado
+        etiqueta="Imagen grande"
+        opciones={vista === 'comunion' ? OPCIONES_IMAGEN_COMUNION : OPCIONES_IMAGEN}
+        valor={opcionImagen(p)}
+        onCambiar={elegirImagen}
+        nota={vista === 'comunion' && opcionImagen(p) === 'tipo' ? NOTA_CUSTODIA_COMUNION : undefined}
+      />
+      {opcionImagen(p) === 'fija' && (
+        <CampoSelect id="pantalla-imagen" etiqueta="¿Cuál imagen?" value={imagenActual} onChange={(e) => poner({ imagen: e.target.value })}>
+          {!opcionesImagen.some((o) => o.valor === imagenActual) && <option value={imagenActual}>{imagenActual}</option>}
+          {opcionesImagen.map((o) => (
+            <option key={o.valor} value={o.valor}>
+              {o.texto}
+            </option>
+          ))}
+        </CampoSelect>
+      )}
+      {deslizadores('imagen', 'Mover la foto')}
+      <CajaRevisar problemas={avisosDePantallas(borrador, vista)} />
+    </div>
+  );
+  const letraYTamano = (
+    <>
+      {tamanos.length > 0 && (
+        <div className="pv-dos pv-dos--tamanos">
+          {tamanos.map((t) => (
+            <Segmentado
+              key={t.cual}
+              etiqueta={t.etiqueta}
+              opciones={OPCIONES_TAMANO_TEXTO}
+              valor={tamanoDe(p, t.cual)}
+              onCambiar={(valor) => poner({ tamanos: conTamano(p, t.cual, valor).tamanos })}
+            />
+          ))}
+        </div>
+      )}
+      {letras.length > 0 && (
+        <div className="pv-dos">
+          {letras.map((cual) => {
+            // Producción no sigue el estilo de todas las pantallas: su letra de siempre es Montserrat.
+            const enProduccion = vista === 'produccion';
+            const deSiempre = enProduccion ? 'montserrat' : '';
+            const titulo = cual === 'titulo';
+            return (
+              <ListaTipografias
+                key={cual}
+                etiqueta={enProduccion ? 'Letra del nombre' : titulo ? 'Letra del título' : 'Letra de la frase'}
+                nombre={`pantalla-letra-${cual}`}
+                opciones={enProduccion ? OPCIONES_TIPOGRAFIA : titulo ? OPCIONES_LETRA_TITULO_VISTA : OPCIONES_LETRA_FRASE_VISTA}
+                familias={titulo ? FAMILIA_TIPOGRAFIA : FAMILIA_LETRA_FRASE}
+                valor={letraDe(p, cual, deSiempre)}
+                onCambiar={(valor) => poner({ letras: conLetra(p, cual, valor, deSiempre).letras })}
+              />
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
 
-      {v.conFondoEImagen && (
-        <Grupo id="pv-pantalla-fondo" titulo="Fondo e imagen">
-          <div className="pv-estilo-grupo pv-grupo-parte">
-            <Segmentado etiqueta="Fondo" opciones={OPCIONES_FONDO} valor={opcionFondo(p)} onCambiar={elegirFondo} />
+  return (
+    <>
+      <CabezaSeccion
+        id="pv-titulo-pantalla"
+        migas={[{ texto: 'Pantallas', href: hrefPantallas }, { texto: v.nombre }]}
+        titulo={v.nombre}
+        chip={p.modo === 'personalizada' ? <Chip tono="azul">Personalizada</Chip> : undefined}
+        texto={v.descripcion}
+      />
+      <section className="pv-seccion-form" aria-labelledby="pv-titulo-pantalla">
+        {enComunion && (
+          <>
+            <Grupo id="pv-pantalla-textos" titulo="Textos">
+              {textosDeVista}
+            </Grupo>
+            <Grupo id="pv-pantalla-letra" titulo="Imagen y tamaños">
+              {imagenGrande}
+              {letraYTamano}
+            </Grupo>
+          </>
+        )}
+
+        {v.conFondoEImagen && (
+          <Grupo id="pv-pantalla-fondo" titulo="Fondo">
+            <Segmentado etiqueta="Tipo de fondo" opciones={OPCIONES_FONDO} valor={opcionFondo(p)} onCambiar={elegirFondo} />
             {opcionFondo(p) === 'galeria' && (
               <CampoSelect
                 id="pantalla-foto"
@@ -228,130 +320,81 @@ export function SeccionPantallaEditar({ vista }: { vista: string }) {
                 </Link>
               </p>
             )}
-          </div>
-          <div className="pv-estilo-grupo pv-grupo-parte">
-            <Segmentado etiqueta="Imagen grande" opciones={OPCIONES_IMAGEN} valor={opcionImagen(p)} onCambiar={elegirImagen} />
-            {opcionImagen(p) === 'fija' && (
-              <CampoSelect id="pantalla-imagen" etiqueta="¿Cuál imagen?" value={imagenActual} onChange={(e) => poner({ imagen: e.target.value })}>
-                {!opcionesImagen.some((o) => o.valor === imagenActual) && <option value={imagenActual}>{imagenActual}</option>}
-                {opcionesImagen.map((o) => (
-                  <option key={o.valor} value={o.valor}>
-                    {o.texto}
-                  </option>
-                ))}
-              </CampoSelect>
-            )}
-            {deslizadores('imagen', 'Mover la foto')}
-            <CajaRevisar problemas={avisosDePantallas(borrador, vista)} />
-          </div>
-          <div className="pv-grupo-parte">
+          </Grupo>
+        )}
+
+        <Grupo id="pv-que-se-muestra" titulo="Contenido">
+          {!enComunion && imagenGrande}
+          {v.conFondoEImagen && (
             <Segmentado
               etiqueta="Distribución"
               opciones={OPCIONES_DISTRIBUCION}
               valor={texto(p.distribucion) || 'izquierda'}
               onCambiar={(d) => poner({ distribucion: d })}
             />
-          </div>
-        </Grupo>
-      )}
-
-      <section className="pv-tarjeta-opciones" aria-labelledby="pv-que-se-muestra">
-        <h2 id="pv-que-se-muestra" className="pv-subtitulo">
-          Qué se muestra
-        </h2>
-        {v.interruptores.map((i) => (
-          <div key={i.elemento} className="pv-opcion-fila">
-            <span className="pv-opcion-texto">
-              <span className="pv-opcion-etiqueta" aria-hidden="true">
-                {i.etiqueta}
-              </span>
-              {i.ayuda && (
-                <span id={`pv-ayuda-${i.elemento}`} className="pv-opcion-ayuda">
-                  {i.ayuda}
+          )}
+          {!enComunion && textosDeVista}
+          <div className="pv-mostrar-lista">
+            {v.interruptores.map((i) => (
+              <div key={i.elemento} className="pv-mostrar">
+                <span className="pv-mostrar-textos">
+                  <span className="pv-mostrar-nombre" aria-hidden="true">
+                    {i.etiqueta}
+                  </span>
+                  {i.ayuda && (
+                    <span id={`pv-ayuda-${i.elemento}`} className="pv-campo-ayuda">
+                      {i.ayuda}
+                    </span>
+                  )}
                 </span>
-              )}
-            </span>
-            <Interruptor
-              etiqueta={i.etiqueta}
-              activo={encendido(p, i.elemento)}
-              describidoPor={i.ayuda ? `pv-ayuda-${i.elemento}` : undefined}
-              onCambiar={(valor) => ponerInterruptor(i.elemento, valor)}
-            />
+                <Interruptor
+                  etiqueta={i.etiqueta}
+                  activo={encendido(p, i.elemento)}
+                  describidoPor={i.ayuda ? `pv-ayuda-${i.elemento}` : undefined}
+                  onCambiar={(valor) => ponerInterruptor(i.elemento, valor)}
+                />
+              </div>
+            ))}
           </div>
-        ))}
-      </section>
-
-      {tamanos.length + letras.length > 0 && (
-        <Grupo id="pv-pantalla-letra" titulo="Letra y tamaño">
-          {tamanos.map((t) => (
-            <Segmentado
-              key={t.cual}
-              etiqueta={t.etiqueta}
-              opciones={OPCIONES_TAMANO_TEXTO}
-              valor={tamanoDe(p, t.cual)}
-              onCambiar={(valor) => poner({ tamanos: conTamano(p, t.cual, valor).tamanos })}
-            />
-          ))}
-
-          {letras.map((cual) => {
-            // Producción no sigue el estilo de todas las pantallas: su letra de siempre es Montserrat.
-            const enProduccion = vista === 'produccion';
-            const deSiempre = enProduccion ? 'montserrat' : '';
-            const titulo = cual === 'titulo';
-            return (
-              <ListaTipografias
-                key={cual}
-                etiqueta={enProduccion ? 'Letra del nombre' : titulo ? 'Letra del título' : 'Letra de la frase'}
-                nombre={`pantalla-letra-${cual}`}
-                opciones={enProduccion ? OPCIONES_TIPOGRAFIA : titulo ? OPCIONES_LETRA_TITULO_VISTA : OPCIONES_LETRA_FRASE_VISTA}
-                familias={titulo ? FAMILIA_TIPOGRAFIA : FAMILIA_LETRA_FRASE}
-                valor={letraDe(p, cual, deSiempre)}
-                onCambiar={(valor) => poner({ letras: conLetra(p, cual, valor, deSiempre).letras })}
-              />
-            );
-          })}
         </Grupo>
-      )}
 
-      {v.textos.length > 0 && (
-        <Grupo id="pv-pantalla-textos" titulo="Textos">
-          {v.textos.map((t) => (
-            <CampoTextoDePantalla
-              key={t.clave}
-              campo={t}
-              valor={textos[t.clave] ?? texto(objeto(p.textos)[t.clave])}
-              onCambiar={(valor) => escribir(t.clave, valor)}
-            />
-          ))}
-        </Grupo>
-      )}
+        {!enComunion && tamanos.length + letras.length > 0 && (
+          <Grupo id="pv-pantalla-letra" titulo="Letra y tamaño">
+            {letraYTamano}
+          </Grupo>
+        )}
 
-      {existe && (
         <div className="pv-seccion-pie">
-          <Boton variante="secundario" onClick={() => setConfirmar(true)}>
-            Volver a como venía
-          </Boton>
+          {existe ? (
+            <Boton variante="fantasma" onClick={() => setConfirmar(true)}>
+              <Icono nombre="refresh" />
+              Volver a como venía
+            </Boton>
+          ) : (
+            <span />
+          )}
+          <span className="pv-campo-ayuda">{TEXTO_BORRADOR}</span>
         </div>
-      )}
-      <Dialogo abierto={confirmar} titulo="Volver a como venía" onCerrar={() => setConfirmar(false)}>
-        <p className="pv-dialogo-texto">La pantalla de {v.nombre} vuelve a verse como viene. Lo que cambiaste aquí se borra.</p>
-        <div className="pv-dialogo-acciones">
-          <Boton variante="secundario" onClick={() => setConfirmar(false)}>
-            Cancelar
-          </Boton>
-          <Boton
-            onClick={() => {
-              setConfirmar(false);
-              setTextos({});
-              setTextoColor(null);
-              setSinFotos(false);
-              cambiar('pantallas', volverComoVenia(borrador.pantallas, vista));
-            }}
-          >
-            Sí, volver
-          </Boton>
-        </div>
-      </Dialogo>
-    </section>
+        <Dialogo abierto={confirmar} titulo="Volver a como venía" onCerrar={() => setConfirmar(false)}>
+          <p className="pv-dialogo-texto">La pantalla de {v.nombre} vuelve a verse como viene. Lo que cambiaste aquí se borra.</p>
+          <div className="pv-dialogo-acciones">
+            <Boton variante="fantasma" onClick={() => setConfirmar(false)}>
+              Cancelar
+            </Boton>
+            <Boton
+              onClick={() => {
+                setConfirmar(false);
+                setTextos({});
+                setTextoColor(null);
+                setSinFotos(false);
+                cambiar('pantallas', volverComoVenia(borrador.pantallas, vista));
+              }}
+            >
+              Sí, volver
+            </Boton>
+          </div>
+        </Dialogo>
+      </section>
+    </>
   );
 }

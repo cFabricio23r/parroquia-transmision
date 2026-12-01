@@ -1,4 +1,5 @@
 // Patrono y fiesta (plan 3, Tarea 13). Sin React: se prueba sola.
+import { MESES } from '../fecha';
 
 /** Días de un mes (1–12). Febrero tiene 29, como `_diasDelMes` de vicaria/parroquia.js. */
 export function diasDelMes(mes: number): number {
@@ -6,17 +7,37 @@ export function diasDelMes(mes: number): number {
 }
 
 export const OPCIONES_CUENTA: { valor: number; texto: string }[] = [
-  { valor: 9, texto: 'Desde 9 días antes (la novena)' },
-  { valor: 30, texto: 'Desde 30 días antes' },
-  { valor: 60, texto: 'Desde 60 días antes' },
-  { valor: 90, texto: 'Desde 90 días antes' },
+  { valor: 9, texto: 'Novena (9 días)' },
+  { valor: 30, texto: '30 días antes' },
+  { valor: 60, texto: '60 días antes' },
+  { valor: 90, texto: '90 días antes' },
+  { valor: 366, texto: 'Siempre visible' },
 ];
 export const CUENTA_POR_DEFECTO = 60;
 
 /** Las opciones de «Cuenta regresiva»; un valor que no está (45) se agrega al final y se conserva. */
 export function opcionesCuenta(actual: number | undefined): { valor: number; texto: string }[] {
   if (actual === undefined || !Number.isInteger(actual) || OPCIONES_CUENTA.some((o) => o.valor === actual)) return OPCIONES_CUENTA;
-  return [...OPCIONES_CUENTA, { valor: actual, texto: `Desde ${actual} días antes` }];
+  return [...OPCIONES_CUENTA, { valor: actual, texto: `${actual} días antes` }];
+}
+
+/** Los días que faltan para la próxima fiesta, contando desde `hoy` ('AAAA-MM-DD'); 0 si es hoy. */
+export function diasParaFiesta(dia: number, mes: number, hoy: string): number {
+  const [a, m, d] = hoy.split('-').map(Number);
+  const desde = Date.UTC(a, m - 1, d);
+  const este = Date.UTC(a, mes - 1, dia);
+  const proxima = este >= desde ? este : Date.UTC(a + 1, mes - 1, dia);
+  return Math.round((proxima - desde) / 86_400_000);
+}
+
+/** La ayuda de «Fecha de la fiesta»: qué cuenta la pantalla de Inicio y cuánto falta. */
+export function textoCuenta(dia: number, mes: number, cuenta: number, hoy: string): string {
+  const fecha = `${dia} de ${MESES[mes - 1]}`;
+  const faltan = diasParaFiesta(dia, mes, hoy);
+  if (faltan === 0) return `Hoy, ${fecha}, es la fiesta.`;
+  const cola = faltan === 1 ? 'Hoy falta 1 día.' : `Hoy faltan ${faltan}.`;
+  if (faltan > cuenta) return `La pantalla de Inicio empieza a contar ${cuenta} días antes del ${fecha}. ${cola}`;
+  return `La pantalla de Inicio cuenta los días hasta el ${fecha}. ${cola}`;
 }
 
 /** Pone el mes y baja el día al último del mes si se pasa (31 de enero → abril: 30). No muta. */

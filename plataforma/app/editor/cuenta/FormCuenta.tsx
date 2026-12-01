@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { MAX_NOMBRE } from '../../../lib/perfiles';
 import { Boton } from '../../componentes/Boton';
 import { CampoTexto } from '../../componentes/CampoTexto';
+import { Icono } from '../../componentes/Icono';
 import { MensajeEstado } from '../../componentes/MensajeEstado';
 import { useEnvio } from '../../componentes/useEnvio';
 import { guardarMiNombre, salir } from '../acciones-sesion';
@@ -37,7 +38,6 @@ export function FormCuenta({ nombre: nombreInicial, correo, chips }: { nombre: s
   return (
     <>
       <form id="form-cuenta" onSubmit={guardar} className="pv-cuenta-form">
-        <h1 className="pv-cuenta-titulo">Mi cuenta</h1>
         {fallos > 0 && <MensajeEstado key={fallos} codigo="sin-conexion" incrustado rol="alert" enfocar />}
         <CampoTexto
           id="nombre"
@@ -57,26 +57,27 @@ export function FormCuenta({ nombre: nombreInicial, correo, chips }: { nombre: s
           type="text"
           value={correo}
           readOnly
-          ayuda="Para cambiar el correo, pídeselo a Comunicaciones Parroquia Ciudad Arce."
+          ayuda="Para cambiar el correo, pídeselo al administrador de la vicaría."
         />
         <div className="pv-cuenta-roles">
-          <span className="pv-campo-etiqueta">Rol y parroquia asignada</span>
+          <span className="pv-campo-etiqueta">Rol y parroquias</span>
           <div className="pv-cuenta-chips">{chips}</div>
         </div>
       </form>
       <div className="pv-cuenta-acciones">
-        <Boton type="submit" form="form-cuenta" ocupado={ocupado}>
-          Guardar
-        </Boton>
         {/* Un form aparte: no se puede anidar dentro del de los datos. */}
         <form action={salir}>
           <Boton variante="peligro" type="submit">
+            <Icono nombre="logout" />
             Cerrar sesión
           </Boton>
         </form>
-      </div>
-      <div role="status" className="pv-cuenta-estado">
-        {guardado ? 'Guardado.' : ''}
+        <div role="status" className="pv-cuenta-estado">
+          {guardado ? 'Guardado.' : ''}
+        </div>
+        <Boton type="submit" form="form-cuenta" ocupado={ocupado}>
+          Guardar
+        </Boton>
       </div>
     </>
   );

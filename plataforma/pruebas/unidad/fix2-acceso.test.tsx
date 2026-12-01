@@ -28,8 +28,8 @@ describe('MensajeEstado como página entera', () => {
 describe('tituloInvitacion', () => {
   const vigente = { estado: 'vigente' as const, venceEn: '', correo: 'a@b.c', parroquia: 'X', paso: 'crear' as const };
   it('coincide con el h1 de cada estado', () => {
-    expect(tituloInvitacion({ ...vigente, rol: 'coordinador' })).toBe('Te invitaron a coordinar');
-    expect(tituloInvitacion({ ...vigente, rol: 'administrador' })).toBe('Te invitaron a administrar');
+    expect(tituloInvitacion({ ...vigente, rol: 'coordinador' })).toBe('Te invitaron a coordinar tu parroquia');
+    expect(tituloInvitacion({ ...vigente, rol: 'administrador' })).toBe('Te invitaron a administrar la plataforma');
     expect(tituloInvitacion({ estado: 'vencida' })).toBe('Invitación vencida');
     expect(tituloInvitacion({ estado: 'no-sirve' })).toBe('Invitación que ya no sirve');
   });
@@ -44,15 +44,15 @@ describe('«Mostrar contraseña» con nombre propio', () => {
     expect(nombreMostrarClave('Repite la contraseña')).toBe('Mostrar contraseña repetida');
     expect(nombreMostrarClave('Repite la contraseña nueva')).toBe('Mostrar contraseña repetida');
   });
-  it('el botón lleva aria-label solo cuando el nombre no es el texto visible', () => {
+  it('el botón dice «Mostrar» y su nombre accesible, cuál contraseña', () => {
     expect(html(<CampoClave id="nueva" etiqueta="Contraseña nueva" autoComplete="new-password" />)).toContain(
       'aria-label="Mostrar contraseña nueva"',
     );
-    expect(html(<CampoClave id="clave" etiqueta="Contraseña" autoComplete="current-password" />)).not.toContain('aria-label=');
+    expect(html(<CampoClave id="clave" etiqueta="Contraseña" autoComplete="current-password" />)).toContain('aria-label="Mostrar contraseña"');
   });
-  it('la zona de 44 px es el propio botón (sin ::after que tape la etiqueta siguiente)', () => {
+  it('28 px dibujados y 44 de zona de toque, dentro del campo', () => {
     const boton = regla('.pv-mostrar-clave');
-    expect(boton).toMatch(/min-height:\s*44px/);
-    expect(regla('.pv-mostrar-clave::after')).toMatch(/content:\s*none/);
+    expect(boton).toMatch(/min-height:\s*28px/);
+    expect(regla('.pv-mostrar-clave::after')).toMatch(/inset:\s*-8px 0/);
   });
 });

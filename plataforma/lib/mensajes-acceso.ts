@@ -23,7 +23,8 @@ export interface MensajeAcceso {
 export const MENSAJES_ACCESO: Record<CodigoMensajeAcceso, MensajeAcceso> = {
   incorrectos: {
     titulo: 'Correo o contraseña incorrectos',
-    texto: 'El correo o la contraseña no coinciden. Revísalos, o crea una contraseña nueva.',
+    // Termina en el enlace «crea una nueva» (A1).
+    texto: 'Revisa que el correo sea el de tu invitación. Si no recuerdas la contraseña,',
     tono: 'rojo',
   },
   'clave-no-sirve': {
@@ -103,5 +104,5 @@ export const COLOR_TONO: Record<TonoMensaje, string> = {
 export function tituloInvitacion(c: { estado: 'vencida' } | { estado: 'no-sirve' } | { estado: 'vigente'; rol: string }): string {
   if (c.estado === 'vencida') return MENSAJES_ACCESO['invitacion-vencida'].titulo;
   if (c.estado === 'no-sirve') return MENSAJES_ACCESO['invitacion-no-sirve'].titulo;
-  return c.rol === 'administrador' ? 'Te invitaron a administrar' : 'Te invitaron a coordinar';
+  return c.rol === 'administrador' ? 'Te invitaron a administrar la plataforma' : 'Te invitaron a coordinar tu parroquia';
 }

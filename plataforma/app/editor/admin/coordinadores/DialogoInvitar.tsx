@@ -15,7 +15,7 @@ export interface OpcionParroquia {
   nombre: string;
 }
 
-/** «Invitar coordinador» (D2, Decisión 14 del plan 5). `elegida` viene del filtro `?parroquia=`. */
+/** «Invitar persona» (D2, Decisión 14 del plan 5). `elegida` viene del filtro `?parroquia=`. */
 export function DialogoInvitar({
   abierto,
   onCerrar,
@@ -60,7 +60,7 @@ export function DialogoInvitar({
   }
 
   return (
-    <Dialogo abierto={abierto} titulo="Invitar coordinador" onCerrar={cerrar}>
+    <Dialogo abierto={abierto} titulo="Invitar persona" onCerrar={cerrar}>
       <form ref={formulario} className="pv-admin-formulario" onSubmit={enviarInvitacion} noValidate>
         {error && error.campo !== 'correo' && (
           <p role="alert" className="pv-alerta">

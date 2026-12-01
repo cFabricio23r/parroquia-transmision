@@ -3,10 +3,14 @@ import Link from 'next/link';
 import { unstable_rethrow, useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { chipCoordinador, type FilaCoordinador } from '../../../../lib/admin-textos';
-import { ultimaEntrada } from '../../../../lib/fecha';
+import { cuandoRegistro } from '../../../../lib/fecha';
+import { inicial, ROL_COORDINADOR } from '../../../../lib/persona';
 import { Boton } from '../../../componentes/Boton';
+import { CabezaSeccion } from '../../../componentes/CabezaSeccion';
+import { CajaInfo } from '../../../componentes/CajaInfo';
 import { Chip } from '../../../componentes/Chip';
 import { Dialogo } from '../../../componentes/Dialogo';
+import { Icono } from '../../../componentes/Icono';
 import { Tabla } from '../../../componentes/Tabla';
 import { useEnvio } from '../../../componentes/useEnvio';
 import { anular, asignarParroquia, quitarAcceso, reenviar } from '../acciones';
@@ -15,12 +19,19 @@ import { DialogoAsignar } from './DialogoAsignar';
 import { DialogoInvitar, type OpcionParroquia } from './DialogoInvitar';
 
 const COLUMNAS = [
-  { titulo: 'Persona', ancho: '2.2fr' },
-  { titulo: 'Asignado a', ancho: '1.4fr' },
-  { titulo: 'Estado', ancho: '1.1fr' },
-  { titulo: 'Última entrada', ancho: '1.5fr' },
-  { titulo: '', ancho: '230px' },
+  { titulo: 'Persona', ancho: 'minmax(0, 1fr)' },
+  { titulo: 'Rol', ancho: '146px' },
+  { titulo: 'Asignado a', ancho: '220px' },
+  { titulo: 'Última entrada', ancho: '132px' },
+  { titulo: 'Estado', ancho: '148px' },
+  { titulo: '', ancho: '128px' },
 ];
+
+/** Qué puede hacer hoy: bajo el rol. */
+function alcance(f: FilaCoordinador): string {
+  if (f.tipo === 'invitacion') return 'Todavía no entra';
+  return f.estado === 'activo' ? 'Edita y publica' : 'Sin acceso';
+}
 
 const persona = (f: FilaCoordinador) => f.nombre ?? f.correo;
 
@@ -33,12 +44,16 @@ export function TablaCoordinadores({
   filas,
   activas,
   membresias,
+  grupos,
+  total,
   filtro,
 }: {
   filas: FilaCoordinador[];
   activas: OpcionParroquia[];
   membresias: Record<string, string[]>;
-  filtro: { id: string; nombre: string } | null;
+  grupos: { slug: string; nombre: string; cuantas: number }[];
+  total: number;
+  filtro: { id: string; slug: string; nombre: string } | null;
 }) {
   const router = useRouter();
   const [invitarAbierto, setInvitarAbierto] = useState(false);
@@ -107,15 +122,31 @@ export function TablaCoordinadores({
 
   return (
     <>
-      <div className="pv-admin-cabeza">
-        <h1 className="pv-admin-titulo">Coordinadores</h1>
-        <Boton onClick={() => setInvitarAbierto(true)}>+ Invitar coordinador</Boton>
-      </div>
-      {filtro && (
-        <p className="pv-admin-filtro">
-          Solo {filtro.nombre}. <Link href="/editor/admin/coordinadores">Ver todas</Link>
-        </p>
-      )}
+      <CabezaSeccion
+        titulo="Personas con acceso"
+        texto="Las personas que editan o transmiten en cada parroquia. Entran solo por invitación."
+        acciones={
+          <Boton onClick={() => setInvitarAbierto(true)}>
+            <Icono nombre="plus" tamano={16} />
+            Invitar persona
+          </Boton>
+        }
+      />
+      <nav className="pv-admin-filtro" aria-label="Filtrar por parroquia">
+        <Link href="/editor/admin/coordinadores" className="pv-chip pv-chip--gris" aria-current={filtro ? undefined : 'true'}>
+          Todas las parroquias · {total}
+        </Link>
+        {grupos.map((g) => (
+          <Link
+            key={g.slug}
+            href={`/editor/admin/coordinadores?parroquia=${encodeURIComponent(g.slug)}`}
+            className="pv-chip pv-chip--gris"
+            aria-current={filtro?.slug === g.slug ? 'true' : undefined}
+          >
+            {g.nombre} · {g.cuantas}
+          </Link>
+        ))}
+      </nav>
       <p role="status" className="pv-admin-anuncio">
         {anuncio}
       </p>
@@ -125,40 +156,49 @@ export function TablaCoordinadores({
         </p>
       )}
       <Tabla
-        etiqueta="Coordinadores"
+        etiqueta="Personas con acceso"
         columnas={COLUMNAS}
         filas={filas.map((f) => {
           const chip = chipCoordinador(f.estado);
           return {
             clave: f.clave,
             celdas: [
-              <span key="n" className="pv-admin-nombre">
-                <b>{f.nombre ?? f.correo}</b>
-                {f.nombre && <span className="pv-admin-sub">{f.correo}</span>}
+              <span key="n" className="pv-admin-persona">
+                <span className="pv-avatar" aria-hidden="true">
+                  {inicial(f.nombre, f.correo)}
+                </span>
+                <span className="pv-admin-nombre">
+                  <b>{f.nombre ?? f.correo}</b>
+                  {f.nombre && <span className="pv-admin-sub">{f.correo}</span>}
+                </span>
+              </span>,
+              <span key="r" className="pv-admin-nombre">
+                {ROL_COORDINADOR}
+                <span className="pv-admin-sub">{alcance(f)}</span>
               </span>,
               <span key="p">{f.parroquiaNombre}</span>,
+              <span key="u" className="pv-admin-cuando">
+                {f.tipo === 'miembro' ? cuandoRegistro(f.ultimaEntrada) : '—'}
+              </span>,
               <Chip key="e" tono={chip.tono}>
                 {chip.texto}
               </Chip>,
-              <span key="u" className="pv-admin-cuando">
-                {f.tipo === 'miembro' ? ultimaEntrada(f.ultimaEntrada) : '—'}
-              </span>,
               <span key="a" className="pv-admin-acciones">
                 {f.tipo === 'miembro' ? (
                   <>
-                    <Boton variante="secundario" compacto aria-label={`Asignar a ${persona(f)}`} onClick={() => setAAsignar(f)}>
+                    <Boton variante="fantasma" compacto aria-label={`Asignar a ${persona(f)}`} onClick={() => setAAsignar(f)}>
                       Asignar
                     </Boton>
-                    <Boton variante="peligro" compacto aria-label={`Quitar a ${persona(f)} de ${f.parroquiaNombre}`} onClick={() => setAQuitar(f)}>
+                    <Boton variante="fantasma-peligro" compacto aria-label={`Quitar a ${persona(f)} de ${f.parroquiaNombre}`} onClick={() => setAQuitar(f)}>
                       Quitar
                     </Boton>
                   </>
                 ) : (
                   <>
-                    {/* Con la parroquia desactivada, reenviar fallaría: no se ofrece (revisión fix2). Quitar sí sirve. */}
+                    {/* Con la parroquia desactivada, reenviar fallaría: no se ofrece (revisión fix2). Anular sí sirve. */}
                     {f.estado !== 'parroquia-desactivada' && (
                       <Boton
-                        variante="secundario"
+                        variante="fantasma"
                         compacto
                         ocupado={reenviando.has(f.invitacionId as string)}
                         aria-label={`Reenviar la invitación de ${f.correo} a ${f.parroquiaNombre}`}
@@ -168,12 +208,12 @@ export function TablaCoordinadores({
                       </Boton>
                     )}
                     <Boton
-                      variante="peligro"
+                      variante="fantasma-peligro"
                       compacto
-                      aria-label={`Quitar la invitación de ${f.correo} a ${f.parroquiaNombre}`}
+                      aria-label={`Anular la invitación de ${f.correo} a ${f.parroquiaNombre}`}
                       onClick={() => setAAnular(f)}
                     >
-                      Quitar
+                      Anular
                     </Boton>
                   </>
                 )}
@@ -182,7 +222,8 @@ export function TablaCoordinadores({
           };
         })}
       />
-      {filas.length === 0 && <p className="pv-admin-nota">Todavía no hay coordinadores.</p>}
+      {filas.length === 0 && <p className="pv-admin-nota">Todavía no hay personas con acceso.</p>}
+      <CajaInfo>Quien coordina edita, publica y transmite. Una parroquia puede tener varias personas.</CajaInfo>
 
       <DialogoInvitar
         abierto={invitarAbierto}

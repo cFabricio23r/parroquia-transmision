@@ -3,10 +3,10 @@ import { BLOQUES, GRUPOS_MENU, SECCIONES, seccionesDelMenu, VISTAS_EDITOR, hrefS
 import { bloqueDeError, limpiarMensaje } from '../../lib/editor/errores';
 
 describe('catálogo de secciones', () => {
-  it('tiene las 13 secciones del menú en orden', () => {
+  it('tiene las 14 secciones del menú en orden', () => {
     expect(SECCIONES.map((s) => s.texto)).toEqual([
-      'Resumen', 'Identidad', 'Patrono y fiesta', 'Pantallas', 'Rótulos y estilo', 'Transición', 'Tipos de transmisión',
-      'Galería', 'Horarios y redes', 'Avisos fijos', 'Transmisiones de la semana', 'App y transmisión', 'Publicar',
+      'Resumen', 'Identidad', 'Patrono y fiesta', 'Pantallas', 'Rótulos y estilo', 'Títulos en cámara', 'Transición', 'Tipos de transmisión',
+      'Galería', 'Horarios y redes', 'Avisos fijos', 'Semana', 'App y transmisión', 'Publicar',
     ]);
   });
 
@@ -14,17 +14,17 @@ describe('catálogo de secciones', () => {
     expect(GRUPOS_MENU.map((g) => g.titulo)).toEqual(['Parroquia', 'En pantalla', 'Cada semana']);
     expect(GRUPOS_MENU.map((g) => g.secciones.map((id) => seccion(id).texto))).toEqual([
       ['Identidad', 'Patrono y fiesta', 'Horarios y redes', 'Avisos fijos'],
-      ['Pantallas', 'Rótulos y estilo', 'Transición', 'Tipos de transmisión', 'Galería'],
-      ['Transmisiones de la semana', 'App y transmisión'],
+      ['Pantallas', 'Rótulos y estilo', 'Títulos en cámara', 'Transición', 'Tipos de transmisión', 'Galería'],
+      ['Semana', 'App y transmisión'],
     ]);
     const menu = seccionesDelMenu();
     expect(menu.map((m) => m.seccion.id)).toEqual([
-      'resumen', 'identidad', 'patrono', 'horarios-y-redes', 'avisos', 'pantallas', 'rotulos', 'transicion', 'tipos', 'galeria', 'semana', 'app',
+      'resumen', 'identidad', 'patrono', 'horarios-y-redes', 'avisos', 'pantallas', 'rotulos', 'titulos', 'transicion', 'tipos', 'galeria', 'semana', 'app',
     ]);
     expect(menu[0].grupo).toBeUndefined();
     expect(menu.slice(1, 5).every((m) => m.grupo === 'Parroquia')).toBe(true);
-    expect(menu.slice(5, 10).every((m) => m.grupo === 'En pantalla')).toBe(true);
-    expect(menu.slice(10).every((m) => m.grupo === 'Cada semana')).toBe(true);
+    expect(menu.slice(5, 11).every((m) => m.grupo === 'En pantalla')).toBe(true);
+    expect(menu.slice(11).every((m) => m.grupo === 'Cada semana')).toBe(true);
     // Cada sección dice su grupo; Resumen y Publicar no tienen.
     for (const g of GRUPOS_MENU) for (const id of g.secciones) expect(seccion(id).grupo, id).toBe(g.id);
     expect(seccion('resumen').grupo).toBeNull();
@@ -61,8 +61,8 @@ describe('catálogo de secciones', () => {
     expect(usaBorrador('avisos')).toBe(true);
   });
 
-  it('«Transmisiones de la semana» va fuera del borrador (3b)', () => {
-    expect(seccion('semana')).toEqual({ id: 'semana', texto: 'Transmisiones de la semana', ruta: 'semana', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna', grupo: 'cada-semana' });
+  it('«Semana» va fuera del borrador (3b)', () => {
+    expect(seccion('semana')).toEqual({ id: 'semana', icono: 'calendar', texto: 'Semana', ruta: 'semana', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna', grupo: 'cada-semana' });
     expect(seccionDeRuta('/editor/p/x/semana/fijas', 'x').id).toBe('semana');
     expect(usaBorrador('semana')).toBe(false);
     expect(SECCIONES_FUERA_DEL_BORRADOR).toContain('semana');
@@ -78,9 +78,14 @@ describe('catálogo de secciones', () => {
     expect(BLOQUES).toContain('estiloPantallas');
   });
 
-  it('Títulos en cámara (2026-11-27) son un bloque de Rótulos', () => {
+  it('Títulos en cámara es una sección propia, con la cámara sin rótulo en la vista previa', () => {
     expect(BLOQUES).toContain('titulosCamara');
-    expect(seccionDeBloque('titulosCamara')).toBe('rotulos');
+    expect(seccionDeBloque('titulosCamara')).toBe('titulos');
+    expect(seccion('titulos')).toMatchObject({ bloques: ['titulosCamara'], conPunto: true, ruta: 'titulos' });
+    expect(vistaPreviaDeRuta('/editor/p/x/titulos', 'x')).toMatchObject({
+      vistaPrevia: { pagina: 'rotulos', titulo: 'Vista previa · Cámara', estado: { rotulo: 'ninguno' } },
+      disposicion: 'dos-columnas',
+    });
   });
 
   it('encuentra la sección de una ruta', () => {
@@ -152,7 +157,7 @@ describe('vistaPreviaDeRuta (plan 4, Tarea 1)', () => {
   it('rótulos muestra el rótulo de persona', () => {
     const ro = r('/rotulos');
     expect(ro.anchoFormulario).toBe(540);
-    expect(ro.vistaPrevia).toMatchObject({ pagina: 'rotulos', titulo: 'Vista previa · Rótulo de persona', tipoFijo: 'dominical' });
+    expect(ro.vistaPrevia).toMatchObject({ pagina: 'rotulos', titulo: 'Vista previa · Celebrante', tipoFijo: 'dominical' });
     expect(ro.vistaPrevia?.estado?.rotulo).toBe('persona');
     expect(ro.vistaPrevia?.estado?.celebrante).toBe('P. Juan Pérez');
   });

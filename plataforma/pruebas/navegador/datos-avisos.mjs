@@ -25,31 +25,31 @@ const HORARIOS = [
   { dia: 'Jueves', horas: [{ hora: '6:00 p. m.', nota: 'Hora Santa' }], lugar: 'Templo parroquial' },
   { dia: 'Lunes a viernes', horas: [{ hora: '6:30 a. m.' }], lugar: 'Templo parroquial' },
 ];
-const filaDe = (p, dia) => p.getByRole('row').filter({ has: p.getByRole('cell', { name: dia, exact: true }) });
+const filaDe = (p, dia) => p.getByRole('list', { name: 'Horarios', exact: true }).getByRole('listitem').filter({ has: p.getByText(dia, { exact: true }) });
 
 const navegador = await chromium.launch();
 try {
-  console.log('F10 · Tabla de horarios');
+  console.log('F10 · Lista de horarios');
   const P = await prepararParroquia({ config: { ...CONFIG_BASE, horarios: HORARIOS } });
   const pagina = await (await navegador.newContext({ viewport: VIEWPORT })).newPage();
   await entrar(pagina, P.correo);
   const antes = await leerBorrador(P.id);
   await pagina.goto(`${BASE}/editor/p/${P.slug}/horarios-y-redes`);
   const domingo = await filaDe(pagina, 'Domingo').innerText();
-  revisar(domingo.includes('7:00 a. m. · 9:00 a. m. · 6:00 p. m.') && domingo.includes('Templo parroquial'), 'la fila del domingo se lee como en el artboard');
+  revisar(domingo.includes('7:00 a. m. · 9:00 a. m. · 6:00 p. m.') && domingo.includes('Templo parroquial'), 'la fila del domingo se lee entera');
   revisar((await filaDe(pagina, 'Sábado').innerText()).includes('5:00 p. m.'), 'la fila vieja del sábado se lee bien');
   await pagina.waitForTimeout(1500);
   igual((await leerBorrador(P.id)).actualizado_en, antes.actualizado_en, 'abrir la página no cambia la base (Review Focus 4)');
   igual((await camposSinEtiqueta(pagina)).length, 0, 'todo campo tiene etiqueta');
 
   console.log('F10 · Agregar');
-  await pagina.getByRole('button', { name: '+ Agregar horario' }).click();
+  await pagina.getByRole('button', { name: 'Agregar horario', exact: true }).click();
   const dialogo = pagina.getByRole('dialog', { name: 'Agregar horario' });
   await dialogo.getByRole('button', { name: 'Guardar horario' }).click();
   revisar(await dialogo.getByText('Escribe el día.').isVisible(), 'vacío: «Escribe el día.»');
   await dialogo.getByLabel('Día', { exact: true }).fill('Martes');
   await dialogo.getByLabel('Hora', { exact: true }).fill('6:00 a. m.');
-  await dialogo.getByRole('button', { name: '+ Agregar otra hora' }).click();
+  await dialogo.getByRole('button', { name: 'Agregar otra hora' }).click();
   await dialogo.getByLabel('Hora 2', { exact: true }).fill('7:00 p. m.');
   await dialogo.getByRole('button', { name: 'Guardar horario' }).click();
   await dialogo.waitFor({ state: 'hidden' });
@@ -115,18 +115,16 @@ try {
   await pa.waitForTimeout(1500);
   igual((await leerBorrador(A.id)).actualizado_en, antesA.actualizado_en, 'abrir la página no cambia la base');
   igual((await camposSinEtiqueta(pa)).length, 0, 'todo campo tiene etiqueta');
-  // Columnas compartidas (AB/VicEdAvisos: 28px 1fr 190px 70px): la fecha empieza en el mismo x en todas las filas.
-  // Con una fecha larga en una sola fila (como «Del 30 de diciembre de 2099 al 31 de diciembre de 2100»),
-  // una columna por fila (max-content) la corría solo a ella; se prueba poniendo ese texto un momento.
+  // La fecha y el interruptor van a la derecha: con una fecha larga el interruptor no se corre de su columna.
   const rangoOriginal = await pa.locator('.pv-aviso-rango').nth(1).evaluate((e) => {
     const antes = e.textContent;
-    e.textContent = 'Del 30 de diciembre de 2099 al 31 de diciembre de 2100';
+    e.textContent = '30 dic 2099 – 31 dic 2100 · vence hoy';
     return antes;
   });
-  const xRangos = await pa.locator('.pv-aviso-rango').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().left)));
-  revisar(xRangos.length === 3 && new Set(xRangos).size === 1, `las fechas quedan alineadas en una columna (${xRangos.join(', ')})`);
-  const anchosRango = await pa.locator('.pv-aviso-rango').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().width)));
-  revisar(anchosRango.every((w) => w <= 190), `la columna de la fecha mide como mucho 190 px (${anchosRango.join(', ')})`);
+  const xInterruptores = await pa.locator('.pv-aviso-fila [role="switch"]').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().left)));
+  revisar(xInterruptores.length === 3 && new Set(xInterruptores).size === 1, `los interruptores quedan alineados en una columna (${xInterruptores.join(', ')})`);
+  const desborde = await pa.locator('.pv-avisos-lista').evaluate((e) => e.scrollWidth - e.clientWidth);
+  revisar(desborde <= 0, `la fecha larga no desborda la lista (${desborde})`);
   await pa.locator('.pv-aviso-rango').nth(1).evaluate((e, t) => (e.textContent = t), rangoOriginal);
   // El tirador: blanco de 44 px y contraste de 3:1 sobre el fondo de la fila (la superficie) y sobre el de la
   // fila elegida (superficie 2), en claro y en oscuro. Los fondos son los del rediseño (antes eran fijos).
@@ -211,7 +209,7 @@ try {
   await pa.getByLabel('Texto', { exact: true }).fill('Sábados de 8:00 a 11:00 a. m., en el salón nuevo.');
   await pa.getByRole('button', { name: 'Mover Retiro de jóvenes' }).dragTo(pa.locator('.pv-aviso-fila').nth(2));
   igual(JSON.stringify(await titulos()), JSON.stringify(['Colecta para el techo', 'Inscripciones de catequesis', 'Retiro de jóvenes']), 'el retiro queda último');
-  igual(await pa.getByRole('button', { name: 'Editar Inscripciones de catequesis' }).getAttribute('aria-pressed'), 'true', 'la fila elegida sigue siendo la del aviso que se edita');
+  igual(await pa.locator('.pv-aviso-fila--elegido #pv-avisos-form-titulo').innerText(), 'Editando «Inscripciones de catequesis»', 'la fila elegida sigue siendo la del aviso que se edita');
   igual(await pa.getByLabel('Título', { exact: true }).inputValue(), 'Inscripciones de catequesis', 'el formulario sigue con su título');
   await pa.getByRole('button', { name: 'Guardar aviso' }).click();
   const trasArrastre = await esperarEnBase(A.id, (c) => c.avisos.some((x) => x.detalle === 'Sábados de 8:00 a 11:00 a. m., en el salón nuevo.'), 3000);
@@ -226,6 +224,12 @@ try {
     'y no pisa ningún otro aviso',
   );
   igual(trasArrastre.avisos[0].detalle, 'Gracias por tu aporte; la meta es terminar en marzo.', 'la colecta conserva su texto');
+  revisar((await pa.locator('#pv-avisos-form-titulo').count()) === 0, '«Guardar aviso» cierra la edición');
+  await pa.waitForTimeout(200);
+  igual(await enfocado(), 'Editar Inscripciones de catequesis', 'y el foco vuelve al lápiz de su fila');
+  await pa.getByRole('button', { name: 'Editar Inscripciones de catequesis' }).click();
+  await pa.waitForTimeout(200);
+  igual(await pa.evaluate(() => document.activeElement?.id), 'aviso-texto', 'al editar, el foco va al título');
   // Sin cambios escritos, mover otro aviso con el teclado tampoco cambia el aviso del formulario.
   await pa.getByRole('button', { name: 'Mover Colecta para el techo' }).focus();
   await pa.keyboard.press('Enter');
@@ -235,12 +239,19 @@ try {
   igual(await pa.getByLabel('Título', { exact: true }).inputValue(), 'Inscripciones de catequesis', 'y el formulario sigue con las inscripciones');
 
   console.log('F11 · Editar');
-  await pa.getByRole('button', { name: 'Editar Inscripciones de catequesis' }).click();
   igual(await pa.getByLabel('Título', { exact: true }).inputValue(), 'Inscripciones de catequesis', 'el formulario carga el aviso');
   await pa.getByLabel('Hasta', { exact: true }).fill('2099-01-31');
   await pa.getByRole('button', { name: 'Guardar aviso' }).click();
   const editadoA = await esperarEnBase(A.id, (c) => c.avisos.some((x) => x.hasta === '2099-01-31'), 3000);
   revisar(editadoA.avisos.some((x) => x.hasta === '2099-01-31'), '«Guardar aviso» guarda la fecha nueva');
+  await pa.getByRole('button', { name: 'Editar Inscripciones de catequesis' }).click();
+  igual(await pa.locator('.pv-fecha-texto').last().innerText(), 'sábado 31 ene 2099', 'la fecha se lee de corrido');
+  await pa.getByLabel('Texto', { exact: true }).fill('Uno\ndos');
+  igual(await pa.getByLabel('Texto', { exact: true }).inputValue(), 'Uno dos', 'el texto va en una sola línea');
+  await pa.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  igual(await pa.locator('#pv-avisos-form-titulo').count(), 0, '«Cancelar» cierra la edición');
+  await pa.getByRole('button', { name: 'Editar Inscripciones de catequesis' }).click();
+  igual(await pa.getByLabel('Texto', { exact: true }).inputValue(), 'Sábados de 8:00 a 11:00 a. m., en el salón nuevo.', 'y descarta lo escrito');
   await pa.getByLabel('Desde', { exact: true }).fill('2099-02-10');
   await pa.getByRole('button', { name: 'Guardar aviso' }).click();
   revisar(await pa.getByText('La fecha «Desde» no puede ser después de «Hasta».').isVisible(), '«Desde» después de «Hasta» muestra el error');
@@ -248,7 +259,7 @@ try {
   revisar(!(await leerConfig(A.id)).avisos.some((x) => x.desde === '2099-02-10'), 'y no guarda');
 
   console.log('F11 · Nuevo');
-  await pa.getByRole('button', { name: '+ Nuevo aviso' }).click();
+  await pa.getByRole('button', { name: 'Nuevo aviso', exact: true }).click();
   // La fecha rechazada quedó escrita sin guardar: antes de cambiar, se pregunta (ronda 2).
   await pa.getByRole('dialog', { name: 'Cambios sin guardar' }).getByRole('button', { name: 'Descartar cambios' }).click();
   igual(await pa.locator('#pv-avisos-form-titulo').innerText(), 'Nuevo aviso', 'el formulario dice «Nuevo aviso»');
@@ -277,28 +288,28 @@ try {
   await menuIdentidad().click();
   await sinGuardar.waitFor({ timeout: 3000 });
   revisar(pa.url().endsWith('/avisos'), 'con el aviso sin guardar, el menú no cambia de sección sin preguntar');
-  igual(await sinGuardar.locator('.pv-dialogo-texto').innerText(), 'Lo que escribiste en «Colecta cambiada» todavía no está guardado.', 'el diálogo nombra el aviso');
+  igual(await sinGuardar.locator('.pv-dialogo-texto').innerText(), 'Lo que escribiste en «Colecta cambiada» todavía no está guardado. Si sales ahora, se pierde.', 'el diálogo nombra el aviso');
   await sinGuardar.getByRole('button', { name: 'Seguir editando' }).click();
   igual(await pa.getByLabel('Título', { exact: true }).inputValue(), 'Colecta cambiada', '«Seguir editando» deja lo escrito');
   revisar(pa.url().endsWith('/avisos'), 'y se queda en Avisos');
   await menuIdentidad().click();
-  await sinGuardar.getByRole('button', { name: 'Guardar aviso' }).click();
+  await sinGuardar.getByRole('button', { name: 'Guardar y salir' }).click();
   await pa.waitForURL(/\/identidad$/, { timeout: 5000 });
   const guardadoAlSalir = await esperarEnBase(A.id, (c) => c.avisos.some((x) => x.texto === 'Colecta cambiada'), 3000);
-  revisar(guardadoAlSalir.avisos.some((x) => x.texto === 'Colecta cambiada'), '«Guardar aviso» guarda y lleva a la sección elegida');
+  revisar(guardadoAlSalir.avisos.some((x) => x.texto === 'Colecta cambiada'), '«Guardar y salir» guarda y lleva a la sección elegida');
   await pa.getByRole('navigation').getByRole('link', { name: /^Avisos fijos/ }).click();
   await pa.waitForURL(/\/avisos$/);
   await pa.getByRole('button', { name: 'Editar Colecta cambiada' }).click();
   await pa.getByLabel('Título', { exact: true }).fill('Esto no se guarda');
   await menuIdentidad().click();
-  await sinGuardar.getByRole('button', { name: 'Descartar cambios' }).click();
+  await sinGuardar.getByRole('button', { name: 'Salir sin guardar' }).click();
   await pa.waitForURL(/\/identidad$/, { timeout: 5000 });
   await pa.getByRole('navigation').getByRole('link', { name: /^Avisos fijos/ }).click();
   await pa.waitForURL(/\/avisos$/);
-  igual(await pa.getByRole('button', { name: 'Editar Esto no se guarda' }).count(), 0, '«Descartar cambios» no lo escribe en la lista');
-  revisar((await pa.getByLabel('Título', { exact: true }).inputValue()) !== 'Esto no se guarda', 'y al volver el formulario no trae lo descartado');
+  igual(await pa.getByRole('button', { name: 'Editar Esto no se guarda' }).count(), 0, '«Salir sin guardar» no lo escribe en la lista');
+  igual(await pa.getByLabel('Título', { exact: true }).count(), 0, 'y al volver no queda nada abierto con lo descartado');
   await pa.waitForFunction(() => document.querySelector('.pv-guardado')?.textContent === 'Guardado', null, { timeout: 5000 }).catch(() => {});
-  igual(await pa.locator('.pv-guardado').innerText(), 'Guardado', 'el encabezado ya no dice «Sin guardar»');
+  igual(await pa.locator('.pv-guardado').textContent(), 'Guardado', 'el encabezado ya no dice «Cambios sin guardar»');
 
   console.log('F11 · El aviso que se edita, cuando la lista cambia desde otra sesión (fix2)');
   const R = await prepararParroquia({

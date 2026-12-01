@@ -30,9 +30,11 @@ export function FormEntrar() {
   }
 
   return (
-    <form onSubmit={enviar}>
-      <h1 className="pv-titulo-acceso">Entrar</h1>
-      <p className="pv-texto-acceso">Usa el correo con el que te invitaron y tu contraseña.</p>
+    <form method="post" onSubmit={enviar}>
+      <div className="pv-acceso-cabeza">
+        <h1 className="pv-titulo-acceso">Entrar</h1>
+        <p className="pv-texto-acceso">Usa el correo con el que te invitaron a la plataforma.</p>
+      </div>
       {error === 'incorrectos' && (
         <MensajeEstado
           key={intento}
@@ -40,7 +42,7 @@ export function FormEntrar() {
           incrustado
           rol="alert"
           enfocar
-          accion={<EnlaceTexto href="/editor/olvide">Olvidé mi contraseña</EnlaceTexto>}
+          accion={<><EnlaceTexto href="/editor/olvide">crea una nueva</EnlaceTexto>.</>}
         />
       )}
       {error === 'muchos-intentos' && (
@@ -58,17 +60,22 @@ export function FormEntrar() {
         />
       )}
       {error === 'sin-conexion' && <MensajeEstado key={intento} codigo="sin-conexion" incrustado rol="alert" enfocar />}
-      <CampoTexto id="correo" etiqueta="Correo" type="email" autoComplete="username" required />
-      <CampoClave id="clave" etiqueta="Contraseña" autoComplete="current-password" />
-      <Boton type="submit" anchoCompleto ocupado={ocupado}>
-        Entrar
-      </Boton>
-      <div className="pv-centro">
+      <CampoTexto
+        id="correo"
+        etiqueta="Correo"
+        type="email"
+        icono="mail"
+        autoComplete="username"
+        required
+      />
+      <div className="pv-acceso-clave">
+        <CampoClave id="clave" etiqueta="Contraseña" autoComplete="current-password" error={error === 'incorrectos' ? 'La contraseña no coincide con este correo.' : undefined} />
         <EnlaceTexto href="/editor/olvide">Olvidé mi contraseña</EnlaceTexto>
       </div>
-      <CajaInfo>
-        Solo pueden entrar las personas invitadas por Comunicaciones Parroquia Ciudad Arce. ¿Te llegó una invitación? Ábrela desde el correo para crear tu contraseña.
-      </CajaInfo>
+      <Boton type="submit" anchoCompleto grande ocupado={ocupado}>
+        Entrar
+      </Boton>
+      {!error && <CajaInfo icono="lock">Solo entran las personas invitadas. Si necesitas acceso, pídelo al administrador de la vicaría.</CajaInfo>}
     </form>
   );
 }

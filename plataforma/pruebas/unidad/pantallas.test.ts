@@ -7,6 +7,7 @@ import {
   fondoGaleriaInicial,
   imagenFijaInicial,
   opcionesImagenFija,
+  ORACION_DE_SIEMPRE,
   opcionFondo,
   opcionImagen,
   ponerEnPantalla,
@@ -34,7 +35,7 @@ describe('catálogo de pantallas', () => {
       'Comunión',
       'Gracias',
       'Producción',
-      'Capa EN VIVO',
+      'Cámara',
     ]);
     expect(VISTAS_PANTALLA.map((v) => v.titulo)).toEqual([
       'Pantalla de Inicio',
@@ -44,7 +45,7 @@ describe('catálogo de pantallas', () => {
       'Pantalla de Comunión',
       'Pantalla de Gracias',
       'Producción',
-      'Capa EN VIVO',
+      'Cámara',
     ]);
     expect(vistaEditor('inicio')?.descripcion).toBe('Antes de empezar: «En breve comenzamos», con cuenta regresiva.');
     expect(vistaEditor('produccion')?.descripcion).toBe('Cierre: «Una producción de…».');
@@ -55,8 +56,16 @@ describe('catálogo de pantallas', () => {
     expect(c.conFondoEImagen).toBe(true);
     expect(c.interruptores.map((i) => i.elemento)).toEqual(['marca', 'envivo', 'franja']);
     expect(c.textos).toEqual([
-      { clave: 'comunion_titulo', etiqueta: 'Título' },
-      { clave: 'comunion_oracion', etiqueta: 'Oración', ayuda: 'Enter hace un salto de línea.', multilinea: true, maximo: 600 },
+      { clave: 'comunion_ceja', etiqueta: 'Texto pequeño', ayuda: 'Va arriba del título, en mayúsculas.' },
+      { clave: 'comunion_titulo', etiqueta: 'Título', placeholder: 'Comunión espiritual' },
+      {
+        clave: 'comunion_oracion',
+        etiqueta: 'Oración',
+        ayuda: 'Si no cabe, la letra se achica sola. Enter hace un salto de línea. Puedes poner la que use tu parroquia.',
+        placeholder: ORACION_DE_SIEMPRE,
+        multilinea: true,
+        maximo: 600,
+      },
     ]);
   });
 
@@ -65,12 +74,17 @@ describe('catálogo de pantallas', () => {
     expect(vistaEditor('envivo')?.conFondoEImagen).toBe(false);
     expect(vistaEditor('inicio')?.conFondoEImagen).toBe(true);
     const inicio = vistaEditor('inicio')!;
-    expect(inicio.interruptores.map((i) => i.etiqueta)).toEqual(['Logo', 'Cuenta regresiva', 'Franja del lema', 'Redes sociales']);
+    expect(inicio.interruptores.map((i) => i.etiqueta)).toEqual([
+      'Mostrar el isotipo de la parroquia',
+      'Mostrar la cuenta regresiva',
+      'Mostrar la franja del lema',
+      'Mostrar las redes sociales',
+    ]);
     expect(inicio.interruptores.find((i) => i.elemento === 'franja')?.ayuda).toBe('Solo en la novena y la fiesta.');
     expect(inicio.textos).toEqual([
       { clave: 'inicio_titulo', etiqueta: 'Texto de arriba', ayuda: 'Cada tipo de transmisión puede tener el suyo; este es el que se usa si no.' },
     ]);
-    expect(vistaEditor('envivo')?.interruptores.map((i) => i.etiqueta)).toEqual(['Logo', 'EN VIVO']);
+    expect(vistaEditor('envivo')?.interruptores.map((i) => i.etiqueta)).toEqual(['Mostrar el isotipo de la parroquia', 'Mostrar «EN VIVO»']);
     expect(vistaEditor('avisos')?.interruptores.map((i) => i.elemento)).toEqual(['marca', 'horarios', 'redes']);
     expect(vistaEditor('gracias')?.textos.map((t) => t.clave)).toEqual(['gracias_titulo']);
     expect(vistaEditor('produccion')?.textos.map((t) => [t.clave, t.placeholder])).toEqual([
@@ -298,5 +312,17 @@ describe('el patrono sin imagen no se encuadra (se ve la fachada)', () => {
     expect(fotoEncuadrable({ imagen: 'patrono' }, 'imagen', 'inicio', false)).toBeNull();
     expect(fotoEncuadrable({ imagen: 'patrono' }, 'imagen', 'inicio', true)).toBe('patrono');
     expect(fotoEncuadrable({ imagen: 'galeria:taller' }, 'imagen', 'inicio', false)).toBe('galeria:taller');
+  });
+});
+
+describe('la letra como radios (W-pantallas)', async () => {
+  const { letrasALaVista } = await import('../../app/editor/p/[slug]/pantallas/RadiosLetra');
+  const op = ['a', 'b', 'c', 'd', 'e'].map((valor) => ({ valor, texto: valor.toUpperCase() }));
+  const a = (valor: string) => letrasALaVista(op, valor).map((o) => o.valor);
+  it('a la vista quedan tres, siempre con la elegida', () => {
+    expect(a('a')).toEqual(['a', 'b', 'c']);
+    expect(a('c')).toEqual(['a', 'b', 'c']);
+    expect(a('e')).toEqual(['a', 'b', 'e']);
+    expect(a('nada')).toEqual(['a', 'b', 'c']);
   });
 });

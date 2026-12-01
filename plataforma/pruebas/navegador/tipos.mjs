@@ -43,6 +43,14 @@ const nuevaPagina = async (correo) => {
   const pagina = await (await navegador.newContext({ viewport: VIEWPORT })).newPage();
   pagina.on('pageerror', (e) => errores.push(String(e)));
   await entrar(pagina, correo);
+  // La sección llega después de su silueta (loading.tsx): se espera a que se vea su título y a que responda.
+  const ir = pagina.goto.bind(pagina);
+  pagina.goto = async (...a) => {
+    const r = await ir(...a);
+    await pagina.locator('h1:visible').first().waitFor({ timeout: 30_000 });
+    await pagina.waitForFunction(() => Object.keys(document.querySelector('main button, main input, main a') ?? {}).some((k) => k.startsWith('__react')));
+    return r;
+  };
   return pagina;
 };
 const interruptor = (pagina, nombre) => pagina.getByRole('switch', { name: `Mostrar ${nombre} en el panel`, exact: true });
@@ -54,12 +62,13 @@ try {
   const p = await nuevaPagina(P.correo);
   await p.goto(`${BASE}/editor/p/${P.slug}/tipos`);
   igual(await p.locator('h1').innerText(), 'Tipos de transmisión', 'el título es «Tipos de transmisión»');
-  revisar(await p.getByText('Los que aparecen en el panel al preparar una transmisión. Los apagados no se ven.').isVisible(), 'el texto del artboard');
+  revisar(await p.getByText('Cada tipo trae sus textos, su portada y los rótulos en el orden de la celebración.').first().waitFor({ timeout: 15_000 }).then(() => true, () => false), 'el texto del artboard');
   revisar(
     await p
       .getByText('Los comunes los mantiene Comunicaciones Parroquia Ciudad Arce para todas las parroquias. Si cambias sus textos o su imagen, el cambio es solo para tu parroquia.')
-      .isVisible(),
-    'la nota del artboard',
+      .waitFor({ timeout: 15_000 })
+      .then(() => true, () => false),
+    'la nota de los comunes',
   );
   const filas = p.locator('[role="table"] [role="row"]').filter({ has: p.locator('[role="cell"]') });
   igual(await filas.count(), 10, 'hay 10 filas de datos');
@@ -74,7 +83,11 @@ try {
   igual(descripciones[9], 'Creado por la parroquia.', 'la del propio');
   igual(await interruptor(p, 'Procesión').getAttribute('aria-checked'), 'false', '«Procesión» está apagada');
   igual(await filas.nth(9).locator('.pv-chip').innerText(), 'Propio', 'el propio dice «Propio»');
-  igual(await filas.nth(0).locator('.pv-chip').innerText(), 'Común', 'un común dice «Común»');
+  igual(await filas.nth(0).locator('.pv-chip').count(), 0, 'un común no lleva ficha');
+  const celdas = async (n) => (await filas.nth(n).locator('[role="cell"]').allInnerTexts()).slice(1, 3).map((t) => t.replace(/\s+/g, ' ').trim());
+  revisar((await celdas(0))[0].startsWith('6') && (await celdas(0))[1] === 'Sin portada', `la dominical: 6 rótulos, sin portada (${await celdas(0)})`);
+  igual((await celdas(6))[1], 'Portada de la fiesta', 'la novena empieza con la portada de la fiesta');
+  igual((await celdas(8))[1], 'Portada de evento', 'el evento, con la de evento');
   igual(await p.getByRole('link', { name: 'Textos e imagen de Hora Santa' }).getAttribute('href'), `/editor/p/${P.slug}/tipos/horasanta`, '«Textos e imagen» de Hora Santa');
   igual(
     await p.getByRole('link', { name: 'Textos e imagen de Novena y fiesta patronal' }).getAttribute('href'),
@@ -90,7 +103,7 @@ try {
   igual(await propio.getAttribute('aria-disabled'), 'true', 'el interruptor del propio está deshabilitado');
   const descripcionPropio = await propio.evaluate((el) => document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent ?? '');
   revisar(descripcionPropio.includes('Los tipos propios siempre están en el panel'), 'y explica por qué');
-  igual(await p.getByRole('link', { name: '+ Nuevo tipo' }).getAttribute('href'), `/editor/p/${P.slug}/tipos/nuevo`, '«+ Nuevo tipo» lleva a uno nuevo');
+  igual(await p.getByRole('link', { name: 'Nuevo tipo', exact: true }).getAttribute('href'), `/editor/p/${P.slug}/tipos/nuevo`, '«Nuevo tipo» lleva a uno nuevo');
   const estadoTipos = await p
     .getByRole('navigation', { name: 'Secciones del editor' })
     .getByRole('link', { name: /^Tipos de transmisión/ })
@@ -125,7 +138,7 @@ try {
   const pd = await nuevaPagina(D.correo);
   const antesD = await leerConfig(D.id);
   await pd.goto(`${BASE}/editor/p/${D.slug}/tipos`);
-  igual(await pd.getByRole('button', { name: '+ Nuevo tipo' }).getAttribute('aria-disabled'), 'true', 'con 10 propios «+ Nuevo tipo» está deshabilitado');
+  igual(await pd.getByRole('button', { name: 'Nuevo tipo', exact: true }).getAttribute('aria-disabled'), 'true', 'con 10 propios «Nuevo tipo» está deshabilitado');
   revisar(await pd.getByText('Hasta 10 tipos propios.').isVisible(), 'y dice «Hasta 10 tipos propios.»');
   await pd.waitForTimeout(1500);
   revisar(iguales(await leerConfig(D.id), antesD), 'abrir la tabla con ajustes en prenovena no cambió la base');
@@ -136,7 +149,7 @@ try {
   const N = await prepararParroquia({ config: { ...CONFIG_BASE, galeria: GAL } });
   const pn = await nuevaPagina(N.correo);
   await pn.goto(`${BASE}/editor/p/${N.slug}/tipos/nuevo`);
-  const migas = pn.getByRole('navigation', { name: 'Migas' });
+  const migas = pn.getByRole('navigation', { name: 'Ruta' });
   igual(await migas.getByRole('link').innerText(), 'Tipos de transmisión', 'la miga lleva a «Tipos de transmisión»');
   igual(await migas.locator('[aria-current="page"]').innerText(), 'Nuevo tipo', 'y termina en «Nuevo tipo»');
   igual(await pn.locator('h1').innerText(), 'Nuevo tipo', 'el título es «Nuevo tipo»');
@@ -144,10 +157,10 @@ try {
     revisar(await pn.getByLabel(e, { exact: true }).isVisible(), `está el campo «${e}»`);
   }
   revisar(await pn.getByText('Corto, para el botón.').isVisible(), '«Nombre en el panel» tiene su ayuda');
-  const portada = pn.getByRole('group', { name: 'Portada' });
+  const portada = pn.getByRole('group', { name: 'Empieza con' });
   igual(await portada.locator('[aria-pressed="true"]').innerText(), 'Sin portada', '«Sin portada» está apretada');
   igual(
-    JSON.stringify(await pn.locator('.pv-casilla').allInnerTexts()),
+    JSON.stringify(await pn.locator('.pv-casilla-nombre').allInnerTexts()),
     JSON.stringify(['Celebrante o persona', '1.ª lectura', 'Salmo', '2.ª lectura', 'Evangelio', 'Misterio del rosario', 'Oración', 'Lugar o estación', 'Libre']),
     'una casilla por rótulo: las lecturas, el salmo y el evangelio van sueltos',
   );
@@ -205,7 +218,7 @@ try {
   await pn.getByLabel('Nombre', { exact: true }).fill('Vía crucis');
   await pn.getByRole('navigation', { name: 'Secciones del editor' }).getByRole('link', { name: /^Galería/ }).click();
   await pn.waitForURL(/\/galeria$/);
-  igual(await guardadoDice(pn), 'Sin guardar', 'en otra sección el encabezado dice «Sin guardar»');
+  igual(await guardadoDice(pn), 'Cambios sin guardar', 'en otra sección el encabezado dice «Cambios sin guardar»');
   await pn.goBack();
   await pn.waitForURL(/\/tipos\/nuevo$/);
   igual(await pn.getByLabel('Nombre', { exact: true }).inputValue(), 'Vía crucis', 'lo escrito sigue al volver');
@@ -213,7 +226,7 @@ try {
   await pn.waitForURL(`${BASE}/editor/p/${N.slug}/tipos`);
   await pn.waitForTimeout(1200);
   revisar(iguales(await leerConfig(N.id), antesC), '«Cancelar» no cambió la base');
-  revisar((await guardadoDice(pn)) !== 'Sin guardar', 'y el encabezado deja de decir «Sin guardar»');
+  revisar((await guardadoDice(pn)) !== 'Cambios sin guardar', 'y el encabezado deja de decir «Cambios sin guardar»');
 
   console.log('F8 · Cambiar');
   await pn.goto(`${BASE}/editor/p/${N.slug}/tipos/nuevo`);
@@ -230,7 +243,7 @@ try {
   revisar(await dialogoCambiar.getByText('Escribe la descripción.').isVisible(), 'sin descripción, «Subir» pide «Escribe la descripción.»');
   igual(subidasCambiar.length, 0, 'y no sube nada');
   igual(await dialogoCambiar.getByLabel('Etiqueta').inputValue(), 'santos', 'la etiqueta empieza en «Santos»');
-  await dialogoCambiar.getByLabel('Descripción (alt)').fill('Foto de la procesión con la imagen de San José');
+  await dialogoCambiar.getByLabel('Descripción').fill('Foto de la procesión con la imagen de San José');
   await dialogoCambiar.getByRole('button', { name: 'Subir' }).click();
   await dialogoCambiar.waitFor({ state: 'hidden', timeout: 15_000 });
   const cg = await esperarEnBase(N.id, (c) => c.galeria?.length === 2, 15_000);
@@ -253,10 +266,11 @@ try {
   const pc = await nuevaPagina(C.correo);
   await pc.goto(`${BASE}/editor/p/${C.slug}/tipos/horasanta`);
   igual(await pc.locator('h1').innerText(), 'Hora Santa', 'el título es «Hora Santa»');
-  igual(await pc.getByLabel('Nombre', { exact: true }).count(), 0, 'un común no tiene «Nombre»');
-  igual(await pc.getByRole('group', { name: 'Portada' }).count(), 0, 'ni «Portada»');
+  igual(await pc.getByLabel('Nombre', { exact: true }).inputValue(), 'Hora Santa', 'un común muestra su «Nombre»');
+  revisar(await pc.getByLabel('Nombre', { exact: true }).evaluate((el) => el.readOnly), 'que no se puede cambiar');
+  igual(await pc.getByRole('group', { name: 'Empieza con' }).count(), 0, 'ni puede cambiar con qué empieza');
   igual(
-    JSON.stringify(await pc.locator('.pv-casilla').allInnerTexts()),
+    JSON.stringify(await pc.locator('.pv-casilla-nombre').allInnerTexts()),
     JSON.stringify(['Guía', 'Exposición del Santísimo', 'Lectura', 'Oración', 'Bendición']),
     'las casillas de Hora Santa',
   );

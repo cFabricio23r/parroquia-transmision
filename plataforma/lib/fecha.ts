@@ -16,6 +16,13 @@ export function formatearDiaMes(iso: string): string {
   return f.toLocaleDateString('es', { day: 'numeric', month: 'long', timeZone: ZONA_HORARIA });
 }
 
+/** «viernes 4 de diciembre de 2026» (hora de El Salvador). Inválida: «—». */
+export function fechaLarga(iso: string): string {
+  const f = new Date(iso);
+  if (Number.isNaN(f.getTime())) return '—';
+  return f.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONA_HORARIA }).replace(',', '');
+}
+
 export const MESES = [
   'enero',
   'febrero',
@@ -101,30 +108,31 @@ function relativo(iso: string | null | undefined, ahora: Date): { p: PartesLocal
 const diaMes = (r: { p: PartesLocales; mismoAnio: boolean }) =>
   `${r.p.dia} ${MESES_CORTOS[r.p.mes - 1]}${r.mismoAnio ? '' : ` ${r.p.anio}`}`;
 
-/** Registro de cambios (D3): «Hoy 18:42», «Ayer 20:05», «5 nov 10:12», «5 nov 2025 10:12». Inválida: «—». */
-export function cuandoRegistro(iso: string, ahora: Date = new Date()): string {
-  const r = relativo(iso, ahora);
-  if (!r) return '—';
-  if (r.dias === 0) return `Hoy ${r.p.hora}`;
-  if (r.dias === 1) return `Ayer ${r.p.hora}`;
-  return `${diaMes(r)} ${r.p.hora}`;
+/** «18:42» como «6:42 p. m.». */
+function horaDoce(hora: string): string {
+  const [h, m] = hora.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`;
 }
 
-/** Versiones publicadas (F12): «hoy 18:42», «ayer 20:05», «2 nov», «2 nov 2025». Inválida: «—». */
+/** Registro y Personas: «Hoy, 6:42 p. m.», «Ayer, 8:05 p. m.», «5 nov, 10:12 a. m.», «5 nov 2025, 10:12 a. m.». Sin dato: «—». */
+export function cuandoRegistro(iso: string | null | undefined, ahora: Date = new Date()): string {
+  const r = relativo(iso, ahora);
+  if (!r) return '—';
+  const dia = r.dias === 0 ? 'Hoy' : r.dias === 1 ? 'Ayer' : diaMes(r);
+  return `${dia}, ${horaDoce(r.p.hora)}`;
+}
+
+/** Versiones publicadas (W-publicar): «hoy, 6:42 p. m.», «ayer, 8:05 p. m.», «2 nov 2026, 9:58 a. m.». Inválida: «—». */
 export function cuandoVersion(iso: string, ahora: Date = new Date()): string {
   const r = relativo(iso, ahora);
   if (!r) return '—';
-  if (r.dias === 0) return `hoy ${r.p.hora}`;
-  if (r.dias === 1) return `ayer ${r.p.hora}`;
-  return diaMes(r);
+  const dia = r.dias === 0 ? 'hoy' : r.dias === 1 ? 'ayer' : `${r.p.dia} ${MESES_CORTOS[r.p.mes - 1]} ${r.p.anio}`;
+  return `${dia}, ${horaDoce(r.p.hora)}`;
 }
 
-/** Última entrada (D2): «hoy», «ayer», «hace N días» (2 a 6), «5 nov», «5 nov 2025». Sin dato: «—». */
-export function ultimaEntrada(iso: string | null | undefined, ahora: Date = new Date()): string {
-  const r = relativo(iso, ahora);
-  if (!r) return '—';
-  if (r.dias <= 0) return 'hoy';
-  if (r.dias === 1) return 'ayer';
-  if (r.dias <= 6) return `hace ${r.dias} días`;
-  return diaMes(r);
+/** Lo de `cuandoVersion`, dentro de una frase: «publicada hoy, 6:42 p. m.», «publicada el 2 de noviembre». */
+export function publicadaCuando(fecha: string): string {
+  const m = /^(\d+) (\S+) (\d{4}),/.exec(fecha);
+  if (!m) return `publicada ${fecha}`;
+  return `publicada el ${m[1]} de ${MESES[(MESES_CORTOS as readonly string[]).indexOf(m[2])] ?? m[2]}`;
 }

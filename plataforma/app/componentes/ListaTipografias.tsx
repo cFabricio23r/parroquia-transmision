@@ -3,6 +3,7 @@
 // opción escrita en su propia letra. Patrón «combobox de solo elegir»: el foco se queda en el botón y
 // `aria-activedescendant` señala la opción activa, así el teclado tiene un solo dueño.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Icono } from './Icono';
 
 type Opcion = { valor: string; texto: string };
 type Props = {
@@ -90,7 +91,7 @@ export function VistaListaTipografias({
           onBlur={onSalir}
         >
           <span className="pv-tipografias-elegida">{elegida?.texto}</span>
-          <span className="pv-tipografias-flecha" aria-hidden="true">▾</span>
+          <span className="pv-tipografias-flecha" aria-hidden="true"><Icono nombre="chev" tamano={16} /></span>
         </button>
         {abierta && (
           // Sin `preventDefault`, apretar el ratón en la lista le quita el foco al botón y la cierra antes del clic.

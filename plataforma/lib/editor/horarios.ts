@@ -29,6 +29,19 @@ export function textoHoras(h: Horario): string {
   return (h.horas ?? []).map((x) => (x.nota ? `${x.hora} · ${x.nota}` : x.hora)).join(' · ');
 }
 
+/**
+ * Una fila de «Horarios»: debajo del día va de qué es (la nota, si es la misma en todas las horas) y el lugar;
+ * a la derecha, las horas. Una nota que cambia de una hora a otra queda junto a su hora.
+ */
+export function filaHorario(h: Horario): { detalle: string; horas: string } {
+  const notas = new Set((h.horas ?? []).map((x) => x.nota ?? ''));
+  const comun = notas.size === 1 ? [...notas][0] : '';
+  return {
+    detalle: [comun, h.lugar].filter(Boolean).join(' · '),
+    horas: comun ? h.horas.map((x) => x.hora).join(' · ') : textoHoras(h),
+  };
+}
+
 /** Recorta los textos y quita las notas, el lugar y las filas de hora vacías. */
 export function limpiarHorario(h: Horario): Horario {
   const horas = (h.horas ?? [])

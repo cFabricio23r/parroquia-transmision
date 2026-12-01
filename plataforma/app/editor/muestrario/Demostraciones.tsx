@@ -39,7 +39,7 @@ const MENU: ItemMenu[] = [
   { href: '#transicion', texto: 'Transición', estado: 'listo', grupo: 'En pantalla' },
   { href: '#tipos', texto: 'Tipos de transmisión', estado: 'listo', grupo: 'En pantalla' },
   { href: '#galeria', texto: 'Galería', estado: 'falta', grupo: 'En pantalla' },
-  { href: '#semana', texto: 'Transmisiones de la semana', grupo: 'Cada semana' },
+  { href: '#semana', texto: 'Semana', grupo: 'Cada semana' },
   { href: '#app', texto: 'App y transmisión', grupo: 'Cada semana' },
 ];
 

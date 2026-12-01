@@ -34,7 +34,7 @@ export const FALTA_CAMPO = {
   'logos.blanco': 'Falta el logo blanco.',
   fachada: 'Falta la foto de la fachada.',
   'patrono.nombre': 'Falta el nombre del patrono.',
-  'patrono.corto': 'Falta el título corto del patrono.',
+  'patrono.corto': 'Falta el nombre corto del patrono.',
   'fiesta.dia': 'Falta el día de la fiesta.',
   'fiesta.mes': 'Falta el mes de la fiesta.',
 } as const;

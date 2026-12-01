@@ -1,13 +1,16 @@
 'use client';
-// F11 · Avisos fijos (AB/VicEdAvisos): lista ordenable (teclado con el menú del tirador y arrastre),
-// interruptor por aviso y el formulario «Editar aviso» / «Nuevo aviso» junto a la vista previa.
+// F11 · Avisos fijos (W-avisos): lista ordenable (teclado con el menú del tirador y arrastre), interruptor por
+// aviso y la edición dentro de la misma fila («Nuevo aviso», al final de la lista).
 // Al cargar no se reescribe nada: la lista se muestra ordenada y se numera al primer cambio.
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import {
+  avisosQueVencen,
   clavesDeFilas,
   erroresAviso,
+  fechaEnPalabras,
   lugarTrasMover,
   MAX_AVISOS,
+  MAX_TEXTO,
   mover,
   moverA,
   numerar,
@@ -16,18 +19,21 @@ import {
   textoRango,
   ubicarAviso,
   vencido,
+  venceHoy,
   type AvisoFijo,
 } from '../../../../../lib/editor/avisos';
 import { hoyIso } from '../../../../../lib/fecha';
 import { Boton } from '../../../../componentes/Boton';
 import { CajaRevisar } from '../../../../componentes/CajaRevisar';
-import { CampoTexto } from '../../../../componentes/CampoTexto';
+import { CampoTexto, describirCon } from '../../../../componentes/CampoTexto';
 import { Conteo } from '../../../../componentes/Conteo';
 import { Dialogo } from '../../../../componentes/Dialogo';
+import { Icono } from '../../../../componentes/Icono';
 import { Interruptor } from '../../../../componentes/Interruptor';
+import { CabezaSeccion } from '../CabezaSeccion';
 import { useBorrador, useNotaVistaPrevia } from '../ProveedorBorrador';
 
-export const TEXTO_AVISOS = 'Salen en la pantalla de Avisos, en este orden. Se apagan solos al pasar la fecha.';
+export const TEXTO_AVISOS = 'Salen en la pantalla de Avisos durante la transmisión. Arrástralos para cambiar el orden.';
 /** Cuántos avisos hay del tope, al lado del título: «3 de 10». */
 export const textoConteoAvisos = (cuantos: number) => `${cuantos} de ${MAX_AVISOS}`;
 
@@ -109,7 +115,7 @@ function MenuTirador({
         onDragEnd={arrastre.onDragEnd}
         onClick={() => setAbierto((a) => !a)}
       >
-        ⋮⋮
+        <Icono nombre="grip" />
       </button>
       {abierto && (
         <ul ref={menu} role="menu" aria-label={`Mover ${texto}`} className="pv-menu-tirador" onKeyDown={teclado}>
@@ -131,6 +137,71 @@ function MenuTirador({
         </ul>
       )}
     </span>
+  );
+}
+
+/** El texto del aviso: varias líneas para escribir cómodo, pero sale en una sola (los saltos pasan a espacios). */
+function CampoDetalle({ valor, error, onCambiar }: { valor: string; error?: string; onCambiar: (v: string) => void }) {
+  return (
+    <label className="pv-campo">
+      <span id="aviso-detalle-etiqueta" className="pv-campo-etiqueta">
+        Texto
+      </span>
+      <textarea
+        id="aviso-detalle"
+        name="aviso-detalle"
+        className="pv-campo-control"
+        rows={3}
+        value={valor}
+        aria-labelledby="aviso-detalle-etiqueta"
+        aria-describedby={describirCon('aviso-detalle', 'sí', error)}
+        aria-invalid={error ? true : undefined}
+        onChange={(e) => onCambiar(e.target.value.replace(/\s*\n\s*/g, ' '))}
+      />
+      <span id="aviso-detalle-ayuda" className="pv-campo-ayuda">
+        Máximo {MAX_TEXTO} caracteres · {valor.trim().length} usados
+      </span>
+      {error && (
+        <span id="aviso-detalle-error" className="pv-campo-error">
+          <Icono nombre="alert" tamano={14} />
+          {error}
+        </span>
+      )}
+    </label>
+  );
+}
+
+/** Fecha con el calendario adentro; sin el foco se lee de corrido («martes 8 dic 2026»). */
+function CampoFecha({ id, etiqueta, valor, error, onCambiar }: { id: string; etiqueta: string; valor: string; error?: string; onCambiar: (v: string) => void }) {
+  return (
+    <label className="pv-campo pv-fecha">
+      <span id={`${id}-etiqueta`} className="pv-campo-etiqueta">
+        {etiqueta}
+      </span>
+      <span className="pv-campo-caja pv-campo-caja--icono">
+        <Icono nombre="calendar" />
+        <input
+          id={id}
+          name={id}
+          type="date"
+          className="pv-campo-control"
+          value={valor}
+          aria-labelledby={`${id}-etiqueta`}
+          aria-describedby={describirCon(id, undefined, error)}
+          aria-invalid={error ? true : undefined}
+          onChange={(e) => onCambiar(e.target.value)}
+        />
+        <span className={valor ? 'pv-fecha-texto' : 'pv-fecha-texto pv-fecha-texto--vacia'} aria-hidden="true">
+          {valor ? fechaEnPalabras(valor) : 'Sin fecha'}
+        </span>
+      </span>
+      {error && (
+        <span id={`${id}-error`} className="pv-campo-error">
+          <Icono nombre="alert" tamano={14} />
+          {error}
+        </span>
+      )}
+    </label>
   );
 }
 
@@ -158,21 +229,27 @@ export const textoAvisoCambio = (texto: string) =>
 
 export function SeccionAvisos() {
   const { borrador, cambiar, guardarYa, estados, formularios, recordarFormulario, protegerSalida } = useBorrador();
-  useNotaVistaPrevia(null, 'avisos');
-  const crudos = Array.isArray(borrador.avisos) ? (borrador.avisos as AvisoFijo[]) : [];
+    const crudos = Array.isArray(borrador.avisos) ? (borrador.avisos as AvisoFijo[]) : [];
   const lista = ordenarAvisos(crudos.filter((a) => a && typeof a === 'object'));
   const hoy = hoyIso();
   const lleno = lista.length >= MAX_AVISOS;
+  // Debajo de la vista previa: los que ya terminaron y los que vencen hoy.
+  const porRevisar = [
+    ...estados.avisos.avisos.map((p) => ({ titulo: p.titulo, detalle: p.detalle })),
+    ...avisosQueVencen(lista, hoy).map((t) => ({ titulo: 'Revisa:', detalle: t, enLinea: true })),
+  ];
+  useNotaVistaPrevia(porRevisar.length ? <CajaRevisar problemas={porRevisar} etiqueta="Avisos para revisar" /> : null, JSON.stringify(porRevisar));
 
   // Lo escrito y no guardado vuelve al volver a la sección (spec, sección 3: lo escrito no se pierde).
   const recuerdo = formularios[CLAVE_FORMULARIO_AVISOS]?.valor as Recuerdo | undefined;
   const [seleccion, setSeleccion] = useState<Seleccion>(() => recuerdo?.seleccion ?? null);
-  // Sin elección: el primero; con la lista vacía, «Nuevo aviso».
-  const efectiva: number | 'nuevo' = seleccion === 'nuevo' || lista.length === 0 ? 'nuevo' : seleccion !== null && seleccion < lista.length ? seleccion : 0;
-  const [formulario, setFormulario] = useState<Formulario>(() => recuerdo?.formulario ?? aFormulario(lista[0]));
+  const [formulario, setFormulario] = useState<Formulario>(() => recuerdo?.formulario ?? VACIO);
   // Lo que el formulario tenía al cargarse: si lo escrito difiere, está sin guardar.
-  const [original, setOriginal] = useState<Formulario>(() => recuerdo?.original ?? aFormulario(lista[0]));
+  const [original, setOriginal] = useState<Formulario>(() => recuerdo?.original ?? VACIO);
   const sucio = !mismo(formulario, original);
+  // Sin elección, ninguno se edita; con la lista vacía (o con algo escrito sin elección), «Nuevo aviso».
+  const efectiva: Seleccion =
+    seleccion === 'nuevo' || lista.length === 0 || (seleccion === null && sucio) ? 'nuevo' : seleccion === null || seleccion < lista.length ? seleccion : 0;
   const [errores, setErrores] = useState<ReturnType<typeof erroresAviso>>({});
   const [arrastrando, setArrastrando] = useState<number | null>(null);
   const [sobre, setSobre] = useState<number | null>(null);
@@ -200,10 +277,10 @@ export function SeccionAvisos() {
   // si la lista cambia desde afuera («Ver lo suyo», una fusión con otra sesión), en ese índice puede
   // haber otro aviso. Si el aviso se movió, la elección lo sigue; si ya no está y no hay nada escrito,
   // se carga el que quedó en su lugar; si hay algo escrito, se deja y «Guardar aviso» pregunta.
-  const ubicada = ubicarAviso(lista, original, efectiva);
+  const ubicada = efectiva === null ? null : ubicarAviso(lista, original, efectiva);
   const firmaLista = JSON.stringify(lista.map(aFormulario));
   useEffect(() => {
-    if (ubicada === efectiva) return;
+    if (efectiva === null || ubicada === efectiva) return;
     if (ubicada !== null) {
       setSeleccion(ubicada);
       return;
@@ -228,15 +305,37 @@ export function SeccionAvisos() {
     setErrores({});
   };
 
+  // Al abrir la edición el foco va al título; al cerrarla vuelve al lápiz de su fila (o a «Nuevo aviso»).
+  const [foco, setFoco] = useState<{ a: 'titulo' | { clave: string | null } } | null>(null);
+  useEffect(() => {
+    if (!foco) return;
+    if (foco.a === 'titulo') return document.getElementById('aviso-texto')?.focus();
+    const clave = foco.a.clave;
+    const fila = [...(listaRef.current?.querySelectorAll<HTMLElement>('.pv-aviso-fila') ?? [])].find((li) => li.dataset.clave === clave);
+    (fila?.querySelector<HTMLElement>('.pv-aviso-editar') ?? document.getElementById('pv-aviso-nuevo'))?.focus();
+  }, [foco]);
+
+  /** Cierra la edición sin guardar lo que falte. `l` es la lista como queda. */
+  const cerrar = (l: AvisoFijo[] = lista, i: Seleccion = efectiva) => {
+    setSeleccion(null);
+    setFormulario(VACIO);
+    setOriginal(VACIO);
+    setErrores({});
+    setFoco({ a: { clave: typeof i === 'number' ? (clavesDeFilas(l)[i] ?? null) : null } });
+  };
+
   const elegir = (s: number | 'nuevo') => {
-    if (s === efectiva) return;
+    if (s === efectiva) return setFoco({ a: 'titulo' });
     if (sucio) setPendiente(s);
-    else cargar(s);
+    else {
+      cargar(s);
+      setFoco({ a: 'titulo' });
+    }
   };
 
   const reordenar = (nueva: AvisoFijo[], desde: number, hasta: number) => {
     cambiar('avisos', nueva);
-    if (efectiva === 'nuevo') return;
+    if (typeof efectiva !== 'number') return;
     // El formulario sigue al aviso que se edita, sea o no el movido: cualquier aviso que cruce por
     // encima corre su lugar. Sin esto «Guardar aviso» escribía encima de otro aviso (revisión, F11).
     setSeleccion(lugarTrasMover(efectiva, desde, hasta));
@@ -255,15 +354,15 @@ export function SeccionAvisos() {
     const nueva = lista.filter((_, j) => j !== i);
     escribir(nueva);
     setBorrando(null);
-    if (efectiva === i) cargar(nueva.length ? 0 : 'nuevo', nueva);
+    if (efectiva === i) cerrar(nueva, null);
     else if (typeof efectiva === 'number' && i < efectiva) {
       // El aviso que se está editando sube un lugar: el formulario lo sigue, con lo escrito.
       setSeleccion(efectiva - 1);
     }
   };
 
-  /** Guarda el formulario en el borrador; `false` si tiene errores o si el aviso ya no está. */
-  const guardar = (comoNuevo = false): boolean => {
+  /** Guarda el formulario en el borrador y devuelve la lista y el lugar del aviso; `false` si tiene errores o si el aviso ya no está. */
+  const guardar = (comoNuevo = false): false | { lista: AvisoFijo[]; lugar: number } => {
     const aviso: AvisoFijo = { texto: formulario.texto.trim() };
     if (formulario.detalle.trim()) aviso.detalle = formulario.detalle.trim();
     if (formulario.desde) aviso.desde = formulario.desde;
@@ -273,26 +372,38 @@ export function SeccionAvisos() {
     if (Object.keys(e).length) return false;
     // El aviso que se editaba cambió o se borró desde afuera: no se escribe encima del que quedó en su
     // índice; se pregunta (fix2, F11).
+    if (efectiva === null) return false;
     if (efectiva !== 'nuevo' && ubicada === null && !comoNuevo) {
       setAvisoCambio(true);
       return false;
     }
+    let nueva: AvisoFijo[];
+    let lugar: number;
     if (efectiva === 'nuevo' || comoNuevo) {
       if (lleno) return false;
-      escribir([...lista, aviso]);
-      setSeleccion(lista.length);
+      nueva = [...lista, aviso];
+      lugar = lista.length;
+      setSeleccion(lugar);
     } else {
       const anterior = lista[efectiva];
       const actualizado: AvisoFijo = { ...aviso };
       if (anterior?.activo === false) actualizado.activo = false;
-      escribir(lista.map((a, i) => (i === efectiva ? actualizado : a)));
+      nueva = lista.map((a, i) => (i === efectiva ? actualizado : a));
+      lugar = efectiva;
     }
+    escribir(nueva);
     // El formulario queda como quedó en el borrador (recortado): ya no está sin guardar.
     const f = aFormulario(aviso);
     setFormulario(f);
     setOriginal(f);
     void guardarYa();
-    return true;
+    return { lista: nueva, lugar };
+  };
+
+  /** «Guardar aviso»: guarda y cierra la edición. */
+  const guardarYCerrar = (comoNuevo = false) => {
+    const r = guardar(comoNuevo);
+    if (r) cerrar(r.lista, r.lugar);
   };
 
   // Ir a otra sección con lo escrito sin guardar pregunta antes (GuardiaSalida, ronda final): «Editar
@@ -310,7 +421,7 @@ export function SeccionAvisos() {
               return true;
             },
             descartar: () => {
-              cargar(efectiva);
+              cerrar();
               recordarFormulario(CLAVE_FORMULARIO_AVISOS, undefined);
             },
           }
@@ -330,30 +441,75 @@ export function SeccionAvisos() {
     if (destino === null) return;
     if (accion === 'guardar' && !guardar()) return;
     cargar(destino);
+    setFoco({ a: 'titulo' });
   };
+
+  const soltarEn = (i: number) => ({
+    onDragOver: (e: DragEvent) => {
+      if (arrastrando === null) return;
+      e.preventDefault();
+      setSobre(i);
+    },
+    onDragLeave: () => setSobre((s) => (s === i ? null : s)),
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      if (arrastrando !== null && arrastrando !== i) reordenar(moverA(lista, arrastrando, i), arrastrando, i);
+      setArrastrando(null);
+      setSobre(null);
+    },
+  });
+
+  const campos = (
+    <>
+      <CampoTexto id="aviso-texto" etiqueta="Título" value={formulario.texto} error={errores.texto} onChange={(e) => setFormulario({ ...formulario, texto: e.target.value })} />
+      <CampoDetalle valor={formulario.detalle} error={errores.detalle} onCambiar={(detalle) => setFormulario({ ...formulario, detalle })} />
+      <div className="pv-fila-campos">
+        <CampoFecha id="aviso-desde" etiqueta="Desde" valor={formulario.desde} onCambiar={(desde) => setFormulario({ ...formulario, desde })} />
+        <CampoFecha id="aviso-hasta" etiqueta="Hasta" valor={formulario.hasta} error={errores.fechas} onCambiar={(hasta) => setFormulario({ ...formulario, hasta })} />
+      </div>
+      <div className="pv-avisos-acciones">
+        {typeof efectiva === 'number' && (
+          <Boton variante="fantasma-peligro" className="pv-accion-izquierda" onClick={() => setBorrando(efectiva)}>
+            <Icono nombre="trash" />
+            Borrar aviso
+          </Boton>
+        )}
+        {lista.length > 0 && (
+          <Boton variante="fantasma" onClick={() => cerrar()}>
+            Cancelar
+          </Boton>
+        )}
+        <Boton onClick={() => guardarYCerrar()}>Guardar aviso</Boton>
+      </div>
+    </>
+  );
+  const sinGuardar = sucio && (
+    <span className="pv-avisos-sin-guardar" role="status">
+      {TEXTO_SIN_GUARDAR}
+    </span>
+  );
 
   return (
     <>
-      <div className="pv-avisos-cabeza">
-        <div className="pv-seccion-cabeza">
-          <div className="pv-seccion-titulo-fila">
-            <h1 className="pv-seccion-titulo">Avisos fijos</h1>
-            <Conteo texto={textoConteoAvisos(lista.length)} unidad="avisos" />
-          </div>
-          <p className="pv-seccion-texto">{TEXTO_AVISOS}</p>
-        </div>
-        <div className="pv-galeria-subir">
-          <Boton ocupado={lleno} aria-describedby={lleno ? 'pv-avisos-lleno' : undefined} onClick={() => !lleno && elegir('nuevo')}>
-            + Nuevo aviso
-          </Boton>
-          {lleno && (
-            <span id="pv-avisos-lleno" className="pv-nota-campo">
-              Hasta 10 avisos.
-            </span>
-          )}
-        </div>
-      </div>
-      <CajaRevisar problemas={estados.avisos.avisos} etiqueta="Avisos para revisar" />
+      <CabezaSeccion
+        titulo={<span id="pv-titulo-avisos">Avisos fijos</span>}
+        texto={TEXTO_AVISOS}
+        chip={<Conteo texto={textoConteoAvisos(lista.length)} unidad="avisos" />}
+        acciones={
+          <>
+            {lleno && (
+              <span id="pv-avisos-lleno" className="pv-campo-ayuda">
+                Hasta 10 avisos.
+              </span>
+            )}
+            <Boton id="pv-aviso-nuevo" variante="secundario" ocupado={lleno} aria-describedby={lleno ? 'pv-avisos-lleno' : undefined} onClick={() => !lleno && elegir('nuevo')}>
+              <Icono nombre="plus" />
+              Nuevo aviso
+            </Boton>
+          </>
+        }
+      />
+      <section className="pv-seccion-form" aria-labelledby="pv-titulo-avisos">
       <p id="pv-avisos-anuncio" className="pv-solo-lectores" aria-live="polite">
         {anuncio}
       </p>
@@ -361,98 +517,89 @@ export function SeccionAvisos() {
         {lista.length === 0 && <li className="pv-avisos-vacia">Todavía no hay avisos fijos.</li>}
         {lista.map((a, i) => {
           const termino = a.activo !== false && vencido(a, hoy);
+          const marcado = termino || (a.activo !== false && venceHoy(a, hoy));
+          const editando = efectiva === i;
+          const tirador = (
+            <MenuTirador
+              texto={a.texto}
+              onSubir={() => moverConMenu(i, -1)}
+              onBajar={() => moverConMenu(i, 1)}
+              onBorrar={() => setBorrando(i)}
+              arrastre={{ onDragStart: () => setArrastrando(i), onDragEnd: () => (setArrastrando(null), setSobre(null)) }}
+            />
+          );
           return (
             <li
               key={filas[i]}
               data-clave={filas[i]}
-              className={['pv-aviso-fila', efectiva === i && 'pv-aviso-fila--elegido', sobre === i && arrastrando !== null && arrastrando !== i && 'pv-aviso-fila--sobre']
+              className={['pv-aviso-fila', editando && 'pv-aviso-fila--elegido', sobre === i && arrastrando !== null && arrastrando !== i && 'pv-aviso-fila--sobre']
                 .filter(Boolean)
                 .join(' ')}
-              onDragOver={(e) => {
-                if (arrastrando === null) return;
-                e.preventDefault();
-                setSobre(i);
-              }}
-              onDragLeave={() => setSobre((s) => (s === i ? null : s))}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (arrastrando !== null && arrastrando !== i) reordenar(moverA(lista, arrastrando, i), arrastrando, i);
-                setArrastrando(null);
-                setSobre(null);
-              }}
+              {...soltarEn(i)}
             >
-              <MenuTirador
-                texto={a.texto}
-                onSubir={() => moverConMenu(i, -1)}
-                onBajar={() => moverConMenu(i, 1)}
-                onBorrar={() => setBorrando(i)}
-                arrastre={{ onDragStart: () => setArrastrando(i), onDragEnd: () => (setArrastrando(null), setSobre(null)) }}
-              />
-              <button type="button" className="pv-aviso-editar" aria-label={`Editar ${a.texto}`} aria-pressed={efectiva === i} onClick={() => elegir(i)}>
-                <span className="pv-aviso-titulo">{a.texto}</span>
-                {a.detalle && <span className="pv-aviso-detalle">{a.detalle}</span>}
-              </button>
-              <span className={termino ? 'pv-aviso-rango pv-aviso-rango--vencido' : 'pv-aviso-rango'}>{textoRango(a, hoy)}</span>
-              <span className="pv-aviso-interruptor">
-                <Interruptor
-                  etiqueta={`Mostrar ${a.texto}`}
-                  activo={a.activo !== false}
-                  onCambiar={(v) =>
-                    escribir(
-                      lista.map((x, j) => {
-                        if (j !== i) return x;
-                        const copia: AvisoFijo = { ...x };
-                        if (v) delete copia.activo;
-                        else copia.activo = false;
-                        return copia;
-                      }),
-                    )
-                  }
-                />
-              </span>
+              {editando ? (
+                <section className="pv-avisos-form" aria-labelledby="pv-avisos-form-titulo">
+                  <div className="pv-avisos-form-cabeza">
+                    {tirador}
+                    <h2 id="pv-avisos-form-titulo" className="pv-avisos-form-titulo">
+                      Editando «<span className="pv-aviso-titulo">{a.texto}</span>»
+                    </h2>
+                    {sinGuardar}
+                  </div>
+                  {campos}
+                </section>
+              ) : (
+                <>
+                  {tirador}
+                  <span className="pv-fila-textos pv-aviso-textos">
+                    <span className="pv-fila-titulo pv-aviso-titulo">{a.texto}</span>
+                    {a.detalle && <span className="pv-fila-texto">{a.detalle}</span>}
+                  </span>
+                  <span className={['pv-aviso-rango', marcado && 'pv-chip pv-chip--ambar', termino && 'pv-aviso-rango--vencido'].filter(Boolean).join(' ')}>{textoRango(a, hoy)}</span>
+                  <Interruptor
+                    etiqueta={`Mostrar ${a.texto}`}
+                    activo={a.activo !== false}
+                    onCambiar={(v) =>
+                      escribir(
+                        lista.map((x, j) => {
+                          if (j !== i) return x;
+                          const copia: AvisoFijo = { ...x };
+                          if (v) delete copia.activo;
+                          else copia.activo = false;
+                          return copia;
+                        }),
+                      )
+                    }
+                  />
+                  <Boton variante="fantasma" compacto className="pv-boton-icono pv-boton-suave pv-aviso-editar" aria-label={`Editar ${a.texto}`} onClick={() => elegir(i)}>
+                    <Icono nombre="edit" />
+                  </Boton>
+                </>
+              )}
             </li>
           );
         })}
+        {efectiva === 'nuevo' && (
+          <li className="pv-aviso-fila--elegido">
+            <section className="pv-avisos-form" aria-labelledby="pv-avisos-form-titulo">
+              <div className="pv-avisos-form-cabeza">
+                <h2 id="pv-avisos-form-titulo" className="pv-avisos-form-titulo">
+                  Nuevo aviso
+                </h2>
+                {sinGuardar}
+              </div>
+              {campos}
+            </section>
+          </li>
+        )}
       </ul>
-      <section className="pv-avisos-form" aria-labelledby="pv-avisos-form-titulo">
-        <h2 id="pv-avisos-form-titulo" className="pv-subtitulo">
-          {efectiva === 'nuevo' ? 'Nuevo aviso' : 'Editar aviso'}
-        </h2>
-        <CampoTexto id="aviso-texto" etiqueta="Título" value={formulario.texto} error={errores.texto} onChange={(e) => setFormulario({ ...formulario, texto: e.target.value })} />
-        <CampoTexto
-          id="aviso-detalle"
-          etiqueta="Texto"
-          value={formulario.detalle}
-          error={errores.detalle}
-          onChange={(e) => setFormulario({ ...formulario, detalle: e.target.value })}
-        />
-        <div className="pv-fila-campos">
-          <CampoTexto id="aviso-desde" etiqueta="Desde" type="date" value={formulario.desde} onChange={(e) => setFormulario({ ...formulario, desde: e.target.value })} />
-          <CampoTexto
-            id="aviso-hasta"
-            etiqueta="Hasta"
-            type="date"
-            value={formulario.hasta}
-            error={errores.fechas}
-            onChange={(e) => setFormulario({ ...formulario, hasta: e.target.value })}
-          />
-        </div>
-        <div className="pv-avisos-acciones">
-          <Boton onClick={() => void guardar()}>Guardar aviso</Boton>
-          {sucio && (
-            <span className="pv-avisos-sin-guardar" role="status">
-              {TEXTO_SIN_GUARDAR}
-            </span>
-          )}
-        </div>
-      </section>
       <Dialogo abierto={pendiente !== null} titulo="Cambios sin guardar" onCerrar={() => setPendiente(null)}>
         <p className="pv-dialogo-texto">{textoSinGuardar(formulario.texto)}</p>
         <div className="pv-dialogo-acciones">
-          <Boton variante="secundario" onClick={() => setPendiente(null)}>
+          <Boton variante="fantasma" className="pv-accion-izquierda" onClick={() => setPendiente(null)}>
             Seguir editando
           </Boton>
-          <Boton variante="secundario" onClick={() => resolverPendiente('descartar')}>
+          <Boton variante="peligro" onClick={() => resolverPendiente('descartar')}>
             Descartar cambios
           </Boton>
           <Boton onClick={() => resolverPendiente('guardar')}>Guardar aviso</Boton>
@@ -466,7 +613,7 @@ export function SeccionAvisos() {
             variante="secundario"
             onClick={() => {
               setAvisoCambio(false);
-              cargar(lista.length ? 0 : 'nuevo');
+              cerrar(lista, null);
             }}
           >
             Descartar lo mío
@@ -476,7 +623,7 @@ export function SeccionAvisos() {
             onClick={() => {
               if (lleno) return;
               setAvisoCambio(false);
-              guardar(true);
+              guardarYCerrar(true);
             }}
           >
             Guardar como aviso nuevo
@@ -486,7 +633,7 @@ export function SeccionAvisos() {
       <Dialogo abierto={borrando !== null} titulo="Borrar aviso" onCerrar={() => setBorrando(null)}>
         <p className="pv-dialogo-texto">{borrando !== null ? textoBorrarAviso(lista[borrando]?.texto ?? '') : ''}</p>
         <div className="pv-dialogo-acciones">
-          <Boton variante="secundario" onClick={() => setBorrando(null)}>
+          <Boton variante="fantasma" onClick={() => setBorrando(null)}>
             Cancelar
           </Boton>
           <Boton variante="peligro" onClick={() => borrando !== null && borrar(borrando)}>
@@ -494,6 +641,7 @@ export function SeccionAvisos() {
           </Boton>
         </div>
       </Dialogo>
+      </section>
     </>
   );
 }

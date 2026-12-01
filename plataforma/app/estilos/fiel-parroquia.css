@@ -1,0 +1,130 @@
+/* Pantallas del lote «parroquia», con las medidas de los tableros W-* del diseño. Colores solo por variables --pv-. */
+
+/* Tres en una fila (colores, fecha de la fiesta): bajan si el formulario es angosto. */
+.pv-tres { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; align-items: start; }
+/* En un pie, lo que va solo a la izquierda («Borrar…»). */
+.pv-accion-izquierda { margin-right: auto; }
+.pv-boton.pv-boton-suave { color: var(--pv-texto-suave); }
+.pv-boton.pv-boton-suave:hover { color: var(--pv-texto); }
+
+/* ---- Campo de imagen ---- */
+.pv-imagen { gap: 6px; }
+.pv-imagen-archivo { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.pv-miniatura { width: 56px; height: 56px; padding: 0; font-size: 11px; }
+.pv-miniatura--foto img { width: 100%; height: 100%; object-fit: cover; }
+.pv-miniatura--logo { padding: 10px; }
+.pv-miniatura--logo img { width: 100%; height: 100%; object-fit: contain; }
+/* Cuadros siempre claros: es el fondo para el que se hizo el logo a color. */
+.pv-miniatura--cuadros { background: repeating-conic-gradient(color-mix(in srgb, var(--pv-iso-a) 12%, white) 0 25%, white 0 50%) 0 0 / 16px 16px; }
+.pv-imagen-textos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pv-imagen-nombre { font-size: 13.5px; line-height: 18px; font-weight: 600; color: var(--pv-texto); overflow-wrap: anywhere; }
+.pv-imagen-acciones { flex-shrink: 0; }
+.pv-imagen-subiendo { align-items: center; font-size: 13px; min-height: 32px; }
+.pv-imagen-vacia { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px; text-align: center; border: 1.5px dashed var(--pv-borde-fuerte); border-radius: var(--pv-radio-medio); color: var(--pv-texto-suave); }
+.pv-imagen-vacia--falta { border-color: color-mix(in srgb, var(--pv-ambar) 45%, transparent); }
+.pv-imagen-vacia--falta > .pv-icono { color: var(--pv-ambar); }
+.pv-imagen-vacia-titulo { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--pv-texto); }
+.pv-imagen-vacia .pv-imagen-acciones { justify-content: center; margin-top: 4px; }
+.pv-imagen-alt { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; }
+.pv-imagen-alt > .pv-campo { flex: 1; min-width: 0; }
+.pv-imagen-alt > .pv-imagen-acciones { margin-top: 28px; }
+@media (max-width: 560px) {
+  .pv-imagen-alt { flex-direction: column; align-items: stretch; }
+  .pv-imagen-alt > .pv-imagen-acciones { margin-top: 0; margin-left: -12px; }
+}
+
+/* ---- Colores y contraste ---- */
+.pv-color:has(.pv-color-boton) { gap: 8px; }
+.pv-color-boton { margin-inline: -12px; }
+.pv-color > .pv-icono { color: var(--pv-texto-suave); pointer-events: none; }
+.pv-color > .pv-color-input { min-width: 0; }
+.pv-contrastes { display: flex; flex-direction: column; margin-bottom: -8px; }
+.pv-contrastes:empty { display: none; }
+.pv-contraste { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--pv-borde); font-size: 13px; line-height: 18px; color: var(--pv-texto); }
+.pv-contraste:last-child { border-bottom: 0; }
+.pv-contraste-muestra { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 26px; flex: none; border-radius: var(--pv-radio-chico); font-size: 13px; font-weight: 700; }
+.pv-contraste-texto { flex: 1; min-width: 0; }
+.pv-contraste-razon { color: var(--pv-texto-suave); white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.pv-contraste > .pv-chip { flex: none; }
+
+/* ---- Caja «Revisar» ---- */
+.pv-caja.pv-revisar { display: flex; padding: 10px 14px; line-height: 20px; color: var(--pv-texto); border: 1px solid color-mix(in srgb, var(--pv-ambar) 45%, transparent); }
+.pv-revisar > .pv-revisar-lista { flex: 1; min-width: 0; }
+.pv-revisar-linea > * { display: inline; }
+/* Debajo de la vista previa la caja ya trae su ícono: no lleva además el de la nota. */
+.pv-previa > .pv-info:has(.pv-revisar) { display: block; }
+.pv-previa > .pv-info:has(.pv-revisar) > .pv-icono { display: none; }
+
+/* ---- Horarios y redes ---- */
+.pv-horario-hs { flex: 0 1 auto; max-width: 60%; font-size: 13.5px; line-height: 20px; text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.pv-horarios-vacio { margin: 0; font-size: 13px; color: var(--pv-texto-suave); }
+.pv-horario-horas { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pv-horario-horas > legend { padding: 0; margin-bottom: 6px; }
+.pv-horario-hora { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.pv-boton.pv-horario-quitar { margin-top: 28px; color: var(--pv-rojo-texto); }
+.pv-horario-otra { align-self: flex-start; }
+@media (max-width: 760px) {
+  .pv-horario { flex-wrap: wrap; gap: 4px 12px; }
+  .pv-horario > .pv-fila-textos { flex-basis: calc(100% - 60px); order: 0; }
+  .pv-horario > .pv-boton { order: 1; }
+  .pv-horario > .pv-horario-hs { order: 2; flex-basis: 100%; max-width: none; text-align: left; }
+  .pv-horario-hora { grid-template-columns: minmax(0, 1fr) auto; }
+  .pv-horario-hora > :nth-child(2) { grid-column: 1; }
+  .pv-horario-quitar { grid-column: 2; grid-row: 1; }
+}
+
+.pv-grupo .pv-tabla { border-radius: var(--pv-radio-medio); }
+
+/* ---- Avisos fijos ---- */
+.pv-avisos-lista { list-style: none; margin: 0; padding: 0; background: var(--pv-superficie); border: 1px solid var(--pv-borde); border-radius: var(--pv-radio-grande); }
+.pv-avisos-lista > li:first-child { border-radius: 11px 11px 0 0; }
+.pv-avisos-lista > li:last-child { border-bottom: 0; border-radius: 0 0 11px 11px; }
+.pv-avisos-lista > li:only-child { border-radius: 11px; }
+.pv-avisos-vacia { padding: 24px 20px; text-align: center; font-size: 13px; color: var(--pv-texto-suave); border-bottom: 1px solid var(--pv-borde); }
+.pv-aviso-fila { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--pv-borde); transition: background-color 160ms ease; }
+.pv-aviso-fila--elegido { display: block; padding: 16px 20px 18px; background: var(--pv-superficie-2); box-shadow: inset 2px 0 0 var(--pv-primario); }
+.pv-aviso-fila--sobre { box-shadow: inset 0 3px 0 var(--pv-primario); }
+.pv-aviso-fila--elegido.pv-aviso-fila--sobre { box-shadow: inset 2px 0 0 var(--pv-primario), inset 0 3px 0 var(--pv-primario); }
+.pv-aviso-fila > .pv-interruptor, .pv-aviso-fila > .pv-boton { flex: none; }
+.pv-aviso-rango { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.pv-aviso-rango:not(.pv-chip) { font-size: 12.5px; color: var(--pv-texto-suave); }
+/* El tirador se dibuja de 16 px y se toca de 44 (se come 14 px de cada lado). */
+.pv-tirador-caja { position: relative; display: flex; flex: none; }
+.pv-tirador { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0 -14px; padding: 0; border: 0; border-radius: var(--pv-radio-medio); background: none; color: var(--pv-texto-suave); cursor: grab; }
+.pv-tirador:hover { color: var(--pv-texto); }
+.pv-tirador:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: -4px; }
+.pv-menu-tirador { position: absolute; top: calc(100% + 4px); left: -8px; z-index: 5; list-style: none; margin: 0; padding: 6px; min-width: 160px; background: var(--pv-dialogo); border: 1px solid var(--pv-borde-fuerte); border-radius: var(--pv-radio-medio); box-shadow: var(--pv-sombra-dialogo); }
+.pv-menu-tirador button { display: block; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--pv-radio-chico); background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--pv-texto); text-align: left; cursor: pointer; }
+.pv-menu-tirador button.pv-menu-tirador-peligro { color: var(--pv-rojo-texto); }
+.pv-menu-tirador button:hover,
+.pv-menu-tirador button:focus { background: var(--pv-menu-activo); outline: none; }
+.pv-menu-tirador button:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: -3px; }
+.pv-avisos-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pv-avisos-form-cabeza { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.pv-avisos-form-cabeza .pv-tirador { margin-block: -14px; }
+.pv-avisos-form-titulo { margin: 0; flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.pv-avisos-sin-guardar { font-size: 12.5px; font-weight: 600; color: var(--pv-ambar-oscuro); }
+.pv-avisos-acciones { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.pv-avisos-acciones .pv-accion-izquierda { margin-left: -14px; }
+/* La fecha: el ícono abre el calendario del navegador; sin el foco se lee de corrido. */
+.pv-fecha .pv-campo-control { min-width: 0; }
+.pv-fecha .pv-campo-control::-webkit-calendar-picker-indicator { position: absolute; left: 0; top: 0; width: 37px; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.pv-fecha .pv-campo-control:not(:focus)::-webkit-datetime-edit { opacity: 0; }
+.pv-fecha-texto { position: absolute; left: 37px; right: 12px; top: 50%; transform: translateY(-50%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--pv-texto); pointer-events: none; }
+.pv-fecha-texto--vacia { color: var(--pv-texto-suave); }
+.pv-fecha .pv-campo-control:focus ~ .pv-fecha-texto { display: none; }
+/* Sin esas piezas del navegador (Firefox) se deja su propio texto. */
+@supports not selector(::-webkit-datetime-edit) {
+  .pv-fecha-texto { display: none; }
+}
+@media (max-width: 760px) {
+  .pv-aviso-fila:not(.pv-aviso-fila--elegido) { flex-wrap: wrap; gap: 4px 12px; padding-right: 8px; }
+  .pv-aviso-fila > .pv-aviso-textos { flex-basis: calc(100% - 150px); }
+  .pv-aviso-fila .pv-fila-titulo { white-space: normal; }
+  .pv-aviso-fila > .pv-aviso-rango { order: 1; margin-left: 28px; }
+  .pv-aviso-fila--elegido { padding: 16px; }
+  .pv-avisos-acciones .pv-accion-izquierda { margin-left: 0; }
+}
+.pv-color > .pv-color-boton { margin-block: -3px; }
+.pv-aviso-fila .pv-fila-titulo, .pv-horario .pv-fila-titulo { white-space: normal; }
+.pv-aviso-fila .pv-fila-texto { overflow-wrap: anywhere; }

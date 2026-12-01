@@ -41,7 +41,7 @@ export function ElegirDeGaleria({
         </ul>
       )}
       <div className="pv-dialogo-acciones">
-        <Boton variante="secundario" onClick={onCerrar}>
+        <Boton variante="fantasma" onClick={onCerrar}>
           Cancelar
         </Boton>
       </div>

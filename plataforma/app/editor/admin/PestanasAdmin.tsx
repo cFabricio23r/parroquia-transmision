@@ -9,9 +9,9 @@ export function PestanasAdmin() {
     <Pestanas
       etiqueta="Secciones"
       items={[
-        { href: '/editor/admin', texto: 'Parroquias', actual: ruta === '/editor/admin' },
-        { href: '/editor/admin/coordinadores', texto: 'Coordinadores', actual: ruta.startsWith('/editor/admin/coordinadores') },
-        { href: '/editor/admin/registro', texto: 'Registro', actual: ruta.startsWith('/editor/admin/registro') },
+        { href: '/editor/admin', texto: 'Parroquias', icono: 'church', actual: ruta === '/editor/admin' },
+        { href: '/editor/admin/coordinadores', texto: 'Personas', icono: 'users', actual: ruta.startsWith('/editor/admin/coordinadores') },
+        { href: '/editor/admin/registro', texto: 'Registro', icono: 'clock', actual: ruta.startsWith('/editor/admin/registro') },
       ]}
     />
   );

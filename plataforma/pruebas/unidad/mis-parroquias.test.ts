@@ -24,7 +24,7 @@ function clienteAnotador(maximos: Record<string, number | undefined>, fallar: st
             slug: id,
             nombre: `P ${id}`,
             desactivada_en: id === 'b' ? '2026-11-01T00:00:00Z' : null,
-            ...(conVersiones ? { versiones: maximos[id] === undefined ? [] : [{ numero: maximos[id] }] } : {}),
+            ...(conVersiones ? { versiones: maximos[id] === undefined ? [] : [{ numero: maximos[id], lugar: ` Lugar ${id} ` }] } : {}),
           })),
           error: null,
         };
@@ -49,13 +49,13 @@ describe('misParroquias', () => {
     // Con cientos de parroquias, una consulta de versiones por cada una hacía tardar C1 de 12 a 16 s para un admin.
     const { cliente, consultas } = clienteAnotador({ a: 1200, b: undefined });
     expect(await misParroquias(cliente)).toEqual([
-      { id: 'a', slug: 'a', nombre: 'P a', version: 1200, desactivada: false },
-      { id: 'b', slug: 'b', nombre: 'P b', version: null, desactivada: true },
+      { id: 'a', slug: 'a', nombre: 'P a', version: 1200, lugar: 'Lugar a', desactivada: false },
+      { id: 'b', slug: 'b', nombre: 'P b', version: null, lugar: null, desactivada: true },
     ]);
     expect(consultas).toHaveLength(1);
     const [c] = consultas;
     expect(c.tabla).toBe('parroquias');
-    expect(c.pasos.some((p) => p[0] === 'select' && /versiones\(numero\)/.test(String(p[1])))).toBe(true);
+    expect(c.pasos.some((p) => p[0] === 'select' && /versiones\(numero, lugar:config->>lugar\)/.test(String(p[1])))).toBe(true);
     expect(c.pasos).toContainEqual(['order', 'numero', { referencedTable: 'versiones', ascending: false }]);
     expect(c.pasos).toContainEqual(['limit', 1, { referencedTable: 'versiones' }]);
   });

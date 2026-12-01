@@ -1,21 +1,24 @@
 'use client';
-// «¿Dónde sale la misa?» (artboard C3). Fuera del borrador: guarda al tocar «Guardar páginas», por
+// «¿Dónde sale la misa?» (tablero W-facebook-paginas). Fuera del borrador: guarda al tocar «Guardar», por
 // app/editor/api/[slug]/app/facebook/paginas. Nada de tokens: la página solo recibe nombres, ids y estados.
-import Link from 'next/link';
 import { useState } from 'react';
 import type { VistaAsignacion } from '../../../../../../lib/facebook/asignaciones';
 import type { VistaConexion } from '../../../../../../lib/facebook/conexion';
 import { Boton } from '../../../../../componentes/Boton';
-import { CajaInfo } from '../../../../../componentes/CajaInfo';
+import { Caja, CajaInfo } from '../../../../../componentes/CajaInfo';
 import { CampoSelect } from '../../../../../componentes/CampoSelect';
 import { Chip } from '../../../../../componentes/Chip';
 import { Dialogo } from '../../../../../componentes/Dialogo';
-import { Tarjeta } from '../../../../../componentes/Tarjeta';
+import { Grupo } from '../../../../../componentes/Grupo';
+import { Icono } from '../../../../../componentes/Icono';
 import { useEnvio } from '../../../../../componentes/useEnvio';
+import { CabezaSeccion } from '../../CabezaSeccion';
 
 export const TITULO_ELEGIR = '¿Dónde sale la misa?';
-export const TEXTO_PRINCIPAL = 'Ahí va la transmisión. Tiene que tener 100 seguidores o más.';
-export const TEXTO_EXTRAS = 'La app ofrece estas páginas al voluntario. Las «marcadas por defecto» ya salen elegidas.';
+export const TEXTO_PRINCIPAL = 'La transmisión se crea aquí. Las demás la comparten. Tiene que tener 100 seguidores o más.';
+export const TEXTO_ELEGIR = 'Elige la página principal y en cuáles más se comparte la transmisión.';
+export const TEXTO_EXTRAS =
+  'Facebook solo permite compartir en páginas que lo autorizan. La app ofrece estas al voluntario; las «marcadas por defecto» ya salen elegidas.';
 export const TEXTO_AL_GUARDAR =
   'Al guardar, la plataforma pide a Facebook que esas páginas compartan los vivos de la principal. Se hace una sola vez por página.';
 export const MENSAJE_ELEGIR_PRINCIPAL = 'Elige la página principal.';
@@ -95,28 +98,24 @@ export function ElegirPaginas({ slug, conexion, asignacion }: { slug: string; co
   }
 
   return (
-    <div className="pv-fb">
-      <Link href={volver} className="pv-fb-volver">
-        ‹ App y transmisión
-      </Link>
-      <div className="pv-fb-cabeza">
-        <h1 className="pv-fb-titulo">{TITULO_ELEGIR}</h1>
-        <div className="pv-fb-cuenta">
-          <Chip tono="verde">Conectado</Chip>
-          <span>
-            con la cuenta <b>{conexion.nombre}</b> · ve {visibles.length} {visibles.length === 1 ? 'página' : 'páginas'}
-          </span>
-        </div>
-      </div>
-
-      <Tarjeta como="section" etiqueta="Página principal" relleno={22}>
-        <div className="pv-fb-principal">
+    <>
+      <CabezaSeccion
+        migas={[{ texto: 'App y transmisión', href: volver }, { texto: 'Facebook' }]}
+        titulo={TITULO_ELEGIR}
+        texto={TEXTO_ELEGIR}
+        chip={<Chip tono="verde">Conectado</Chip>}
+      />
+      <div className="fbp">
+        <Grupo
+          id="fbp-principal"
+          titulo="Página principal"
+          texto={`Con la cuenta ${conexion.nombre} · ve ${visibles.length} ${visibles.length === 1 ? 'página' : 'páginas'}`}
+        >
           <CampoSelect
             id="principal"
-            etiqueta="Página principal"
+            etiqueta="Página"
             ayuda={TEXTO_PRINCIPAL}
             error={errorPrincipal}
-            className="pv-fb-select"
             value={principal}
             onChange={(e) => {
               setPrincipal(e.target.value);
@@ -134,81 +133,89 @@ export function ElegirPaginas({ slug, conexion, asignacion }: { slug: string; co
               );
             })}
           </CampoSelect>
-          {pocos && <Chip tono="ambar">Menos de 100 seguidores: Facebook no deja transmitir</Chip>}
-        </div>
-      </Tarjeta>
-
-      <Tarjeta como="section" etiqueta="También se puede mostrar en" relleno={22}>
-        <div className="pv-fb-extras">
-          <h2 className="pv-subtitulo">También se puede mostrar en</h2>
-          <p className="pv-fb-extras-texto">{TEXTO_EXTRAS}</p>
-          {extrasVisibles.map((p) => {
-            const m = marca(p.id);
-            const id = `extra-${p.id}`;
-            const hecho = crosspostDe(p.id);
-            return (
-              <div key={p.id} className="pv-fb-fila">
-                <label className="pv-fb-marca" htmlFor={id}>
-                  <input id={id} type="checkbox" checked={m.marcada} onChange={(e) => cambiarMarca(p.id, { marcada: e.target.checked })} />
-                  {p.nombre}
-                </label>
-                {!m.marcada && <span className="pv-fb-estado">No marcada: no se ofrece en la app</span>}
-                {m.marcada && (!hecho || principalCambio) && <span className="pv-fb-estado">Se comprueba al guardar</span>}
-                {m.marcada && hecho === 'listo' && !principalCambio && <Chip tono="verde">Listo para compartir</Chip>}
-                {m.marcada && hecho === 'falta' && !principalCambio && (
-                  <>
-                    <Chip tono="ambar">Falta permitir que comparta</Chip>
-                    <button type="button" className="pv-enlace" onClick={() => setAyuda(true)}>
-                      Cómo hacerlo
-                    </button>
-                  </>
-                )}
-                {m.marcada && (
-                  <label className="pv-fb-defecto">
-                    <input type="checkbox" checked={m.porDefecto} onChange={(e) => cambiarMarca(p.id, { porDefecto: e.target.checked })} />
-                    Marcada por defecto
-                  </label>
-                )}
-              </div>
-            );
-          })}
-          {perdidas.map((p) => (
-            <div key={p.id} className="pv-fb-fila">
-              <span className="pv-fb-marca">{p.uso === 'Principal' ? 'La principal de antes' : 'Una extra de antes'}</span>
-              <Chip tono="gris">Esta cuenta ya no la ve</Chip>
-              <span className="pv-fb-estado">Se quita al guardar. Si la quieres, vuelve a conectar con la cuenta que la administra.</span>
+          {pocos && (
+            <div>
+              <Chip tono="ambar">Menos de 100 seguidores: Facebook no deja transmitir</Chip>
             </div>
-          ))}
-          {extrasVisibles.length === 0 && perdidas.length === 0 && <p className="pv-fb-estado">Esta cuenta no tiene más páginas.</p>}
-        </div>
-      </Tarjeta>
+          )}
+        </Grupo>
 
-      <CajaInfo>{TEXTO_AL_GUARDAR}</CajaInfo>
-      {estado?.tipo === 'error' && (
-        <div role="alert" className="pv-alerta">
-          {estado.texto}
+        <Grupo id="fbp-extras" titulo="También mostrar en" texto={TEXTO_EXTRAS} className="fbp-extras">
+          <ul className="pv-filas">
+            {extrasVisibles.map((p) => {
+              const m = marca(p.id);
+              const id = `extra-${p.id}`;
+              const hecho = crosspostDe(p.id);
+              return (
+                <li key={p.id} className="pv-fila fbp-fila">
+                  <label className="fbp-marca" htmlFor={id}>
+                    <input id={id} type="checkbox" checked={m.marcada} onChange={(e) => cambiarMarca(p.id, { marcada: e.target.checked })} />
+                    <Icono nombre="facebook" />
+                    {p.nombre}
+                  </label>
+                  {m.marcada && (
+                    <label className="fbp-defecto">
+                      <input type="checkbox" checked={m.porDefecto} onChange={(e) => cambiarMarca(p.id, { porDefecto: e.target.checked })} />
+                      Marcada por defecto
+                    </label>
+                  )}
+                  {!m.marcada && <span className="fbp-estado">No marcada: no se ofrece en la app</span>}
+                  {p.seguidores !== null && p.seguidores < MINIMO_SEGUIDORES && <Chip tono="gris">Tiene menos de 100 seguidores</Chip>}
+                  {m.marcada && (!hecho || principalCambio) && <span className="fbp-estado">Se comprueba al guardar</span>}
+                  {m.marcada && hecho === 'listo' && !principalCambio && <Chip tono="verde">Listo para compartir</Chip>}
+                  {m.marcada && hecho === 'falta' && !principalCambio && (
+                    <>
+                      <Chip tono="ambar">Falta permitir que comparta</Chip>
+                      <Boton variante="fantasma" compacto onClick={() => setAyuda(true)}>
+                        Cómo permitirlo
+                      </Boton>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+            {perdidas.map((p) => (
+              <li key={p.id} className="pv-fila fbp-fila">
+                <span className="fbp-marca fbp-marca--apagada">
+                  <span className="fbp-hueco" aria-hidden="true" />
+                  <Icono nombre="facebook" />
+                  {p.uso === 'Principal' ? 'La principal de antes' : 'Una extra de antes'}
+                </span>
+                <span className="pv-chip pv-chip--rojo">Esta cuenta ya no la ve</span>
+                <span className="fbp-estado">Se quita al guardar. Si la quieres, vuelve a conectar con la cuenta que la administra.</span>
+              </li>
+            ))}
+          </ul>
+          {extrasVisibles.length === 0 && perdidas.length === 0 && <p className="fbp-estado">Esta cuenta no tiene más páginas.</p>}
+        </Grupo>
+
+        <CajaInfo>{TEXTO_AL_GUARDAR}</CajaInfo>
+        {estado?.tipo === 'error' && (
+          <Caja tono="error" rol="alert">
+            {estado.texto}
+          </Caja>
+        )}
+        <div className="fbp-acciones">
+          {estado?.tipo === 'ok' && (
+            <span role="status" className="fbp-guardado">
+              {estado.texto}
+            </span>
+          )}
+          <Boton variante="fantasma" href={volver}>
+            Cancelar
+          </Boton>
+          <Boton ocupado={ocupado} onClick={guardar}>
+            Guardar
+          </Boton>
         </div>
-      )}
-      {estado?.tipo === 'ok' && (
-        <div role="status" className="pv-fb-estado">
-          {estado.texto}
-        </div>
-      )}
-      <div className="pv-fb-acciones">
-        <Boton variante="secundario" href={volver}>
-          Cancelar
-        </Boton>
-        <Boton ocupado={ocupado} onClick={guardar}>
-          Guardar páginas
-        </Boton>
       </div>
 
       <Dialogo abierto={ayuda} titulo="Cómo permitir que la página comparta" onCerrar={() => setAyuda(false)}>
         {/* NO VERIFICADO (Tarea 0 Paso 2): el camino exacto dentro de Facebook no se comprobó. */}
-        <ol className="pv-fb-pasos">
+        <ol className="fbp-pasos">
           <li>En Facebook, abre la página que falta y entra a su configuración.</li>
           <li>Busca la opción de publicaciones cruzadas y permite que la página principal comparta sus vivos ahí.</li>
-          <li>Vuelve aquí y toca «Guardar páginas»: se comprueba otra vez.</li>
+          <li>Vuelve aquí y toca «Guardar»: se comprueba otra vez.</li>
         </ol>
         <div className="pv-dialogo-acciones">
           <Boton variante="secundario" onClick={() => setAyuda(false)}>
@@ -216,6 +223,6 @@ export function ElegirPaginas({ slug, conexion, asignacion }: { slug: string; co
           </Boton>
         </div>
       </Dialogo>
-    </div>
+    </>
   );
 }

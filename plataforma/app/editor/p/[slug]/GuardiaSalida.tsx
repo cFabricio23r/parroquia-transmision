@@ -56,16 +56,16 @@ export function GuardiaSalida() {
   };
 
   return (
-    <Dialogo abierto={pendiente !== null} titulo="Cambios sin guardar" onCerrar={() => setPendiente(null)}>
-      <p className="pv-dialogo-texto">{pendiente?.salida.texto}</p>
+    <Dialogo abierto={pendiente !== null} titulo="Tienes cambios sin guardar" onCerrar={() => setPendiente(null)}>
+      <p className="pv-dialogo-texto">{pendiente?.salida.texto} Si sales ahora, se pierde.</p>
       <div className="pv-dialogo-acciones">
-        <Boton variante="secundario" onClick={() => setPendiente(null)}>
+        <Boton variante="fantasma" className="pv-dialogo-seguir" onClick={() => setPendiente(null)}>
           Seguir editando
         </Boton>
-        <Boton variante="secundario" onClick={() => seguir('descartar')}>
-          Descartar cambios
+        <Boton variante="peligro" onClick={() => seguir('descartar')}>
+          Salir sin guardar
         </Boton>
-        <Boton onClick={() => seguir('guardar')}>{pendiente?.salida.etiquetaGuardar ?? 'Guardar'}</Boton>
+        <Boton onClick={() => seguir('guardar')}>Guardar y salir</Boton>
       </div>
     </Dialogo>
   );

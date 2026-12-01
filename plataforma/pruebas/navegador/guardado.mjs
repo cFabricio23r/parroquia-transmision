@@ -20,7 +20,7 @@ import {
 // `getByLabel('Lugar', { exact: true })`: desde el rediseño los campos van en grupos con nombre («Nombre y
 // lugar»), y sin `exact` la etiqueta «Lugar» también coincide con ese grupo.
 const TEXTO_CONFLICTO = 'Otra persona cambió esta sección mientras editabas.';
-const estadoGuardado = (p) => p.locator('[role="status"].pv-guardado').innerText();
+const estadoGuardado = (p) => p.locator('[role="status"].pv-guardado').textContent();
 
 const navegador = await chromium.launch();
 try {

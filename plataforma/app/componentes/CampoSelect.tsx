@@ -1,5 +1,6 @@
 import type { ReactNode, SelectHTMLAttributes } from 'react';
 import { describirCon } from './CampoTexto';
+import { Icono } from './Icono';
 
 export type PropsCampoSelect = {
   id: string;
@@ -13,6 +14,7 @@ export function CampoSelect({ id, etiqueta, ayuda, error, children, className, .
   return (
     <label className="pv-campo">
       <span id={`${id}-etiqueta`} className="pv-campo-etiqueta">{etiqueta}</span>
+      <span className="pv-campo-caja pv-campo-caja--select">
       <select
         id={id}
         name={id}
@@ -24,6 +26,8 @@ export function CampoSelect({ id, etiqueta, ayuda, error, children, className, .
       >
         {children}
       </select>
+      <Icono nombre="chev" tamano={14} />
+      </span>
       {ayuda && (
         <span id={`${id}-ayuda`} className="pv-campo-ayuda">
           {ayuda}
@@ -31,6 +35,7 @@ export function CampoSelect({ id, etiqueta, ayuda, error, children, className, .
       )}
       {error && (
         <span id={`${id}-error`} className="pv-campo-error">
+          <Icono nombre="alert" tamano={14} />
           {error}
         </span>
       )}

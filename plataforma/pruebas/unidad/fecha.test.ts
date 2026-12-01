@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cuandoRegistro, fechaCompleta, fechaDiaMesCorta, cuandoVersion, fechaHoraCorta, formatearDiaMes, formatearFecha, MESES_CORTOS, ultimaEntrada } from '../../lib/fecha';
+import { cuandoRegistro, fechaCompleta, fechaDiaMesCorta, cuandoVersion, fechaHoraCorta, fechaLarga, formatearDiaMes, formatearFecha, MESES_CORTOS, publicadaCuando } from '../../lib/fecha';
 
 describe('formatearFecha', () => {
   it('muestra la hora de El Salvador (UTC-6) sin depender de la zona del servidor', () => {
@@ -33,33 +33,31 @@ describe('fechas relativas (plan 5)', () => {
   });
 
   it('cuandoRegistro: hoy, ayer (en el cambio de día local), este año y otro año', () => {
-    expect(cuandoRegistro('2026-11-15T00:42:00Z', new Date('2026-11-15T01:00:00Z'))).toBe('Hoy 18:42');
+    expect(cuandoRegistro('2026-11-15T00:42:00Z', new Date('2026-11-15T01:00:00Z'))).toBe('Hoy, 6:42 p. m.');
     // 23:30 del 14 local, visto a la 01:00 del 15 local: en UTC es el mismo día (15).
-    expect(cuandoRegistro('2026-11-15T05:30:00Z', new Date('2026-11-15T07:00:00Z'))).toBe('Ayer 23:30');
-    expect(cuandoRegistro('2026-11-05T16:12:00Z', ahora)).toBe('5 nov 10:12');
-    expect(cuandoRegistro('2025-12-31T18:00:00Z', ahora)).toBe('31 dic 2025 12:00');
+    expect(cuandoRegistro('2026-11-15T05:30:00Z', new Date('2026-11-15T07:00:00Z'))).toBe('Ayer, 11:30 p. m.');
+    expect(cuandoRegistro('2026-11-05T16:12:00Z', ahora)).toBe('5 nov, 10:12 a. m.');
+    expect(cuandoRegistro('2025-12-31T18:00:00Z', ahora)).toBe('31 dic 2025, 12:00 p. m.');
     expect(cuandoRegistro('nada')).toBe('—');
+    expect(cuandoRegistro(null)).toBe('—'); // quien nunca entró (Personas)
   });
 
   it('cuandoVersion', () => {
-    expect(cuandoVersion('2026-11-15T00:42:00Z', new Date('2026-11-15T01:00:00Z'))).toBe('hoy 18:42');
-    expect(cuandoVersion('2026-11-15T05:30:00Z', new Date('2026-11-15T07:00:00Z'))).toBe('ayer 23:30');
-    expect(cuandoVersion('2026-11-05T16:12:00Z', ahora)).toBe('5 nov');
-    expect(cuandoVersion('2025-12-31T18:00:00Z', ahora)).toBe('31 dic 2025');
+    expect(cuandoVersion('2026-11-15T00:42:00Z', new Date('2026-11-15T01:00:00Z'))).toBe('hoy, 6:42 p. m.');
+    expect(cuandoVersion('2026-11-15T05:30:00Z', new Date('2026-11-15T07:00:00Z'))).toBe('ayer, 11:30 p. m.');
+    expect(cuandoVersion('2026-11-05T16:12:00Z', ahora)).toBe('5 nov 2026, 10:12 a. m.');
+    expect(cuandoVersion('2025-12-31T18:00:00Z', ahora)).toBe('31 dic 2025, 12:00 p. m.');
     expect(cuandoVersion('nada', ahora)).toBe('—');
+    expect(publicadaCuando('hoy, 6:42 p. m.')).toBe('publicada hoy, 6:42 p. m.');
+    expect(publicadaCuando('20 nov 2026, 9:58 a. m.')).toBe('publicada el 20 de noviembre');
   });
 
-  it('ultimaEntrada', () => {
-    const antes = (dias: number) => new Date(ahora.getTime() - dias * 86_400_000).toISOString();
-    expect(ultimaEntrada(null, ahora)).toBe('—');
-    expect(ultimaEntrada(undefined, ahora)).toBe('—');
-    expect(ultimaEntrada(antes(0), ahora)).toBe('hoy');
-    expect(ultimaEntrada(antes(1), ahora)).toBe('ayer');
-    expect(ultimaEntrada(antes(3), ahora)).toBe('hace 3 días');
-    expect(ultimaEntrada(antes(6), ahora)).toBe('hace 6 días');
-    expect(ultimaEntrada(antes(7), ahora)).toBe('7 nov');
-    expect(ultimaEntrada('2025-12-31T18:00:00Z', ahora)).toBe('31 dic 2025');
-    expect(ultimaEntrada('nada', ahora)).toBe('—');
+});
+
+describe('fechaLarga', () => {
+  it('día de la semana, día, mes y año en la hora de la parroquia', () => {
+    expect(fechaLarga('2026-12-05T03:00:00Z')).toBe('viernes 4 de diciembre de 2026');
+    expect(fechaLarga('x')).toBe('—');
   });
 });
 

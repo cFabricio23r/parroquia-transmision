@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { bloqueGuardado } from '../../../../../../lib/editor/guardado';
+import { LLEVA_ROTULO } from '../../../../../../lib/editor/rotulos-ejemplo';
 import { hrefSeccion } from '../../../../../../lib/editor/secciones';
 import {
   aplicarTipo,
@@ -14,7 +15,10 @@ import {
   erroresTipo,
   formularioDeTipo,
   puedeBorrarPropio,
+  filasComunes,
+  portadaDeTipo,
   quitarAjustes,
+  TEXTOS_PORTADA,
   textoNoSeBorroTipo,
   type ErroresTipo,
   type FormularioTipo,
@@ -25,18 +29,22 @@ import { CampoTexto } from '../../../../../componentes/CampoTexto';
 import { useEnfocarInvalido } from '../../../../../componentes/useEnfocarInvalido';
 import { Dialogo } from '../../../../../componentes/Dialogo';
 import { Grupo } from '../../../../../componentes/Grupo';
+import { Icono } from '../../../../../componentes/Icono';
 import { Segmentado } from '../../../../../componentes/Segmentado';
 import { CabezaSeccion } from '../../CabezaSeccion';
 import { ImagenDeGaleria } from '../../ImagenDeGaleria';
-import { Migas } from '../../Migas';
 import { useBorrador, useNotaVistaPrevia } from '../../ProveedorBorrador';
 
 export const NOTA_VISTA_PREVIA_TIPO = 'La vista previa usa las pantallas de verdad, con el borrador.';
 export const OPCIONES_PORTADA: { valor: Portada; texto: string }[] = [
-  { valor: 'ninguna', texto: 'Sin portada' },
-  { valor: 'fiesta', texto: 'Portada de la fiesta' },
-  { valor: 'evento', texto: 'Portada de evento' },
+  { valor: 'ninguna', texto: TEXTOS_PORTADA.ninguna },
+  { valor: 'evento', texto: TEXTOS_PORTADA.evento },
+  { valor: 'fiesta', texto: TEXTOS_PORTADA.fiesta },
 ];
+export const AYUDA_ROTULOS_TIPO = 'Salen en este orden. Destilda los que tu parroquia no usa.';
+/** El texto de la cabeza: la descripción y cuántos rótulos ofrece. */
+export const textoCabezaTipo = (descripcion: string, rotulos: number) =>
+  `${descripcion} ${rotulos === 1 ? '1 rótulo' : `${rotulos} rótulos`} en el panel.`.trim();
 
 type Objeto = Record<string, unknown>;
 const objeto = (v: unknown): Objeto => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Objeto) : {});
@@ -89,13 +97,11 @@ export function SeccionTipoEditar({ clave }: { clave: string }) {
 
   if (!formulario || !original) {
     return (
-      <section className="pv-seccion-form" aria-labelledby="pv-titulo-tipo">
-        <CabezaSeccion titulo={<span id="pv-titulo-tipo">Ese tipo no existe</span>} texto="Vuelve a la lista de tipos.">
-          <Link href={base} className="pv-enlace">
-            Tipos de transmisión
-          </Link>
-        </CabezaSeccion>
-      </section>
+      <CabezaSeccion titulo="Ese tipo no existe" texto="Vuelve a la lista de tipos.">
+        <Link href={base} className="pv-enlace">
+          Tipos de transmisión
+        </Link>
+      </CabezaSeccion>
     );
   }
 
@@ -106,6 +112,8 @@ export function SeccionTipoEditar({ clave }: { clave: string }) {
   const miga = f.clase === 'nuevo' ? 'Nuevo tipo' : titulo;
   const rotulosComun = comun ? (datos.tiposComunes.find((c) => c.clave === f.id)?.rotulos ?? []) : [];
   const casillas = comun ? rotulosComun.map((r) => ({ id: r.id, texto: r.nombre })) : CASILLAS_PROPIO;
+  const marcadas = casillas.filter((c) => f.casillas[c.id]).length;
+  const descripcion = comun ? (filasComunes(datos.tiposComunes).find((x) => x.id === f.id)?.descripcion ?? '') : 'Creado por la parroquia.';
   const panelDefecto = comun ? datos.tiposComunes.find((c) => c.clave === f.id)?.nombrePanel : undefined;
   const ajusteGuardado = comun && f.claves.some((k) => objeto(objeto(tipos).ajustes)[k] !== undefined);
   const sePuedeBorrar = f.clase === 'propio' && puedeBorrarPropio(tipos, f.id);
@@ -153,32 +161,36 @@ export function SeccionTipoEditar({ clave }: { clave: string }) {
   };
 
   return (
-    <section ref={seccion} className="pv-seccion-form pv-tipo-form" aria-labelledby="pv-titulo-tipo">
-      <Migas items={[{ texto: 'Tipos de transmisión', href: base }, { texto: miga }]} />
-      <h1 id="pv-titulo-tipo" className="pv-seccion-titulo">
-        {titulo}
-      </h1>
-      {errores.general && (
-        <div role="alert" className="pv-alerta">
-          {errores.general}
-        </div>
-      )}
-      <Grupo id="pv-tipo-textos" titulo="Textos">
-        <div className="pv-fila-campos">
-          {!comun && (
-            <CampoTexto id="tipo-nombre" etiqueta="Nombre" value={f.nombre} error={errores.nombre} onChange={(e) => poner1('nombre', e.target.value)} />
-          )}
-          <CampoTexto
-            id="tipo-panel"
-            etiqueta="Nombre en el panel"
-            ayuda="Corto, para el botón."
-            placeholder={panelDefecto}
-            value={f.nombrePanel}
-            error={errores.nombrePanel}
-            onChange={(e) => poner1('nombrePanel', e.target.value)}
-          />
-        </div>
-        <div className="pv-fila-campos">
+    <>
+      <CabezaSeccion
+        id="pv-titulo-tipo"
+        migas={[{ texto: 'Tipos de transmisión', href: base }, { texto: miga }]}
+        titulo={titulo}
+        texto={textoCabezaTipo(descripcion, marcadas)}
+      />
+      <section ref={seccion} className="pv-seccion-form" aria-labelledby="pv-titulo-tipo">
+        {errores.general && (
+          <div role="alert" className="pv-alerta">
+            {errores.general}
+          </div>
+        )}
+        <Grupo id="pv-tipo-textos" titulo="Textos">
+          <div className="pv-fila-campos">
+            {comun ? (
+              <CampoTexto id="tipo-nombre" etiqueta="Nombre" ayuda="El mismo en todas las parroquias." value={f.nombre} readOnly />
+            ) : (
+              <CampoTexto id="tipo-nombre" etiqueta="Nombre" value={f.nombre} error={errores.nombre} onChange={(e) => poner1('nombre', e.target.value)} />
+            )}
+            <CampoTexto
+              id="tipo-panel"
+              etiqueta="Nombre en el panel"
+              ayuda="Corto, para el botón."
+              placeholder={panelDefecto}
+              value={f.nombrePanel}
+              error={errores.nombrePanel}
+              onChange={(e) => poner1('nombrePanel', e.target.value)}
+            />
+          </div>
           <CampoTexto
             id="tipo-inicio"
             etiqueta="Texto de arriba en Inicio"
@@ -193,85 +205,101 @@ export function SeccionTipoEditar({ clave }: { clave: string }) {
             error={errores.textoGracias}
             onChange={(e) => poner1('textoGracias', e.target.value)}
           />
-        </div>
-      </Grupo>
-      <Grupo id="pv-tipo-imagen" titulo={comun ? 'Imagen' : 'Imagen y portada'}>
-        <ImagenDeGaleria
-          id="tipo-imagen"
-          etiqueta="Imagen"
-          valor={f.imagen}
-          textoSinValor={comun ? 'La de siempre' : 'Imagen del patrono'}
-          onCambiar={(v) => poner1('imagen', v)}
-        />
-        {!comun && <Segmentado etiqueta="Portada" opciones={OPCIONES_PORTADA} valor={f.portada} onCambiar={(v) => poner1('portada', v)} />}
-      </Grupo>
-      <fieldset className="pv-tarjeta-opciones pv-tipo-rotulos">
-        <legend className="pv-subtitulo">Rótulos que se ofrecen en el panel</legend>
-        <div className="pv-casillas">
-          {casillas.map((c) => (
-            <label key={c.id} className="pv-casilla">
-              <input
-                type="checkbox"
-                checked={!!f.casillas[c.id]}
-                onChange={(e) => poner1('casillas', { ...f.casillas, [c.id]: e.target.checked })}
-              />
-              {c.texto}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <div className="pv-tipo-acciones">
-        <Boton onClick={() => void guardar()} ocupado={guardando}>
-          Guardar tipo
-        </Boton>
-        <Boton variante="secundario" onClick={salir}>
-          Cancelar
-        </Boton>
-        {/* Lo que deshace o borra va aparte, a la derecha. */}
-        <span className="pv-tipo-acciones-aparte" aria-hidden="true" />
-        {f.clase === 'propio' && (
-          <>
-            <Boton
-              variante="peligro"
-              aria-disabled={sePuedeBorrar ? undefined : 'true'}
-              aria-describedby={sePuedeBorrar ? undefined : 'pv-tipo-no-borrar'}
-              onClick={() => sePuedeBorrar && setConfirmar('borrar')}
-            >
-              Borrar tipo
+        </Grupo>
+        <Grupo id="pv-tipo-imagen" titulo="Imagen y portada">
+          <ImagenDeGaleria
+            id="tipo-imagen"
+            etiqueta="Imagen"
+            valor={f.imagen}
+            textoSinValor={comun ? 'La de siempre' : 'Imagen del patrono'}
+            onCambiar={(v) => poner1('imagen', v)}
+          />
+          {comun ? (
+            <p className="pv-campo-ayuda pv-tipo-portada">
+              Empieza con: <b>{TEXTOS_PORTADA[portadaDeTipo(tipos, f.id)]}</b>. La de los tipos comunes no se cambia.
+            </p>
+          ) : (
+            <Segmentado etiqueta="Empieza con" opciones={OPCIONES_PORTADA} valor={f.portada} onCambiar={(v) => poner1('portada', v)} />
+          )}
+        </Grupo>
+        <Grupo id="pv-tipo-rotulos" titulo="Rótulos que se ofrecen en el panel" texto={AYUDA_ROTULOS_TIPO}>
+          <div className="pv-casillas">
+            {casillas.map((c) => (
+              <label key={c.id} className="pv-casilla">
+                <input
+                  type="checkbox"
+                  checked={!!f.casillas[c.id]}
+                  aria-describedby={LLEVA_ROTULO[c.id] ? `pv-lleva-${c.id}` : undefined}
+                  aria-labelledby={`pv-casilla-${c.id}`}
+                  onChange={(e) => poner1('casillas', { ...f.casillas, [c.id]: e.target.checked })}
+                />
+                <span id={`pv-casilla-${c.id}`} className="pv-casilla-nombre">
+                  {c.texto}
+                </span>
+                {LLEVA_ROTULO[c.id] && (
+                  <span id={`pv-lleva-${c.id}`} className="pv-campo-ayuda pv-casilla-lleva">
+                    {LLEVA_ROTULO[c.id]}
+                  </span>
+                )}
+              </label>
+            ))}
+          </div>
+        </Grupo>
+        <div className="pv-seccion-pie">
+          {ajusteGuardado && (
+            <Boton variante="fantasma" onClick={() => setConfirmar('volver')}>
+              <Icono nombre="refresh" />
+              Volver a como venía
             </Boton>
-            {!sePuedeBorrar && (
-              <span id="pv-tipo-no-borrar" className="pv-campo-ayuda">
-                Tiene que quedar al menos un tipo en el panel.
-              </span>
-            )}
-          </>
-        )}
-        {ajusteGuardado && (
-          <Boton variante="secundario" onClick={() => setConfirmar('volver')}>
-            Volver a como venía
-          </Boton>
-        )}
-      </div>
-      <Dialogo abierto={confirmar === 'volver'} titulo="Volver a como venía" onCerrar={() => setConfirmar(null)}>
-        <p className="pv-dialogo-texto">«{titulo}» vuelve a como lo mantiene Comunicaciones Parroquia Ciudad Arce. Tus cambios a este tipo se borran.</p>
-        <div className="pv-dialogo-acciones">
-          <Boton variante="secundario" onClick={() => setConfirmar(null)}>
-            Cancelar
-          </Boton>
-          <Boton onClick={volver}>Sí, volver</Boton>
+          )}
+          {f.clase === 'propio' && (
+            <span className="pv-tipo-borrar">
+              <Boton
+                variante="fantasma-peligro"
+                aria-disabled={sePuedeBorrar ? undefined : 'true'}
+                aria-describedby={sePuedeBorrar ? undefined : 'pv-tipo-no-borrar'}
+                onClick={() => sePuedeBorrar && setConfirmar('borrar')}
+              >
+                <Icono nombre="trash" />
+                Borrar tipo
+              </Boton>
+              {!sePuedeBorrar && (
+                <span id="pv-tipo-no-borrar" className="pv-campo-ayuda">
+                  Tiene que quedar al menos un tipo en el panel.
+                </span>
+              )}
+            </span>
+          )}
+          <span className="pv-tipo-guardar">
+            <Boton variante="fantasma" onClick={salir}>
+              Cancelar
+            </Boton>
+            <Boton onClick={() => void guardar()} ocupado={guardando}>
+              Guardar tipo
+            </Boton>
+          </span>
         </div>
-      </Dialogo>
-      <Dialogo abierto={confirmar === 'borrar'} titulo="Borrar tipo" onCerrar={() => setConfirmar(null)}>
-        <p className="pv-dialogo-texto">¿Borrar el tipo «{titulo}»? Deja de aparecer en el panel.</p>
-        <div className="pv-dialogo-acciones">
-          <Boton variante="secundario" onClick={() => setConfirmar(null)}>
-            Cancelar
-          </Boton>
-          <Boton variante="peligro" onClick={() => void borrar()}>
-            Sí, borrar
-          </Boton>
-        </div>
-      </Dialogo>
-    </section>
+        <Dialogo abierto={confirmar === 'volver'} titulo="Volver a como venía" onCerrar={() => setConfirmar(null)}>
+          <p className="pv-dialogo-texto">«{titulo}» vuelve a como lo mantiene Comunicaciones Parroquia Ciudad Arce. Tus cambios a este tipo se borran.</p>
+          <div className="pv-dialogo-acciones">
+            <Boton variante="fantasma" onClick={() => setConfirmar(null)}>
+              Cancelar
+            </Boton>
+            <Boton onClick={volver}>Sí, volver</Boton>
+          </div>
+        </Dialogo>
+        <Dialogo abierto={confirmar === 'borrar'} titulo="Borrar tipo" onCerrar={() => setConfirmar(null)}>
+          <p className="pv-dialogo-texto">¿Borrar el tipo «{titulo}»? Deja de aparecer en el panel.</p>
+          <div className="pv-dialogo-acciones">
+            <Boton variante="fantasma" onClick={() => setConfirmar(null)}>
+              Cancelar
+            </Boton>
+            <Boton variante="peligro" onClick={() => void borrar()}>
+              Sí, borrar
+            </Boton>
+          </div>
+        </Dialogo>
+      </section>
+    </>
   );
 }

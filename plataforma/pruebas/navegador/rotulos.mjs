@@ -31,6 +31,14 @@ const nuevaPagina = async (correo) => {
   const pagina = await (await navegador.newContext({ viewport: VIEWPORT })).newPage();
   pagina.on('pageerror', (e) => errores.push(String(e)));
   await entrar(pagina, correo);
+  // La sección llega después de su silueta (loading.tsx): se espera a que se vea su título y a que responda.
+  const ir = pagina.goto.bind(pagina);
+  pagina.goto = async (...a) => {
+    const r = await ir(...a);
+    await pagina.locator('h1:visible').first().waitFor({ timeout: 30_000 });
+    await pagina.waitForFunction(() => Object.keys(document.querySelector('main button, main input, main a') ?? {}).some((k) => k.startsWith('__react')));
+    return r;
+  };
   return pagina;
 };
 const apretado = (pagina, grupo) =>
@@ -38,7 +46,12 @@ const apretado = (pagina, grupo) =>
 const marcada = (pagina) => letraElegida(pagina, 'Tipografía');
 const NOTA_MINIMAL = 'El diseño Minimal no tiene caja';
 const LOGO = 'Logo pequeño en la esquina mientras hay rótulo';
-const CARGOS = 'Cargos sugeridos para «Persona»';
+const fichas = (pagina) => pagina.getByRole('list', { name: 'Cargos sugeridos' }).locator('.pv-cargo').allInnerTexts();
+const agregarCargo = async (pagina, texto) => {
+  await pagina.getByRole('button', { name: 'Agregar cargo', exact: true }).click();
+  await pagina.getByLabel('Cargo nuevo').fill(texto);
+  await pagina.keyboard.press('Enter');
+};
 const estadoMenu = (pagina) =>
   pagina.getByRole('navigation', { name: 'Secciones del editor' }).getByRole('link', { name: /^Rótulos y estilo/ }).locator('.pv-solo-lectores').innerText();
 
@@ -49,16 +62,23 @@ try {
   await p.goto(`${BASE}/editor/p/${P.slug}/rotulos`);
   igual(await p.locator('h1').innerText(), 'Rótulos y estilo', 'el título es «Rótulos y estilo»');
   revisar(
-    await p.getByText('Cómo se ven los rótulos encima de la cámara: celebrante, lecturas, salmo, oración y los demás.').isVisible(),
+    await p.getByText('Cómo se ven los textos que salen sobre la cámara.').isVisible(),
     'el texto del artboard',
   );
   {
-    // Revisión de QA del rediseño. Títulos en cámara: la sección se llama solo «Títulos en cámara» (el conteo
-    // va al lado del título, no adentro) y el conteo dice qué cuenta para los lectores de pantalla.
-    const titulos = p.getByRole('region', { name: 'Títulos en cámara', exact: true });
-    igual(await titulos.count(), 1, 'la sección se llama «Títulos en cámara», sin el conteo pegado');
-    igual(await titulos.locator('h2').textContent(), 'Títulos en cámara', 'el h2 dice solo «Títulos en cámara»');
-    igual(await titulos.locator('.pv-conteo').textContent(), '0 de 12 títulos', 'el conteo se lee «0 de 12 títulos»');
+    // W-rotulos: los seis rótulos de la misa dominical, cada uno con la capa real (rotulos.html).
+    const galeria = p.getByRole('region', { name: 'Rótulos de la misa dominical', exact: true });
+    igual(
+      JSON.stringify(await galeria.locator('.pv-rotulo-nombre').allInnerTexts()),
+      JSON.stringify(['Celebrante', '1.ª lectura', 'Salmo', '2.ª lectura', 'Evangelio', 'Oración de los fieles']),
+      'la galería tiene los seis rótulos en orden',
+    );
+    igual(await galeria.locator('iframe[src$="rotulos.html?vista-previa=1"]').count(), 6, 'cada uno con la capa real');
+    revisar(
+      await galeria.frameLocator('iframe').first().getByText('CELEBRANTE').first().waitFor({ timeout: 15_000 }).then(() => true, () => false),
+      'y el primero muestra al celebrante',
+    );
+    igual(await p.getByRole('region', { name: 'Títulos en cámara', exact: true }).count(), 0, 'Títulos en cámara ya no está en Rótulos');
     // «Fondo del rótulo» y «Línea de acento»: uno debajo del otro, y la opción elegida entra entera.
     const medidas = await p.evaluate(() =>
       ['rotulos-lado', 'rotulos-linea'].map((id) => {
@@ -100,7 +120,7 @@ try {
   igual(await p.getByRole('switch', { name: LOGO }).getAttribute('aria-checked'), 'true', 'el logo en la esquina está encendido');
   revisar(await p.getByLabel('Fondo del rótulo').isVisible(), 'está «Fondo del rótulo»');
   revisar(await p.getByLabel('Línea de acento').isVisible(), 'está «Línea de acento»');
-  revisar(await p.getByText('Aparecen como opciones en el panel; igual se puede escribir otro.').isVisible(), 'la ayuda de los cargos');
+  revisar(await p.getByText('Salen en la ceja, arriba del nombre. En la app se puede escribir otro.').isVisible(), 'la ayuda de los cargos');
   igual((await camposSinEtiqueta(p)).length, 0, 'todo campo tiene etiqueta');
 
   console.log('F6 · Caja del acento');
@@ -115,7 +135,9 @@ try {
   await p.getByLabel('Fondo del rótulo').selectOption({ label: '#4b0f18 (oscuro)' });
   await p.getByLabel('Línea de acento').selectOption({ label: '#d9a441 (acento)' });
   await p.getByRole('switch', { name: LOGO }).click();
-  await p.getByLabel(CARGOS).fill('Párroco · Vicario · Diácono · Lector · Coro');
+  await agregarCargo(p, 'Párroco · Vicario · Diácono · Lector');
+  await agregarCargo(p, 'Coro');
+  igual(JSON.stringify(await fichas(p)), JSON.stringify(['Párroco', 'Vicario', 'Diácono', 'Lector', 'Coro']), 'cada cargo es una ficha');
   await esperarGuardado(p);
   const esperado = { tipografia: 'lora', colorLado: 'oscuro', colorLinea: 'acento', logoEsquina: false, cargos: ['Párroco', 'Vicario', 'Diácono', 'Lector', 'Coro'] };
   const c1 = await esperarEnBase(P.id, (c) => iguales(c.rotulos, esperado));
@@ -138,13 +160,16 @@ try {
   await esperarGuardado(p);
   const c2 = await esperarEnBase(P.id, (c) => c.rotulos && !('logoEsquina' in c.rotulos));
   revisar(c2.rotulos && !('logoEsquina' in c2.rotulos), 'encender el logo quita logoEsquina');
-  await p.getByLabel(CARGOS).fill(Array.from({ length: 13 }, (_, i) => `Cargo ${i + 1}`).join(' · '));
+  await agregarCargo(p, Array.from({ length: 13 }, (_, i) => `Cargo ${i + 1}`).join(' · '));
   revisar(await p.getByText('Hasta 12 cargos.').isVisible(), '13 cargos muestran «Hasta 12 cargos.»');
   await p.waitForTimeout(1500);
   igual((await leerConfig(P.id)).rotulos.cargos.length, 5, 'y la base conserva los cinco de antes');
 
   console.log('F6 · Fondo blanco y un gris propio');
-  await p.getByLabel(CARGOS).fill('Párroco');
+  await p.getByLabel('Cargo nuevo').press('Escape');
+  for (const c of ['Vicario', 'Diácono', 'Lector', 'Coro']) await p.getByRole('button', { name: `Quitar ${c}`, exact: true }).click();
+  const c2b = await esperarEnBase(P.id, (c) => c.rotulos?.cargos?.length === 1);
+  igual(JSON.stringify(c2b.rotulos.cargos), '["Párroco"]', 'quitar con la × deja solo «Párroco»');
   await p.getByLabel('Fondo del rótulo').selectOption({ label: '#ffffff (blanco)' });
   await esperarGuardado(p);
   igual(await p.getByRole('region', { name: 'Para revisar' }).count(), 0, 'con el fondo blanco no hay caja «Revisar»');
@@ -160,7 +185,7 @@ try {
   });
   const pa = await nuevaPagina(A.correo);
   await pa.goto(`${BASE}/editor/p/${A.slug}/rotulos`);
-  revisar(await pa.getByText('Falta el color de acento en Identidad. Elige otro color.').isVisible(), 'el campo muestra que falta el acento');
+  revisar(await pa.getByText('Falta el color de acento en Identidad. Elige otro color.').first().waitFor({ timeout: 15_000 }).then(() => true, () => false), 'el campo muestra que falta el acento');
   const puts = [];
   pa.on('response', (r) => r.request().method() === 'PUT' && r.url().includes('/borrador') && puts.push(r.status()));
   await pa.getByLabel('Fondo del rótulo').selectOption({ label: '#4b0f18 (oscuro)' });
@@ -229,6 +254,35 @@ try {
   const m1 = await esperarEnBase(M.id, (c) => c.rotulos?.colorLado === 'oscuro');
   igual(m1.rotulos?.colorLado, 'oscuro', 'elegir otro lo arregla');
   revisar(await pm.getByLabel('Fondo del rótulo').isDisabled(), 'ya sin error, el campo vuelve a quedar deshabilitado');
+
+  console.log('Títulos en cámara (W-titulos)');
+  const T = await prepararParroquia({ config: CONFIG_BASE });
+  const pt = await nuevaPagina(T.correo);
+  await pt.goto(`${BASE}/editor/p/${T.slug}/titulos`);
+  igual(await pt.locator('h1').innerText(), 'Títulos en cámara', 'el título es «Títulos en cámara»');
+  {
+    const titulos = pt.getByRole('region', { name: 'Títulos', exact: true });
+    await titulos.waitFor({ timeout: 15_000 });
+    igual(await titulos.count(), 1, 'el grupo se llama «Títulos», sin el conteo pegado');
+    igual(await titulos.locator('.pv-conteo').textContent(), '0 de 12 títulos', 'el conteo se lee «0 de 12 títulos»');
+    revisar((await pt.locator('iframe.pv-previa-marco').getAttribute('src')).endsWith('rotulos.html?vista-previa=1'), 'la vista previa es la cámara');
+    for (const t of ['Primero', 'Segundo']) {
+      await titulos.getByRole('button', { name: 'Nuevo título' }).click();
+      await pt.keyboard.type(t);
+      await pt.keyboard.press('Enter');
+    }
+    const c = await esperarEnBase(T.id, (x) => x.titulosCamara?.length === 2 && x.titulosCamara[1] === 'Segundo');
+    igual(JSON.stringify(c.titulosCamara), '["Primero","Segundo"]', 'los títulos se guardan');
+    await titulos.getByRole('button', { name: /^Mover Segundo/ }).press('ArrowUp');
+    const c2 = await esperarEnBase(T.id, (x) => x.titulosCamara?.[0] === 'Segundo');
+    igual(JSON.stringify(c2.titulosCamara), '["Segundo","Primero"]', 'con la flecha arriba cambia el orden');
+    igual((await camposSinEtiqueta(pt)).length, 0, 'todo campo tiene etiqueta');
+    await titulos.getByRole('button', { name: 'Editar Primero' }).click();
+    await titulos.getByRole('button', { name: 'Quitar el título 2' }).click();
+    const c3t = await esperarEnBase(T.id, (x) => x.titulosCamara?.length === 1);
+    igual(JSON.stringify(c3t.titulosCamara), '["Segundo"]', 'y se puede quitar');
+    igual(await titulos.locator('.pv-conteo').textContent(), '1 de 12 títulos', 'el conteo lo sigue');
+  }
 
   console.log('F6 · Config viejo');
   const V = await prepararParroquia({ config: { ...CONFIG_BASE, rotulos: { esquinas: 'redondeadas' } } });

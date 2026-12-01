@@ -9,6 +9,7 @@ import { unirLista } from '../../../../lib/editor/estados';
 import { MENSAJE_FALLO_GUARDADO } from '../../../../lib/editor/guardado';
 import { seccion, seccionDeBloque, seccionDeRuta, type Bloque, type IdSeccion } from '../../../../lib/editor/secciones';
 import { Boton } from '../../../componentes/Boton';
+import { Icono } from '../../../componentes/Icono';
 import { MensajeEstado } from '../../../componentes/MensajeEstado';
 import { useBorrador } from './ProveedorBorrador';
 
@@ -77,35 +78,42 @@ export function AvisoGuardado() {
     );
   } else if (estado === 'conflicto') {
     contenido = (
-      <div className="pv-conflicto" role="alert" tabIndex={-1}>
-        <p className="pv-conflicto-titulo">{textoConflicto(guardado.conflictos, actual.id === 'publicar' ? 'resumen' : actual.id)}</p>
-        <div className="pv-conflicto-acciones">
-          <Boton variante="primario" compacto onClick={usarLoMio}>
-            Usar lo mío
-          </Boton>
-          <Boton variante="secundario" compacto onClick={verLoSuyo}>
-            Ver lo suyo
-          </Boton>
+      <div className="pv-caja pv-caja--aviso pv-conflicto" role="alert" tabIndex={-1}>
+        <Icono nombre="users" tamano={18} />
+        <div className="pv-caja-cuerpo">
+          <p className="pv-conflicto-titulo">{textoConflicto(guardado.conflictos, actual.id === 'publicar' ? 'resumen' : actual.id)}</p>
+          <div className="pv-conflicto-acciones">
+            <Boton variante="secundario" compacto onClick={verLoSuyo}>
+              Ver lo suyo
+            </Boton>
+            <Boton variante="primario" compacto onClick={usarLoMio}>
+              Usar lo mío
+            </Boton>
+          </div>
         </div>
       </div>
     );
   } else if (estado === 'rechazado') {
     contenido = (
-      <div className="pv-alerta" role="alert" tabIndex={-1}>
-        <p className="pv-alerta-titulo">{TEXTO_RECHAZADO}</p>
-        {guardado.erroresForma.length > 0 && (
-          <ul className="pv-alerta-lista">
-            {guardado.erroresForma.map((e) => (
-              <li key={e}>{limpiarMensaje(e)}</li>
-            ))}
-          </ul>
-        )}
+      <div className="pv-caja pv-caja--error" role="alert" tabIndex={-1}>
+        <Icono nombre="alert" />
+        <div className="pv-caja-cuerpo">
+          <p className="pv-alerta-titulo">{TEXTO_RECHAZADO}</p>
+          {guardado.erroresForma.length > 0 && (
+            <ul className="pv-alerta-lista">
+              {guardado.erroresForma.map((e) => (
+                <li key={e}>{limpiarMensaje(e)}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     );
   } else {
     contenido = (
-      <div className="pv-alerta" role="alert" tabIndex={-1}>
-        {guardado.mensaje ?? MENSAJE_FALLO_GUARDADO}
+      <div className="pv-caja pv-caja--error" role="alert" tabIndex={-1}>
+        <Icono nombre="alert" />
+        <div className="pv-caja-cuerpo">{guardado.mensaje ?? MENSAJE_FALLO_GUARDADO}</div>
       </div>
     );
   }

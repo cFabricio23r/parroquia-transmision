@@ -268,3 +268,17 @@ describe('rótulo «Oración de los fieles» (mejora 3)', () => {
     expect(aplicarTipo({}, sin, comunes, []).tipos).toEqual({ ajustes: { dominical: { ocultarRotulos: ['fieles'] } } });
   });
 });
+
+describe('columnas de la tabla (W-tipos)', async () => {
+  const m = await import('../../lib/editor/tipos');
+  it('portadaDeTipo: la de los comunes es fija y la del propio sale del borrador', () => {
+    expect(m.portadaDeTipo({}, 'dominical')).toBe('ninguna');
+    expect(m.portadaDeTipo({ propios: [{ clave: 'propio-1', nombre: 'Rosario', portada: 'evento' }] }, 'propio-1')).toBe('evento');
+    expect(m.TEXTOS_PORTADA.ninguna).toBe('Sin portada');
+  });
+  it('rotulosEnPanel cuenta los que quedan encendidos', () => {
+    const todos = m.rotulosEnPanel({}, 'dominical', comunes);
+    expect(todos).toBe(6);
+    expect(m.rotulosEnPanel({ tipos: { ajustes: { dominical: { ocultarRotulos: ['salmo'] } } } }, 'dominical', comunes)).toBe(5);
+  });
+});

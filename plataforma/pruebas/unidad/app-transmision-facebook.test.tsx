@@ -37,7 +37,7 @@ const dibujar = (facebook: Fb | null, error: string | null = null, guardada = tr
 
 const CONECTAR = '/editor/p/prueba/app-y-transmision/facebook/conectar';
 const PAGINAS = '/editor/p/prueba/app-y-transmision/facebook';
-const enlace = (href: string, texto: string) => new RegExp(`<a[^>]*href="${href}"[^>]*>(?:<[^>]+>)*${texto}</a>`);
+const enlace = (href: string, texto: string) => new RegExp(`<a[^>]*href="${href}"[^>]*>(?:<[^>]+>)*${texto}(?:<[^>]+>)*</a>`);
 
 describe('C1: sin conectar', () => {
   const html = dibujar(SIN, null, false);
@@ -63,20 +63,22 @@ describe('C1: sin conectar', () => {
 describe('C4: conectado', () => {
   const html = dibujar(CONECTADO);
   it('dice con qué cuenta, quién la conectó y cuándo', () => {
-    expect(html).toContain('Conectado');
-    expect(html).toContain('Con la cuenta Comunicaciones Ciudad Arce · la conectó Ana Coordinadora el 26 nov');
+    expect(html).toContain('Conectado por Ana Coordinadora el 26 de noviembre.');
+    expect(html).toContain('Con la cuenta Comunicaciones Ciudad Arce');
   });
-  it('«SALE EN»: la principal y las extras, con la marcada por defecto', () => {
-    expect(html).toContain('SALE EN');
+  it('«Sale en»: la principal y las extras, con la marcada por defecto', () => {
+    expect(html).toContain('Sale en');
     expect(html).toContain('Parroquia Ciudad Arce');
-    expect(html).toContain('También se puede mostrar en: Vicaría Ciudad Arce (marcada por defecto), Sector 3.');
+    expect(html).toMatch(/Vicaría Ciudad Arce<.*?También se puede mostrar aquí.*?Marcada por defecto/);
+    expect(html.match(/También se puede mostrar aquí/g)).toHaveLength(2);
+    expect(html.match(/Marcada por defecto/g)).toHaveLength(1);
   });
-  it('los tres botones: Cambiar páginas (a la Tarea 5), Volver a conectar (a conectar) y Desconectar Facebook', () => {
+  it('los tres botones: Cambiar páginas (a la Tarea 5), Volver a conectar (a conectar) y Desconectar', () => {
     expect(html).toMatch(enlace(PAGINAS, 'Cambiar páginas'));
     expect(html).toMatch(enlace(CONECTAR, 'Volver a conectar'));
-    expect(html).toMatch(/<button[^>]*>Desconectar Facebook<\/button>/);
+    expect(html).toMatch(/<button[^>]*>Desconectar<\/button>/);
   });
-  it('«Desconectar Facebook» pide confirmación con el diálogo existente', () => {
+  it('«Desconectar» pide confirmación con el diálogo existente', () => {
     expect(html).toContain('<dialog');
     expect(html).toContain('¿Desconectar Facebook?');
   });
@@ -86,14 +88,14 @@ describe('C4: conectado', () => {
     );
     expect(html).not.toContain('Mientras no conectes');
   });
-  it('sin extras no hay línea de «También se puede mostrar en»; sin principal lo dice', () => {
-    expect(dibujar({ ...CONECTADO, extras: [] })).not.toContain('También se puede mostrar en');
+  it('sin extras no hay línea de «También se puede mostrar aquí»; sin principal lo dice', () => {
+    expect(dibujar({ ...CONECTADO, extras: [] })).not.toContain('También se puede mostrar');
     const sinPrincipal = dibujar({ ...CONECTADO, principal: null, extras: [] });
     expect(sinPrincipal).toContain('Todavía no elegiste dónde sale la misa.');
     expect(sinPrincipal).toContain('la clave de transmisión de la página principal.');
   });
   it('sin saber quién la conectó no inventa un nombre', () => {
-    expect(dibujar({ ...CONECTADO, conectadoPor: null })).toContain('Con la cuenta Comunicaciones Ciudad Arce · conectada el 26 nov');
+    expect(dibujar({ ...CONECTADO, conectadoPor: null })).toContain('>Conectado el 26 de noviembre.<');
   });
 });
 
@@ -103,7 +105,7 @@ describe('D1: hay que volver a conectar', () => {
     const aviso = 'Facebook se desconectó. La app transmite con la clave de transmisión de respaldo hasta que vuelvas a conectar.';
     expect(html).toContain(aviso);
     expect(html.indexOf(aviso)).toBeLessThan(html.indexOf('<h1'));
-    expect(html).toMatch(/role="alert"[^>]*>Facebook se desconectó/);
+    expect(html).toMatch(/role="alert"[^>]*>(?:<[^>]+>)*Facebook se desconectó/);
   });
   it('estado en texto y explicación', () => {
     expect(html).toContain('Hay que volver a conectar');
@@ -112,7 +114,7 @@ describe('D1: hay que volver a conectar', () => {
     );
     expect(html).toMatch(enlace(CONECTAR, 'Volver a conectar'));
     const tarjeta = html.slice(html.indexOf('<section'), html.indexOf('</section>'));
-    expect(tarjeta).not.toContain('Desconectar Facebook');
+    expect(tarjeta).not.toContain('Desconectar');
     expect(tarjeta).not.toContain('Cambiar páginas');
   });
   it('la tarjeta de respaldo avisa que mientras tanto transmite con esta clave de transmisión', () => {
@@ -133,7 +135,7 @@ describe('D2: la cuenta no está invitada (?error=no-invitada)', () => {
   it('«Intentar de nuevo» va a conectar y «Volver» a la sección', () => {
     expect(html).toMatch(enlace(CONECTAR, 'Intentar de nuevo'));
     expect(html).toMatch(enlace('/editor/p/prueba/app-y-transmision', 'Volver'));
-    expect(html).toMatch(enlace('/editor/p/prueba/app-y-transmision', '‹ App y transmisión'));
+    expect(html).toMatch(enlace('/editor/p/prueba/app-y-transmision', 'App y transmisión'));
   });
   it('no queda el formulario del respaldo', () => {
     expect(html).not.toContain('app-servidor');
@@ -165,9 +167,9 @@ describe('otros estados', () => {
 });
 
 describe('estilos (D11, D16, D17)', () => {
-  const css = readFileSync(resolve(__dirname, '..', '..', 'app/estilos/facebook.css'), 'utf8');
-  it('la tarjeta tiene sus estilos, con botones que se acomodan en pantallas angostas', () => {
-    expect(css).toMatch(/\.pv-fbt-acciones[^{]*\{[^}]*flex-wrap:\s*wrap/);
-    expect(css).toMatch(/\.pv-fbt-titulo[^{]*\{[^}]*font-size:\s*26px/);
+  const css = readFileSync(resolve(__dirname, '..', '..', 'app/estilos/fiel-semana.css'), 'utf8');
+  it('los botones se acomodan y las dos columnas se apilan en pantallas angostas', () => {
+    expect(css).toMatch(/\.apt-acciones \{[^}]*flex-wrap:\s*wrap/);
+    expect(css).toMatch(/@media \(max-width: 1100px\) \{\s*\.apt-columnas \{ flex-direction: column/);
   });
 });

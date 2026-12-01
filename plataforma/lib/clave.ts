@@ -14,7 +14,7 @@ export interface Requisito {
 export function requisitosClave(clave: string, repetida: string): Requisito[] {
   return [
     { texto: 'Al menos 8 caracteres', cumplido: clave.length >= MINIMO_CLAVE },
-    { texto: 'Las dos son iguales', cumplido: clave.length > 0 && clave === repetida },
+    { texto: 'Las dos contraseñas coinciden', cumplido: clave.length > 0 && clave === repetida },
   ];
 }
 

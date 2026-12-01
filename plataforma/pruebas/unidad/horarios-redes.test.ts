@@ -1,6 +1,6 @@
 // Horarios y redes (plan 3, Tarea 15; Decisiones 13 y 14).
 import { describe, expect, it } from 'vitest';
-import { aFormaNueva, erroresHorario, limpiarHorario, MAX_HORARIOS, MAX_HORAS, MAX_TEXTO, textoHoras } from '../../lib/editor/horarios';
+import { aFormaNueva, erroresHorario, filaHorario, limpiarHorario, MAX_HORARIOS, MAX_HORAS, MAX_TEXTO, textoHoras } from '../../lib/editor/horarios';
 import { CAMPOS_REDES, normalizarRed, ponerRed } from '../../lib/editor/redes';
 
 describe('horarios', () => {
@@ -13,6 +13,14 @@ describe('horarios', () => {
       '7:00 a. m. · 9:00 a. m. · 6:00 p. m.',
     );
     expect(aFormaNueva({ dia: 'Sábado', hora: '5:00 p. m.', nota: 'Vigilia' })).toEqual({ dia: 'Sábado', horas: [{ hora: '5:00 p. m.', nota: 'Vigilia' }] });
+  });
+  it('filaHorario: la nota común va debajo del día; la que cambia, junto a su hora', () => {
+    expect(filaHorario({ dia: 'Jueves', horas: [{ hora: '6:00 p. m.', nota: 'Hora Santa' }], lugar: 'Templo' })).toEqual({ detalle: 'Hora Santa · Templo', horas: '6:00 p. m.' });
+    expect(filaHorario({ dia: 'Domingo', horas: [{ hora: '7:00 a. m.' }, { hora: '9:00 a. m.' }] })).toEqual({ detalle: '', horas: '7:00 a. m. · 9:00 a. m.' });
+    const dos = filaHorario({ dia: 'Jueves', horas: [{ hora: '6:00 p. m.', nota: 'Hora Santa' }, { hora: '7:00 p. m.', nota: 'Misa' }] });
+    expect(dos.detalle).toBe('');
+    expect(dos.horas).toContain('Hora Santa');
+    expect(dos.horas).toContain('Misa');
   });
   it('erroresHorario y limpiarHorario', () => {
     expect(erroresHorario({ dia: ' ', horas: [{ hora: '' }] })).toEqual({ dia: 'Escribe el día.', horas: 'Escribe al menos una hora.' });
@@ -27,7 +35,7 @@ describe('horarios', () => {
 
 describe('redes', () => {
   it('CAMPOS_REDES en el orden del editor', () => {
-    expect(CAMPOS_REDES.map((c) => c.red)).toEqual(['facebook', 'youtube', 'whatsapp', 'web', 'instagram']);
+    expect(CAMPOS_REDES.map((c) => c.red)).toEqual(['facebook', 'youtube', 'instagram', 'whatsapp', 'web']);
   });
   it('normalizarRed', () => {
     expect(normalizarRed('facebook', 'facebook.com/parroquiasanjose')).toEqual({

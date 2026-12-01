@@ -76,7 +76,7 @@ describe('Chip, Tarjeta, CajaInfo y EnlaceTexto', () => {
     expect(html(<Tarjeta>x</Tarjeta>)).toBe('<div class="pv-tarjeta pv-tarjeta--0">x</div>');
   });
   it('CajaInfo y EnlaceTexto', () => {
-    expect(html(<CajaInfo>Hola</CajaInfo>)).toBe('<div class="pv-info">Hola</div>');
+    expect(html(<CajaInfo>Hola</CajaInfo>)).toMatch(/^<div class="pv-info"><svg[^]*<span>Hola<\/span><\/div>$/);
     const e = html(<EnlaceTexto href="/editor/olvide">Olvidé mi contraseña</EnlaceTexto>);
     expect(e).toContain('href="/editor/olvide"');
     expect(e).toContain('class="pv-enlace"');
@@ -89,12 +89,12 @@ describe('componentes.css', () => {
     expect(regla('.pv-boton')).toMatch(/min-height:\s*40px/);
     expect(regla('.pv-boton')).toMatch(/border-radius:\s*var\(--pv-radio-medio\)/);
     expect(regla('.pv-boton')).toMatch(/font-size:\s*14px/);
-    expect(regla('.pv-boton--compacto')).toMatch(/min-height:\s*40px/);
-    expect(regla('.pv-boton--compacto::after')).toMatch(/inset:\s*-2px 0/);
+    expect(regla('.pv-boton--compacto')).toMatch(/min-height:\s*32px/);
+    expect(regla('.pv-boton--compacto::after')).toMatch(/inset:\s*-6px 0/);
     expect(regla('.pv-chip')).toMatch(/border-radius:\s*var\(--pv-radio-chico\)/);
     expect(regla('.pv-tarjeta')).toMatch(/border-radius:\s*var\(--pv-radio-grande\)/);
     expect(regla('.pv-punto')).toMatch(/width:\s*9px/);
-    expect(regla('.pv-info')).toMatch(/padding:\s*12px 14px/);
+    expect(regla('.pv-info')).toMatch(/font-size:\s*12\.5px/);
   });
 });
 
@@ -124,10 +124,10 @@ describe('Grupo (rediseño, tanda 3)', () => {
   it('el grupo es una tarjeta: superficie, borde y radio grande; el segmentado va en una pista', () => {
     expect(regla('.pv-grupo')).toMatch(/background:\s*var\(--pv-superficie\)/);
     expect(regla('.pv-grupo')).toMatch(/border-radius:\s*var\(--pv-radio-grande\)/);
-    expect(regla('.pv-grupo-titulo')).toMatch(/font-size:\s*16px/);
+    expect(regla('.pv-grupo-titulo')).toMatch(/font-size:\s*15px/);
     expect(regla('.pv-segmentado-fila')).toMatch(/background:\s*var\(--pv-superficie-2\)/);
-    // 36 px dibujados y 44 de zona de toque.
-    expect(regla('.pv-segmento')).toMatch(/min-height:\s*36px/);
-    expect(regla('.pv-segmento::after')).toMatch(/inset:\s*-4px 0/);
+    // 32 px dibujados y 44 de zona de toque.
+    expect(regla('.pv-segmento')).toMatch(/min-height:\s*32px/);
+    expect(regla('.pv-segmento::after')).toMatch(/inset:\s*-6px 0/);
   });
 });

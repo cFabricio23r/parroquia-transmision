@@ -104,9 +104,9 @@ describe('cambiosEntre', () => {
 
 describe('cambiosEntre con las secciones de estilo (plan 4, Tarea 10)', () => {
   const frases = (pub: object, bor: object) => cambiosEntre({ ...base, ...pub }, { ...base, ...bor }, nombresTipos).flatMap((s) => s.frases);
-  it('Títulos en cámara (2026-11-27): una frase en Rótulos si la lista cambió', () => {
+  it('Títulos en cámara (2026-11-27): su propia sección si la lista cambió', () => {
     const c = cambiosEntre({ ...base }, { ...base, titulosCamara: ['Adviento'] }, nombresTipos);
-    expect(c.find((s) => s.seccion === 'rotulos')?.frases).toContain('Títulos en cámara');
+    expect(c.find((s) => s.seccion === 'titulos')?.frases).toEqual(['Títulos en cámara']);
     expect(frases({ titulosCamara: ['Adviento'] }, { titulosCamara: ['Adviento'] })).not.toContain('Títulos en cámara');
   });
   it('Transición (mejora 6): una frase en Transición si cambió la versión o la duración', () => {
@@ -150,8 +150,8 @@ describe('cambiosEntre con las secciones de estilo (plan 4, Tarea 10)', () => {
     const despues = { produccion: { modo: 'personalizada', letras: { titulo: 'oswald' }, tamanos: { titulo: 'muy-chico' } } };
     expect(frases({ pantallas: { produccion: { modo: 'personalizada' } } }, { pantallas: despues })).toEqual(['Pantalla de Producción: tamaño del nombre y letra del nombre']);
   });
-  it('Capa EN VIVO con EN VIVO oculto', () => {
-    expect(frases({}, { pantallas: { envivo: { modo: 'personalizada', ocultar: ['envivo'] } } })).toEqual(['Pantalla de Capa EN VIVO: EN VIVO']);
+  it('Cámara con EN VIVO oculto', () => {
+    expect(frases({}, { pantallas: { envivo: { modo: 'personalizada', ocultar: ['envivo'] } } })).toEqual(['Pantalla de Cámara: EN VIVO']);
   });
   it('un ajuste nuevo en Hora Santa', () => {
     expect(frases({}, { tipos: { ajustes: { horasanta: { textoGracias: 'Gracias' } } } })).toEqual(['Cambios en el tipo Hora Santa']);
@@ -182,10 +182,10 @@ describe('normalizarMedios y aFormaNueva', () => {
 
 describe('textoChipBorrador', () => {
   it('cuenta los cambios o dice que está al día', () => {
-    expect(textoChipBorrador(5, 3)).toEqual({ texto: 'Borrador · 5 cambios sin publicar', tono: 'ambar' });
-    expect(textoChipBorrador(1, 3)).toEqual({ texto: 'Borrador · 1 cambio sin publicar', tono: 'ambar' });
-    expect(textoChipBorrador(0, 3)).toEqual({ texto: 'Al día con la versión 3', tono: 'verde' });
-    expect(textoChipBorrador(0, null)).toEqual({ texto: 'Borrador · sin publicar todavía', tono: 'ambar' });
-    expect(textoChipBorrador(4, null)).toEqual({ texto: 'Borrador · sin publicar todavía', tono: 'ambar' });
+    expect(textoChipBorrador(5, 3)).toEqual({ texto: '5 cambios sin publicar', tono: 'ambar' });
+    expect(textoChipBorrador(1, 3)).toEqual({ texto: '1 cambio sin publicar', tono: 'ambar' });
+    expect(textoChipBorrador(0, 3)).toEqual({ texto: 'Todo publicado · versión 3', tono: 'verde' });
+    expect(textoChipBorrador(0, null)).toEqual({ texto: 'Sin publicar todavía', tono: 'ambar' });
+    expect(textoChipBorrador(4, null)).toEqual({ texto: 'Sin publicar todavía', tono: 'ambar' });
   });
 });

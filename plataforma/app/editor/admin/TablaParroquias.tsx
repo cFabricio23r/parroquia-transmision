@@ -7,23 +7,25 @@ import type { EstadoHook } from '../../../lib/despliegue';
 import type { EstadoFacebook } from '../../../lib/facebook/asignaciones';
 import { celdaFacebook } from '../../../lib/facebook/columna';
 import { Boton } from '../../componentes/Boton';
-import { CajaInfo } from '../../componentes/CajaInfo';
+import { CabezaSeccion } from '../../componentes/CabezaSeccion';
 import { Chip } from '../../componentes/Chip';
 import { Dialogo } from '../../componentes/Dialogo';
+import { Icono } from '../../componentes/Icono';
 import { Interruptor } from '../../componentes/Interruptor';
 import { Tabla } from '../../componentes/Tabla';
 import { useEnvio } from '../../componentes/useEnvio';
 import { cambiarVisibilidad, desactivar, reactivar } from './acciones';
 import { DialogoNuevaParroquia, MENSAJE_SIN_CONEXION } from './DialogoNuevaParroquia';
+import { MenuFila } from './MenuFila';
 
 const COLUMNAS = [
-  { titulo: 'Parroquia', ancho: '2.2fr' },
-  { titulo: 'Link', ancho: '1.4fr' },
-  { titulo: 'Estado', ancho: '1.1fr' },
-  { titulo: 'Coordinadores', ancho: '1.5fr' },
-  { titulo: 'Facebook', ancho: '1.6fr' },
-  { titulo: 'Visible en la app', ancho: '150px' },
-  { titulo: '', ancho: '230px' },
+  { titulo: 'Parroquia', ancho: 'minmax(0, 1fr)' },
+  { titulo: 'Link', ancho: '126px' },
+  { titulo: 'Estado', ancho: '146px' },
+  { titulo: 'Personas', ancho: '72px', derecha: true },
+  { titulo: 'Facebook', ancho: '206px' },
+  { titulo: 'En la app', ancho: '86px' },
+  { titulo: '', ancho: '76px' },
 ];
 
 /** Decisión 5 del plan 5: si el aviso a Vercel falla se dice en el anuncio, sin error rojo. */
@@ -75,7 +77,7 @@ export function TablaParroquias({ filas, facebook = {} }: { filas: FilaParroquia
       anuncioHook(r.valor.hook, apagar) ??
         (apagar ? `${f.nombre} quedó desactivada.` : `${f.nombre} está activa otra vez. Vuelve a salir en OBS después del próximo despliegue.`),
     );
-    setEnfocar(`${apagar ? 'Reactivar' : 'Desactivar'} ${f.nombre}`);
+    setEnfocar(`${apagar ? 'Reactivar' : 'Más acciones de'} ${f.nombre}`);
     router.refresh();
   }
 
@@ -93,10 +95,16 @@ export function TablaParroquias({ filas, facebook = {} }: { filas: FilaParroquia
 
   return (
     <>
-      <div className="pv-admin-cabeza">
-        <h1 className="pv-admin-titulo">Parroquias de la vicaría</h1>
-        <Boton onClick={() => setNuevaAbierta(true)}>+ Nueva parroquia</Boton>
-      </div>
+      <CabezaSeccion
+        titulo="Parroquias de la vicaría"
+        texto="Cada parroquia tiene su link, sus personas y su propia publicación."
+        acciones={
+          <Boton onClick={() => setNuevaAbierta(true)}>
+            <Icono nombre="plus" tamano={16} />
+            Nueva parroquia
+          </Boton>
+        }
+      />
       <p role="status" className="pv-admin-anuncio">
         {anuncio}
       </p>
@@ -114,17 +122,26 @@ export function TablaParroquias({ filas, facebook = {} }: { filas: FilaParroquia
           return {
             clave: f.id,
             celdas: [
-              <span key="n" className={apagada ? 'pv-admin-nombre pv-admin-nombre--apagada' : 'pv-admin-nombre'}>
-                <b>{f.nombre}</b>
-                {f.lugar && <span className="pv-admin-sub">{f.lugar}</span>}
+              <span key="n" className="pv-admin-parroquia">
+                <span className="pv-admin-emblema" aria-hidden="true">
+                  <Icono nombre="church" tamano={24} />
+                </span>
+                <span className={apagada ? 'pv-admin-nombre pv-admin-nombre--apagada' : 'pv-admin-nombre'}>
+                  <b>{f.nombre}</b>
+                  {f.lugar && <span className="pv-admin-sub">{f.lugar}</span>}
+                </span>
               </span>,
-              <span key="s" className="pv-admin-slug">
-                {f.slug}
+              <span key="s" className="pv-mono pv-admin-slug">
+                /{f.slug}
               </span>,
               <Chip key="e" tono={chip.tono}>
                 {chip.texto}
               </Chip>,
-              <span key="c">{textoCoordinadores(f)}</span>,
+              // Cuántas son; quiénes (o «invitación enviada»), al pasar el puntero y para el lector de pantalla.
+              <span key="c" title={textoCoordinadores(f)}>
+                {f.coordinadores.length}
+                {textoCoordinadores(f) !== '—' && <span className="pv-solo-lectores">: {textoCoordinadores(f)}</span>}
+              </span>,
               facebook === null ? (
                 <span key="f" className="pv-admin-fb-sub">
                   No se pudo leer
@@ -141,17 +158,18 @@ export function TablaParroquias({ filas, facebook = {} }: { filas: FilaParroquia
               />,
               <span key="a" className="pv-admin-acciones">
                 {apagada ? (
-                  <Boton variante="secundario" compacto aria-label={`Reactivar ${f.nombre}`} ocupado={ocupado} onClick={() => cambiar(f, false)}>
+                  <Boton variante="fantasma" compacto aria-label={`Reactivar ${f.nombre}`} ocupado={ocupado} onClick={() => cambiar(f, false)}>
                     Reactivar
                   </Boton>
                 ) : (
                   <>
-                    <Boton variante="secundario" compacto href={`/editor/p/${f.slug}`} aria-label={`Ver ${f.nombre}`}>
+                    <Boton variante="fantasma" compacto href={`/editor/p/${f.slug}`} aria-label={`Ver ${f.nombre}`}>
                       Ver
                     </Boton>
-                    <Boton variante="peligro" compacto aria-label={`Desactivar ${f.nombre}`} onClick={() => setADesactivar(f)}>
-                      Desactivar
-                    </Boton>
+                    <MenuFila
+                      etiqueta={`Más acciones de ${f.nombre}`}
+                      acciones={[{ texto: 'Desactivar', etiqueta: `Desactivar ${f.nombre}`, onClick: () => setADesactivar(f) }]}
+                    />
                   </>
                 )}
               </span>,
@@ -160,11 +178,6 @@ export function TablaParroquias({ filas, facebook = {} }: { filas: FilaParroquia
         })}
       />
       {filas.length === 0 && <p className="pv-admin-nota">Todavía no hay parroquias.</p>}
-      <CajaInfo>
-        «Ver» abre el editor de esa parroquia, para que el admin pueda ayudar a configurarla. Desactivar no borra nada: el link deja de
-        funcionar y sus coordinadores pierden el acceso. Se puede reactivar.
-      </CajaInfo>
-
       <DialogoNuevaParroquia
         abierto={nuevaAbierta}
         onCerrar={() => setNuevaAbierta(false)}
@@ -173,7 +186,7 @@ export function TablaParroquias({ filas, facebook = {} }: { filas: FilaParroquia
           setAnuncio(
             <>
               Creaste {nombre}. Ahora puedes invitar a quien la va a configurar.
-              <Link href={`/editor/admin/coordinadores?parroquia=${encodeURIComponent(slug)}`}>Invitar coordinador</Link>
+              <Link href={`/editor/admin/coordinadores?parroquia=${encodeURIComponent(slug)}`}>Invitar persona</Link>
             </>,
           );
           router.refresh();

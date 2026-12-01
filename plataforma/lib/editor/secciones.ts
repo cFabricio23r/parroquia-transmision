@@ -1,12 +1,15 @@
 // Catálogo de las secciones del editor (spec, secciones 3 y 5): orden del menú, ruta, bloques del
 // borrador que edita cada una, vista previa y disposición. Puro: lo usan el servidor y el cliente.
 
+import type { NombreIcono } from '../../app/componentes/Icono';
+
 export type IdSeccion =
   | 'resumen'
   | 'identidad'
   | 'patrono'
   | 'pantallas'
   | 'rotulos'
+  | 'titulos'
   | 'transicion'
   | 'tipos'
   | 'galeria'
@@ -73,6 +76,8 @@ export type Disposicion = 'una-columna' | 'dos-columnas' | 'avisos';
 export interface Seccion {
   id: IdSeccion;
   texto: string;
+  /** Ícono del menú y del Resumen. */
+  icono: NombreIcono;
   ruta: string;
   bloques: Bloque[];
   conPunto: boolean;
@@ -90,23 +95,25 @@ export type IdGrupoMenu = 'parroquia' | 'en-pantalla' | 'cada-semana';
  */
 export const GRUPOS_MENU: readonly { id: IdGrupoMenu; titulo: string; secciones: readonly IdSeccion[] }[] = [
   { id: 'parroquia', titulo: 'Parroquia', secciones: ['identidad', 'patrono', 'horarios-y-redes', 'avisos'] },
-  { id: 'en-pantalla', titulo: 'En pantalla', secciones: ['pantallas', 'rotulos', 'transicion', 'tipos', 'galeria'] },
+  { id: 'en-pantalla', titulo: 'En pantalla', secciones: ['pantallas', 'rotulos', 'titulos', 'transicion', 'tipos', 'galeria'] },
   { id: 'cada-semana', titulo: 'Cada semana', secciones: ['semana', 'app'] },
 ];
 
 const SECCIONES_BASE: readonly Omit<Seccion, 'grupo'>[] = [
-  { id: 'resumen', texto: 'Resumen', ruta: '', bloques: [], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
+  { id: 'resumen', icono: 'home', texto: 'Resumen', ruta: '', bloques: [], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
   {
     id: 'identidad',
+    icono: 'shield',
     texto: 'Identidad',
     ruta: 'identidad',
     bloques: ['nombre', 'nombreCorto', 'lugar', 'colores', 'logos', 'fachada'],
     conPunto: true,
-    vistaPrevia: { pagina: 'pantalla', vista: 'inicio', titulo: 'Vista previa', conSelectorTipo: true },
+    vistaPrevia: { pagina: 'pantalla', vista: 'inicio', titulo: 'Vista previa · Inicio', conSelectorTipo: true },
     disposicion: 'dos-columnas',
   },
   {
     id: 'patrono',
+    icono: 'star',
     texto: 'Patrono y fiesta',
     ruta: 'patrono',
     bloques: ['patrono', 'fiesta'],
@@ -114,16 +121,18 @@ const SECCIONES_BASE: readonly Omit<Seccion, 'grupo'>[] = [
     vistaPrevia: {
       pagina: 'pantalla',
       vista: 'portada',
-      titulo: 'Vista previa · Portada de la fiesta',
+      titulo: 'Vista previa · Portada',
       conSelectorTipo: false,
       tipoFijo: 'patronal',
     },
     disposicion: 'dos-columnas',
   },
-  { id: 'pantallas', texto: 'Pantallas', ruta: 'pantallas', bloques: ['pantallas', 'estiloPantallas'], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
-  { id: 'rotulos', texto: 'Rótulos y estilo', ruta: 'rotulos', bloques: ['rotulos', 'titulosCamara'], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
+  { id: 'pantallas', icono: 'monitor', texto: 'Pantallas', ruta: 'pantallas', bloques: ['pantallas', 'estiloPantallas'], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
+  { id: 'rotulos', icono: 'caption', texto: 'Rótulos y estilo', ruta: 'rotulos', bloques: ['rotulos'], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
+  { id: 'titulos', icono: 'banner', texto: 'Títulos en cámara', ruta: 'titulos', bloques: ['titulosCamara'], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
   {
     id: 'transicion',
+    icono: 'shuffle',
     texto: 'Transición',
     ruta: 'transicion',
     bloques: ['transicion'],
@@ -132,19 +141,21 @@ const SECCIONES_BASE: readonly Omit<Seccion, 'grupo'>[] = [
     vistaPrevia: { pagina: 'transicion', vista: 'logo', titulo: 'Vista previa · Transición', conSelectorTipo: false },
     disposicion: 'dos-columnas',
   },
-  { id: 'tipos', texto: 'Tipos de transmisión', ruta: 'tipos', bloques: ['tipos'], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
-  { id: 'galeria', texto: 'Galería', ruta: 'galeria', bloques: ['galeria'], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
+  { id: 'tipos', icono: 'layers', texto: 'Tipos de transmisión', ruta: 'tipos', bloques: ['tipos'], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
+  { id: 'galeria', icono: 'image', texto: 'Galería', ruta: 'galeria', bloques: ['galeria'], conPunto: true, vistaPrevia: null, disposicion: 'una-columna' },
   {
     id: 'horarios-y-redes',
+    icono: 'clock',
     texto: 'Horarios y redes',
     ruta: 'horarios-y-redes',
     bloques: ['horarios', 'redes'],
     conPunto: true,
-    vistaPrevia: null,
-    disposicion: 'una-columna',
+    vistaPrevia: { pagina: 'pantalla', vista: 'horarios', titulo: 'Vista previa · Horarios', conSelectorTipo: false },
+    disposicion: 'dos-columnas',
   },
   {
     id: 'avisos',
+    icono: 'megaphone',
     texto: 'Avisos fijos',
     ruta: 'avisos',
     bloques: ['avisos'],
@@ -153,10 +164,10 @@ const SECCIONES_BASE: readonly Omit<Seccion, 'grupo'>[] = [
     disposicion: 'avisos',
   },
   // 3b: fuera del borrador (Decisión 16): lee y escribe la semana al momento, sin publicar.
-  { id: 'semana', texto: 'Transmisiones de la semana', ruta: 'semana', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
+  { id: 'semana', icono: 'calendar', texto: 'Semana', ruta: 'semana', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
   // 3c: fuera del borrador (Decisión 8): sin bloques, sin punto y sin tarjeta en el Resumen.
-  { id: 'app', texto: 'App y transmisión', ruta: 'app-y-transmision', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
-  { id: 'publicar', texto: 'Publicar', ruta: 'publicar', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
+  { id: 'app', icono: 'phone', texto: 'App y transmisión', ruta: 'app-y-transmision', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
+  { id: 'publicar', icono: 'upload', texto: 'Publicar', ruta: 'publicar', bloques: [], conPunto: false, vistaPrevia: null, disposicion: 'una-columna' },
 ];
 
 /** Las secciones en el orden del catálogo (el del Resumen), cada una con su grupo del menú. */
@@ -188,7 +199,7 @@ export const NOMBRES_VISTAS: Record<string, string> = {
   comunion: 'Comunión',
   gracias: 'Gracias',
   produccion: 'Producción',
-  envivo: 'Capa EN VIVO',
+  envivo: 'Cámara',
   horarios: 'Horarios',
 };
 
@@ -229,13 +240,15 @@ const CAPAS_VISIBLES = { mostrarLogo: true, mostrarEnVivo: true, mostrarBarra: t
 
 /** Decisión 6: la vista previa de cada pantalla de F5 (y de su miniatura en F4). */
 function vistaPreviaDePantalla(vista: string): VistaPreviaSeccion | null {
-  const titulo = 'Vista previa';
+  const titulo = `Vista previa · ${NOMBRES_VISTAS[vista] ?? vista}`;
   switch (vista) {
     case 'inicio':
     case 'avisos':
     case 'comunion':
     case 'gracias':
       return { pagina: 'pantalla', vista, titulo, conSelectorTipo: true };
+    case 'horarios':
+      return { pagina: 'pantalla', vista: 'horarios', titulo, conSelectorTipo: false };
     case 'portada':
       return { pagina: 'pantalla', vista: 'portada', titulo, conSelectorTipo: false, tipoFijo: 'patronal' };
     case 'evento':
@@ -260,10 +273,20 @@ function vistaPreviaDePantalla(vista: string): VistaPreviaSeccion | null {
 const VISTA_ROTULOS: VistaPreviaSeccion = {
   pagina: 'rotulos',
   vista: '',
-  titulo: 'Vista previa · Rótulo de persona',
+  titulo: 'Vista previa · Celebrante',
   conSelectorTipo: false,
   tipoFijo: 'dominical',
   estado: { rotulo: 'persona', celebrante: 'P. Juan Pérez', celebranteRol: 'CELEBRANTE', ...CAPAS_VISIBLES },
+};
+
+/** La cámara sin rótulo: así se ve la barra, con el título del tipo. */
+const VISTA_TITULOS: VistaPreviaSeccion = {
+  pagina: 'rotulos',
+  vista: '',
+  titulo: 'Vista previa · Cámara',
+  conSelectorTipo: false,
+  tipoFijo: 'dominical',
+  estado: { rotulo: 'ninguno', ...CAPAS_VISIBLES },
 };
 
 const VISTA_TIPO: VistaPreviaSeccion = { pagina: 'pantalla', vista: 'inicio', titulo: 'Vista previa · Inicio', conSelectorTipo: false };
@@ -283,6 +306,7 @@ export function vistaPreviaDeRuta(pathname: string, slug: string): VistaDeRuta {
     const vp = VISTAS_EDITOR.includes(segundo) ? vistaPreviaDePantalla(segundo) : null;
     return vp ? { vistaPrevia: vp, disposicion: 'dos-columnas', anchoFormulario: 520 } : SIN_VISTA_PREVIA();
   }
+  if (primero === 'titulos') return { vistaPrevia: VISTA_TITULOS, disposicion: 'dos-columnas', anchoFormulario: 540 };
   if (primero === 'rotulos') return { vistaPrevia: VISTA_ROTULOS, disposicion: 'dos-columnas', anchoFormulario: 540 };
   if (primero === 'tipos') {
     if (segundo === undefined) return SIN_VISTA_PREVIA();
@@ -294,7 +318,7 @@ export function vistaPreviaDeRuta(pathname: string, slug: string): VistaDeRuta {
 
 /** La vista previa de la miniatura de una pantalla en F4 (la misma de F5). */
 export function vistaPreviaDeVista(vista: string): VistaPreviaSeccion | null {
-  return VISTAS_EDITOR.includes(vista) ? vistaPreviaDePantalla(vista) : null;
+  return vista === 'horarios' || VISTAS_EDITOR.includes(vista) ? vistaPreviaDePantalla(vista) : null;
 }
 
 /**

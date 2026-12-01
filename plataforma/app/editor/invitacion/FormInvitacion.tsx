@@ -78,7 +78,7 @@ export function FormInvitacion({ token, correo, crearCuenta, pie }: { token: str
   const errorServidor = r?.error && r.campo !== 'nombre' ? r.error : undefined;
   return (
     // noValidate: la validación es la nuestra («Escribe tu nombre.», «Contraseña que no sirve»), no el globo del navegador.
-    <form ref={formulario} onSubmit={enviar} noValidate>
+    <form method="post" ref={formulario} onSubmit={enviar} noValidate>
       {fallos > 0 && <MensajeEstado key={`f${fallos}`} codigo="sin-conexion" incrustado rol="alert" enfocar />}
       {noSirve > 0 && <MensajeEstado key={noSirve} id="clave-no-sirve" codigo="clave-no-sirve" incrustado rol="alert" enfocar={!noSirveConNombre} />}
       {errorServidor && (
@@ -86,7 +86,7 @@ export function FormInvitacion({ token, correo, crearCuenta, pie }: { token: str
           {errorServidor}.
         </div>
       )}
-      <CampoTexto id="correo" etiqueta="Correo" type="text" value={correo} readOnly ayuda="Es el correo de la invitación; no se puede cambiar." />
+      <CampoTexto id="correo" etiqueta="Correo" type="text" icono="mail" value={correo} readOnly ayuda="Es el correo de la invitación; no se puede cambiar." />
       {crearCuenta && (
         <>
           <CampoTexto
@@ -100,8 +100,10 @@ export function FormInvitacion({ token, correo, crearCuenta, pie }: { token: str
             ayuda="Así te ven en el registro de cambios."
             error={errorNombre}
           />
+          <div className="pv-acceso-dos">
           <CampoClave
             id="clave"
+            conMostrar={false}
             etiqueta="Crea una contraseña"
             autoComplete="new-password"
             valor={clave}
@@ -111,16 +113,19 @@ export function FormInvitacion({ token, correo, crearCuenta, pie }: { token: str
           />
           <CampoClave
             id="repetida"
+            conMostrar={false}
+            placeholder="Otra vez"
             etiqueta="Repite la contraseña"
             autoComplete="new-password"
             valor={repetida}
             onCambio={setRepetida}
             error={repetida.length > 0 && repetida !== clave ? MENSAJE_CLAVES_NO_IGUALES : undefined}
           />
+          </div>
           <ListaRequisitos requisitos={requisitosClave(clave, repetida)} />
         </>
       )}
-      <Boton type="submit" anchoCompleto ocupado={ocupado}>
+      <Boton type="submit" anchoCompleto grande ocupado={ocupado}>
         {crearCuenta ? 'Crear cuenta y entrar' : 'Aceptar la invitación'}
       </Boton>
       <div className="pv-pie-acceso">{pie}</div>

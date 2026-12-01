@@ -177,3 +177,12 @@ describe('pantallas: «Siempre la misma» sin imagen del patrono (plan 4, Tarea 
     expect(avisosDePantallas(b, 'portada')).toEqual([]);
   });
 });
+
+describe('títulos en cámara', () => {
+  it('cuenta los títulos y, sin ninguno, dice cuál se usa; nunca falta nada', () => {
+    const frase = (titulosCamara: unknown) => estadosDelEditor({ titulosCamara } as Parameters<typeof estadosDelEditor>[0], [], hoyIso()).titulos;
+    expect(frase(undefined)).toMatchObject({ frase: 'Sin títulos: se usa el del tipo.', avisos: [] });
+    expect(frase(['a'])).toMatchObject({ frase: '1 título.' });
+    expect(frase(['a', 'b'])).toMatchObject({ frase: '2 títulos.', avisos: [] });
+  });
+});

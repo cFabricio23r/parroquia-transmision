@@ -1,6 +1,6 @@
 // Avisos fijos (plan 3, Tarea 16; Decisiones 15 y 16).
 import { describe, expect, it } from 'vitest';
-import { clavesDeFilas, erroresAviso, lugarTrasMover, MAX_AVISOS, mover, moverA, numerar, ordenarAvisos, textoLugar, textoRango, ubicarAviso, vencido } from '../../lib/editor/avisos';
+import { avisosQueVencen, clavesDeFilas, erroresAviso, fechaEnPalabras, lugarTrasMover, MAX_AVISOS, mover, moverA, numerar, ordenarAvisos, textoLugar, textoRango, ubicarAviso, vencido } from '../../lib/editor/avisos';
 
 const HOY = '2026-11-14';
 const lista3 = [{ texto: 'a', orden: 1 }, { texto: 'b', orden: 2 }, { texto: 'c', orden: 3 }];
@@ -27,14 +27,29 @@ describe('avisos fijos', () => {
     expect(r.map((a) => a.orden)).toEqual([1, 2, 3]);
   });
   it('textoRango (Decisión 16)', () => {
-    expect(textoRango({ texto: 'x', desde: '2026-11-01', hasta: '2027-01-30' }, HOY)).toBe('Hasta el 30 de enero de 2027');
-    expect(textoRango({ texto: 'x', desde: '2026-11-01', hasta: '2026-11-30' }, HOY)).toBe('Hasta el 30 de noviembre');
-    expect(textoRango({ texto: 'x' }, HOY)).toBe('Sin fecha de fin');
-    expect(textoRango({ texto: 'x', desde: '2026-12-01', hasta: '2026-12-14' }, HOY)).toBe('Del 1 al 14 de diciembre');
-    expect(textoRango({ texto: 'x', desde: '2026-12-01', hasta: '2027-01-30' }, HOY)).toBe('Del 1 de diciembre al 30 de enero de 2027');
-    expect(textoRango({ texto: 'x', desde: '2026-12-01' }, HOY)).toBe('Desde el 1 de diciembre');
-    expect(textoRango({ texto: 'x', hasta: '2026-11-13' }, HOY)).toBe('Terminó el 13 de noviembre');
-    expect(textoRango({ texto: 'x', desde: '2027-02-01', hasta: '2027-02-14' }, HOY)).toBe('Del 1 al 14 de febrero de 2027');
+    expect(textoRango({ texto: 'x', desde: '2026-11-01', hasta: '2027-01-30' }, HOY)).toBe('1 nov – 30 ene 2027');
+    expect(textoRango({ texto: 'x', desde: '2026-11-01', hasta: '2026-11-30' }, HOY)).toBe('1 – 30 nov');
+    expect(textoRango({ texto: 'x' }, HOY)).toBe('Sin fecha');
+    expect(textoRango({ texto: 'x', desde: '2026-12-01', hasta: '2026-12-14' }, HOY)).toBe('1 – 14 dic');
+    expect(textoRango({ texto: 'x', desde: '2026-12-01', hasta: '2027-01-30' }, HOY)).toBe('1 dic – 30 ene 2027');
+    expect(textoRango({ texto: 'x', desde: '2026-12-01' }, HOY)).toBe('Desde 1 dic');
+    expect(textoRango({ texto: 'x', hasta: '2026-11-13' }, HOY)).toBe('Terminó el 13 nov');
+    expect(textoRango({ texto: 'x', desde: '2027-02-01', hasta: '2027-02-14' }, HOY)).toBe('1 – 14 feb 2027');
+    expect(textoRango({ texto: 'x', hasta: '2026-12-08' }, HOY)).toBe('Hasta 8 dic');
+    expect(textoRango({ texto: 'x', desde: '2026-11-07', hasta: HOY }, HOY)).toBe('7 – 14 nov · vence hoy');
+    expect(textoRango({ texto: 'x', desde: HOY, hasta: HOY }, HOY)).toBe('14 nov · vence hoy');
+  });
+  it('avisosQueVencen: los encendidos que vencen hoy y lo que entra mañana', () => {
+    const novena = { texto: 'Novena', hasta: HOY };
+    expect(avisosQueVencen([novena, { texto: 'Misas', desde: '2026-11-15' }], HOY)).toEqual(['«Novena» vence hoy. Mañana entra «Misas».']);
+    expect(avisosQueVencen([novena], HOY)).toEqual(['«Novena» vence hoy.']);
+    expect(avisosQueVencen([{ ...novena, activo: false }, { texto: 'Misas' }], HOY)).toEqual([]);
+    expect(avisosQueVencen([{ texto: 'Fin', hasta: '2026-12-31' }, { texto: 'Año', desde: '2027-01-01' }], '2026-12-31')).toEqual(['«Fin» vence hoy. Mañana entra «Año».']);
+  });
+  it('fechaEnPalabras', () => {
+    expect(fechaEnPalabras('2026-12-08')).toBe('martes 8 dic 2026');
+    expect(fechaEnPalabras('2026-11-29')).toBe('domingo 29 nov 2026');
+    expect(fechaEnPalabras('x')).toBe('');
   });
   it('vencido', () => {
     expect(vencido({ texto: 'x', hasta: '2026-11-13' }, HOY)).toBe(true);

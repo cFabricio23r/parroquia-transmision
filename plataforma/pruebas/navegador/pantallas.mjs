@@ -31,14 +31,15 @@ const iguales = (a, b) => {
 };
 // Ocho pantallas: la de Comunión (lib/editor/pantallas.ts) se sumó al editor antes del rediseño y esta
 // prueba todavía decía siete.
-const NOMBRES = ['Inicio', 'Portada de la fiesta', 'Portada de evento', 'Avisos', 'Comunión', 'Gracias', 'Producción', 'Capa EN VIVO'];
-const VISTAS = ['inicio', 'portada', 'evento', 'avisos', 'comunion', 'gracias', 'produccion', 'envivo'];
+const NOMBRES = ['Inicio', 'Portada de la fiesta', 'Portada de evento', 'Avisos', 'Horarios', 'Comunión', 'Gracias', 'Producción', 'Cámara'];
+const VISTAS = ['inicio', 'portada', 'evento', 'avisos', 'horarios', 'comunion', 'gracias', 'produccion', 'envivo'];
 const DESCRIPCIONES = [
   'Antes de empezar: «En breve comenzamos», con cuenta regresiva.',
   'Para la fiesta patronal y la novena.',
   'Para un evento especial con fecha y lugar.',
-  'Avisos fijos, horarios y redes.',
-  'La oración de comunión espiritual, para quienes no pueden comulgar.',
+  'La pantalla que muestra los avisos fijos durante la transmisión.',
+  'La lista de horarios y las redes. Sale de «Horarios y redes».',
+  'La pantalla para el momento de la comunión, con la oración de la comunión espiritual.',
   'Al terminar la transmisión.',
   'Cierre: «Una producción de…».',
   'Encima de la cámara: logo y barra.',
@@ -50,6 +51,14 @@ const nuevaPagina = async (correo) => {
   const pagina = await (await navegador.newContext({ viewport: VIEWPORT })).newPage();
   pagina.on('pageerror', (e) => errores.push(String(e)));
   await entrar(pagina, correo);
+  // La sección llega después de su silueta (loading.tsx): se espera a que se vea su título y a que responda.
+  const ir = pagina.goto.bind(pagina);
+  pagina.goto = async (...a) => {
+    const r = await ir(...a);
+    await pagina.locator('h1:visible').first().waitFor({ timeout: 30_000 });
+    await pagina.waitForFunction(() => Object.keys(document.querySelector('main button, main input, main a') ?? {}).some((k) => k.startsWith('__react')));
+    return r;
+  };
   return pagina;
 };
 const apretado = (pagina, grupo) =>
@@ -66,29 +75,29 @@ try {
   const pagina = await nuevaPagina(P.correo);
   const antes = await leerConfig(P.id);
   await pagina.goto(`${BASE}/editor/p/${P.slug}/pantallas`);
-  igual(await pagina.locator('h1').innerText(), 'Pantallas de OBS', 'el título es «Pantallas de OBS»');
-  revisar(await pagina.getByText('Cada una viene lista con tu identidad. Personaliza solo las que quieras.').isVisible(), 'el texto del artboard');
+  igual(await pagina.locator('h1').innerText(), 'Pantallas', 'el título es «Pantallas»');
+  revisar(await pagina.getByText('Las 8 pantallas completas y la cámara, como salen en OBS y en la app.', { exact: false }).first().waitFor({ timeout: 15_000 }).then(() => true, () => false), 'el texto de la cabeza');
   const tarjetas = pagina.locator('main article');
-  igual(await tarjetas.count(), 8, 'hay 8 tarjetas');
+  igual(await tarjetas.count(), 9, 'hay 9 tarjetas: las 8 que se editan y Horarios');
   igual(JSON.stringify(await tarjetas.locator('h2').allInnerTexts()), JSON.stringify(NOMBRES), 'los nombres, en orden');
   const descripciones = await tarjetas.locator('.pv-pantalla-descripcion').allInnerTexts();
   igual(JSON.stringify(descripciones), JSON.stringify(DESCRIPCIONES), 'las descripciones exactas');
-  const chips = await tarjetas.locator('.pv-chip').allInnerTexts();
+  const estados = await tarjetas.locator('.pv-pantalla-textos').evaluateAll((l) => l.map((t) => [...t.children].find((h) => h.matches('.pv-chip, .pv-pantalla-estado'))?.textContent ?? ''));
   igual(
-    JSON.stringify(chips),
-    JSON.stringify(['Personalizada', 'Personalizada', 'Como viene', 'Como viene', 'Como viene', 'Como viene', 'Como viene', 'Como viene']),
+    JSON.stringify(estados),
+    JSON.stringify(['Personalizada', 'Personalizada', 'Como viene', 'Como viene', 'Con tus horarios', 'Como viene', 'Como viene', 'Como viene', 'Con la capa de rótulos']),
     '«Inicio» y «Portada de la fiesta» personalizadas, el resto como viene',
   );
   for (let i = 0; i < NOMBRES.length; i++) {
     const enlace = pagina.getByRole('link', { name: `Editar ${NOMBRES[i]}`, exact: true });
-    igual(await enlace.getAttribute('href'), `/editor/p/${P.slug}/pantallas/${VISTAS[i]}`, `«Editar ${NOMBRES[i]}» lleva a su pantalla`);
+    igual(await enlace.getAttribute('href'), VISTAS[i] === 'horarios' ? `/editor/p/${P.slug}/horarios-y-redes` : `/editor/p/${P.slug}/pantallas/${VISTAS[i]}`, `«Editar ${NOMBRES[i]}» lleva a su pantalla`);
   }
   const marcos = pagina.locator('main article iframe');
-  igual(await marcos.count(), 8, 'hay 8 miniaturas');
+  igual(await marcos.count(), 9, 'hay 9 miniaturas');
   const atributos = await marcos.evaluateAll((l) => l.map((m) => [m.getAttribute('aria-hidden'), m.getAttribute('loading'), m.getAttribute('tabindex')].join('|')));
   revisar(atributos.every((a) => a === 'true|lazy|-1'), `las miniaturas son aria-hidden, lazy y sin foco (${atributos[0]})`);
   const caja = await marcos.first().boundingBox();
-  revisar(Math.abs(caja.width - 274) <= 2, `la primera miniatura mide 274 de ancho (mide ${caja.width})`);
+  revisar(Math.abs(caja.width - 230) <= 2, `la primera miniatura mide 230 de ancho (mide ${caja.width})`);
   const nombreVisto = await pagina
     .frameLocator('main article:first-child iframe')
     .locator('body')
@@ -111,12 +120,12 @@ try {
   const Q = await prepararParroquia({ config: CONFIG_BASE });
   const p1 = await nuevaPagina(Q.correo);
   await p1.goto(`${BASE}/editor/p/${Q.slug}/pantallas/inicio`);
-  const migas = p1.getByRole('navigation', { name: 'Migas' });
+  const migas = p1.getByRole('navigation', { name: 'Ruta' });
   igual(await migas.getByRole('link', { name: 'Pantallas' }).getAttribute('href'), `/editor/p/${Q.slug}/pantallas`, 'la miga «Pantallas» lleva a la lista');
   igual(await migas.locator('[aria-current="page"]').innerText(), 'Inicio', 'la miga actual es «Inicio»');
-  igual(await p1.locator('h1').innerText(), 'Pantalla de Inicio', 'el título es «Pantalla de Inicio»');
+  igual(await p1.locator('h1').innerText(), 'Inicio', 'el título es «Inicio»');
   const botones = async (grupo) => p1.getByRole('group', { name: grupo, exact: true }).locator('button').allInnerTexts();
-  igual(JSON.stringify(await botones('Fondo')), JSON.stringify(['Colores de la parroquia', 'Foto de la galería', 'Color liso']), 'los botones de «Fondo»');
+  igual(JSON.stringify(await botones('Tipo de fondo')), JSON.stringify(['Colores de la parroquia', 'Foto de la galería', 'Color liso']), 'los botones de «Tipo de fondo»');
   igual(
     JSON.stringify(await botones('Imagen grande')),
     JSON.stringify(['La del tipo de transmisión', 'Siempre la misma', 'Sin imagen']),
@@ -127,13 +136,13 @@ try {
     JSON.stringify(['Imagen a la derecha', 'Imagen a la izquierda', 'Centrado']),
     'los botones de «Distribución»',
   );
-  igual(await apretado(p1, 'Fondo'), 'Colores de la parroquia', 'apretado «Colores de la parroquia»');
+  igual(await apretado(p1, 'Tipo de fondo'), 'Colores de la parroquia', 'apretado «Colores de la parroquia»');
   igual(await apretado(p1, 'Imagen grande'), 'La del tipo de transmisión', 'apretado «La del tipo de transmisión»');
   igual(await apretado(p1, 'Distribución'), 'Imagen a la izquierda', 'apretado «Imagen a la izquierda»');
-  igual(await interruptor(p1, 'Logo').getAttribute('aria-checked'), 'true', '«Logo» encendido');
-  igual(await interruptor(p1, 'Cuenta regresiva').getAttribute('aria-checked'), 'true', '«Cuenta regresiva» encendido');
-  igual(await interruptor(p1, 'Franja del lema').getAttribute('aria-checked'), 'true', '«Franja del lema» encendido');
-  igual(await interruptor(p1, 'Redes sociales').getAttribute('aria-checked'), 'false', '«Redes sociales» apagado');
+  igual(await interruptor(p1, 'Mostrar el isotipo de la parroquia').getAttribute('aria-checked'), 'true', '«Mostrar el isotipo de la parroquia» encendido');
+  igual(await interruptor(p1, 'Mostrar la cuenta regresiva').getAttribute('aria-checked'), 'true', '«Cuenta regresiva» encendido');
+  igual(await interruptor(p1, 'Mostrar la franja del lema').getAttribute('aria-checked'), 'true', '«Franja del lema» encendido');
+  igual(await interruptor(p1, 'Mostrar las redes sociales').getAttribute('aria-checked'), 'false', '«Redes sociales» apagado');
   revisar(
     await p1.getByText('Cada tipo de transmisión puede tener el suyo; este es el que se usa si no.').isVisible(),
     '«Texto de arriba» tiene su ayuda',
@@ -143,8 +152,8 @@ try {
 
   console.log('F5 · Escritura en la base y vista previa');
   await p1.getByRole('button', { name: 'Imagen a la derecha' }).click();
-  await interruptor(p1, 'Franja del lema').click();
-  await interruptor(p1, 'Redes sociales').click();
+  await interruptor(p1, 'Mostrar la franja del lema').click();
+  await interruptor(p1, 'Mostrar las redes sociales').click();
   await p1.getByLabel('Texto de arriba').fill('En breve comenzamos');
   await esperarGuardado(p1);
   const esperado = { modo: 'personalizada', distribucion: 'derecha', ocultar: ['franja'], mostrar: ['redes'], textos: { inicio_titulo: 'En breve comenzamos' } };
@@ -170,7 +179,7 @@ try {
   await p1.setViewportSize({ width: 1920, height: 1080 });
   await p1.locator('.pv-previa--fija').waitFor({ timeout: 5000 });
   igual(await alBorde(), 24, 'con el formulario abajo de todo, la vista previa sigue a 24 px del borde');
-  await p1.setViewportSize({ width: 1920, height: 700 });
+  await p1.setViewportSize({ width: 1920, height: 480 });
   await p1.locator('.pv-previa--fija').waitFor({ state: 'detached', timeout: 5000 });
   revisar((await alBorde()) < 0, 'en una ventana baja, donde no entra entera, no se fija');
   await p1.setViewportSize(VIEWPORT);
@@ -179,7 +188,7 @@ try {
   await p1.getByRole('button', { name: 'Foto de la galería' }).click();
   revisar(await p1.getByText('Todavía no hay fotos en la galería.').isVisible(), 'sin galería avisa «Todavía no hay fotos en la galería.»');
   revisar(await p1.getByRole('link', { name: 'Ir a Galería' }).isVisible(), 'con el enlace «Ir a Galería»');
-  igual(await apretado(p1, 'Fondo'), 'Colores de la parroquia', '«Foto de la galería» no queda apretado');
+  igual(await apretado(p1, 'Tipo de fondo'), 'Colores de la parroquia', '«Foto de la galería» no queda apretado');
 
   console.log('F5 · Volver a como venía');
   await p1.getByRole('button', { name: 'Volver a como venía' }).click();
@@ -193,12 +202,12 @@ try {
   const c2 = await esperarEnBase(Q.id, (c) => !c.pantallas);
   igual(c2.pantallas, undefined, '«Sí, volver» quita pantallas.inicio (y el bloque, que quedó vacío)');
 
-  console.log('F5 · Producción y Capa EN VIVO');
+  console.log('F5 · Producción y Cámara');
   await p1.goto(`${BASE}/editor/p/${Q.slug}/pantallas/produccion`);
-  igual(await p1.getByRole('group', { name: 'Fondo', exact: true }).count(), 0, 'Producción no tiene «Fondo»');
+  igual(await p1.getByRole('group', { name: 'Tipo de fondo', exact: true }).count(), 0, 'Producción no tiene «Tipo de fondo»');
   igual(await p1.getByRole('group', { name: 'Imagen grande', exact: true }).count(), 0, 'ni «Imagen grande»');
   igual(await p1.getByRole('group', { name: 'Distribución', exact: true }).count(), 0, 'ni «Distribución»');
-  revisar(await interruptor(p1, 'Logo').isVisible(), 'tiene «Logo»');
+  revisar(await interruptor(p1, 'Mostrar el isotipo de la parroquia').isVisible(), 'tiene el isotipo');
   revisar(
     (await p1.getByLabel('Texto de arriba').isVisible()) && (await p1.getByLabel('Nombre del equipo').isVisible()),
     'tiene «Texto de arriba» y «Nombre del equipo»',
@@ -215,7 +224,7 @@ try {
   revisar(vistoProd, '«Pastoral juvenil» se ve en la vista previa');
   await esperarGuardado(p1);
   await p1.goto(`${BASE}/editor/p/${Q.slug}/pantallas/envivo`);
-  await interruptor(p1, 'EN VIVO').click();
+  await interruptor(p1, 'Mostrar «EN VIVO»').click();
   await esperarGuardado(p1);
   const c3 = await esperarEnBase(Q.id, (c) => c.pantallas?.envivo?.ocultar?.includes('envivo'));
   igual(JSON.stringify(c3.pantallas?.envivo?.ocultar), JSON.stringify(['envivo']), 'apagar «EN VIVO» escribe ocultar: [envivo]');
@@ -295,7 +304,7 @@ try {
     'La del santo del día (se elige en el panel)',
     'el select muestra la del santo',
   );
-  await interruptor(p3, 'Horarios').click();
+  await interruptor(p3, 'Mostrar los horarios').click();
   await esperarGuardado(p3);
   const c5 = await esperarEnBase(V.id, (c) => c.pantallas?.gracias?.mostrar?.includes('horarios'));
   revisar(
@@ -314,16 +323,23 @@ try {
   const p4 = await nuevaPagina(E.correo);
   await p4.goto(`${BASE}/editor/p/${E.slug}/pantallas`);
   const bloque = p4.getByRole('region', { name: 'Estilo de todas las pantallas' });
-  revisar(await bloque.isVisible(), 'la lista tiene el bloque «Estilo de todas las pantallas»');
-  for (const g of ['Letra del título', 'Letra de la frase']) revisar(await bloque.getByRole('group', { name: g, exact: true }).isVisible(), `con «${g}»`);
-  revisar(await bloque.getByRole('group', { name: 'Tamaño del logo', exact: true }).isVisible(), 'con «Tamaño del logo»');
+  revisar(await bloque.waitFor({ timeout: 15_000 }).then(() => true, () => false), 'la lista tiene el bloque «Estilo de todas las pantallas»');
+  for (const g of ['Letra del título', 'Letra de los textos']) {
+    const radios = bloque.getByRole('radiogroup', { name: g, exact: true });
+    igual(await radios.getByRole('radio').count(), 3, `«${g}» muestra tres letras`);
+    igual(await radios.getByRole('radio', { checked: true }).count(), 1, 'y la elegida está entre ellas');
+  }
+  revisar(await bloque.getByRole('group', { name: 'Tamaño del isotipo', exact: true }).isVisible(), 'con «Tamaño del isotipo»');
   revisar(
     await bloque.getByText('La letra del título cambia Inicio, Portada, Evento, Gracias, Avisos y Horarios').isVisible(),
     'debajo, la línea de a qué alcanza',
   );
-  revisar(await bloque.getByText('Producción y la capa EN VIVO no cambian.').isVisible(), 'y que Producción y EN VIVO no cambian');
+  revisar(await bloque.getByText('Producción y la Cámara no cambian.').isVisible(), 'y que Producción y EN VIVO no cambian');
   revisar(await bloque.getByText('Cada pantalla puede tener su propia letra y tamaño en su editor.', { exact: false }).isVisible(), 'y que cada pantalla puede cambiar su letra');
-  await elegirLetra(bloque, 'Letra del título', /^Cinzel/);
+  const letraTitulo = bloque.getByRole('radiogroup', { name: 'Letra del título', exact: true });
+  await letraTitulo.getByRole('button', { name: /^Más letras/ }).click();
+  igual(await letraTitulo.getByRole('radio').count(), 9, '«Más letras» muestra las 9');
+  await letraTitulo.getByRole('radio', { name: /^Cinzel/ }).check();
   await esperarGuardado(p4);
   const c6 = await esperarEnBase(E.id, (c) => c.estiloPantallas?.letraTitulo === 'cinzel');
   igual(c6.estiloPantallas?.letraTitulo, 'cinzel', 'elegir Cinzel guarda estiloPantallas.letraTitulo');
@@ -333,16 +349,16 @@ try {
     .waitFor({ state: 'attached', timeout: 15_000 })
     .then(() => true, () => false);
   revisar(conCinzel, 'la miniatura de Inicio usa la letra Cinzel');
-  await bloque.getByRole('group', { name: 'Tamaño del logo', exact: true }).getByRole('button', { name: 'Grande' }).click();
+  await bloque.getByRole('group', { name: 'Tamaño del isotipo', exact: true }).getByRole('button', { name: 'Grande' }).click();
   await esperarGuardado(p4);
   await esperarEnBase(E.id, (c) => c.estiloPantallas?.logo === 'grande');
-  await elegirLetra(bloque, 'Letra del título', /^Montserrat/);
+  await letraTitulo.getByRole('radio', { name: /^Montserrat/ }).check();
   await esperarGuardado(p4);
   const c7 = await esperarEnBase(E.id, (c) => c.estiloPantallas && !('letraTitulo' in c.estiloPantallas));
   revisar(iguales(c7.estiloPantallas, { logo: 'grande' }), `volver a Montserrat borra la clave (${JSON.stringify(c7.estiloPantallas)})`);
   igual(
-    JSON.stringify(await p4.locator('main article .pv-chip').allInnerTexts()),
-    JSON.stringify(Array(NOMBRES.length).fill('Como viene')),
+    await p4.locator('main article', { hasText: 'Personalizada' }).count(),
+    0,
     'el estilo no hace «Personalizada» ninguna pantalla',
   );
   igual((await camposSinEtiqueta(p4)).length, 0, 'todo campo de la lista tiene etiqueta');

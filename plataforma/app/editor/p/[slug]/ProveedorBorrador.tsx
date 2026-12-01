@@ -18,7 +18,7 @@ import type { TipoComun } from '../../../../lib/validar-nucleo.mjs';
 /** Una fila de «Versiones publicadas» (F12). Fecha y autor ya armados en el servidor: así no hay diferencias al hidratar. */
 export interface VersionPublicada {
   numero: number;
-  /** `cuandoVersion(publicada_en)`: «hoy 18:42», «ayer 20:05», «2 nov». */
+  /** `cuandoVersion(publicada_en)`: «hoy, 6:42 p. m.», «2 nov 2026, 9:58 a. m.». */
   fecha: string;
   /** `autorDeVersion(…)`: «Comunicaciones (admin)», el nombre o el correo, o «—». */
   quien: string;
@@ -41,6 +41,8 @@ export interface DatosEditor {
   desactivada: boolean;
   tiposComunes: TipoComun[];
   usuario: { etiqueta: string; inicial: string };
+  /** Puede elegir otra parroquia (tiene varias, o es administrador): la barra lleva a «¿Qué vas a editar?». */
+  variasParroquias: boolean;
 }
 
 export interface ContextoBorrador {

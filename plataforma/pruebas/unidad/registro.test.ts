@@ -1,53 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { ACCIONES_VISIBLES, chipRegistro, fraseRegistro, quienRegistro } from '../../lib/registro';
+import { ACCIONES_VISIBLES, chipRegistro, fraseRegistro, parroquiaRegistro, quienRegistro } from '../../lib/registro';
 
 const persona = (nombres: Record<string, string>) => (id: string) => nombres[id] ?? null;
 const sinNadie = () => null;
 
 describe('fraseRegistro (Decisión 16)', () => {
-  const P = 'Inmaculada Concepción de María';
-  it('una frase por acción', () => {
-    expect(fraseRegistro({ accion: 'publicar', detalle: { numero: 4 }, parroquia: P }, sinNadie)).toBe('Publicó Inmaculada Concepción de María · v4');
-    expect(fraseRegistro({ accion: 'restaurar', detalle: { numero: 2, nuevo: 5 }, parroquia: P }, sinNadie)).toBe(
-      'Volvió a la versión 2 de Inmaculada Concepción de María · v5',
-    );
-    expect(fraseRegistro({ accion: 'invitar', detalle: { correo: 'maria.lopez@correo.com' }, parroquia: 'San José' }, sinNadie)).toBe(
-      'Invitó a maria.lopez@correo.com a San José',
-    );
-    expect(fraseRegistro({ accion: 'aceptar_invitacion', detalle: { correo: 'x@y', rol: 'coordinador' }, parroquia: 'San José' }, sinNadie)).toBe(
-      'Aceptó la invitación a San José',
-    );
-    expect(fraseRegistro({ accion: 'aceptar_invitacion', detalle: { correo: 'x@y', rol: 'administrador' }, parroquia: null }, sinNadie)).toBe(
-      'Aceptó la invitación de administrador',
-    );
-    expect(fraseRegistro({ accion: 'asignar', detalle: { usuario_id: 'u1' }, parroquia: 'San José' }, persona({ u1: 'Fabricio Ramírez' }))).toBe(
-      'Asignó a Fabricio Ramírez a San José',
-    );
-    expect(fraseRegistro({ accion: 'quitar_acceso', detalle: { usuario_id: 'u1' }, parroquia: 'San José' }, persona({ u1: 'Fabricio Ramírez' }))).toBe(
-      'Quitó el acceso de Fabricio Ramírez a San José',
-    );
-    expect(fraseRegistro({ accion: 'quitar_acceso', detalle: { usuario_id: 'u9' }, parroquia: 'San José' }, sinNadie)).toBe(
-      'Quitó el acceso de una cuenta borrada a San José',
-    );
-    expect(fraseRegistro({ accion: 'anular_invitacion', detalle: { correo: 'p@x' }, parroquia: 'San José' }, sinNadie)).toBe(
-      'Anuló la invitación de p@x a San José',
-    );
-    expect(fraseRegistro({ accion: 'crear_parroquia', detalle: { slug: 's', nombre: 'Santa Ana' }, parroquia: null }, sinNadie)).toBe('Creó Santa Ana');
-    expect(fraseRegistro({ accion: 'desactivar', detalle: { slug: 's', nombre: 'Viejo' }, parroquia: 'Santa Lucía' }, sinNadie)).toBe('Desactivó Santa Lucía');
-    expect(fraseRegistro({ accion: 'reactivar', detalle: {}, parroquia: 'Santa Lucía' }, sinNadie)).toBe('Reactivó Santa Lucía');
-    expect(fraseRegistro({ accion: 'cambiar_visible', detalle: { nombre: 'X', visible: true }, parroquia: 'Santa Lucía' }, sinNadie)).toBe(
-      'Mostró Santa Lucía en la app',
-    );
-    expect(fraseRegistro({ accion: 'cambiar_visible', detalle: { nombre: 'X', visible: false }, parroquia: 'Santa Lucía' }, sinNadie)).toBe(
-      'Quitó Santa Lucía de la app',
-    );
-    expect(fraseRegistro({ accion: 'cambiar_visible', detalle: { nombre: 'X', visible: true }, parroquia: null }, sinNadie)).toBe('Mostró X en la app');
-  });
-  it('una parroquia borrada sin nombre en el detalle', () => {
-    expect(fraseRegistro({ accion: 'desactivar', detalle: {}, parroquia: null }, sinNadie)).toBe('Desactivó una parroquia eliminada');
+  it('una frase por acción, sin la parroquia (tiene su columna)', () => {
+    const f = (accion: string, detalle: Record<string, unknown> = {}, quien: (id: string) => string | null = sinNadie) => fraseRegistro({ accion, detalle }, quien);
+    const fabricio = persona({ u1: 'Fabricio Ramírez' });
+    expect(f('publicar', { numero: 4 })).toBe('Publicó la versión 4');
+    expect(f('restaurar', { numero: 2, nuevo: 5 })).toBe('Volvió a la versión 2 y la publicó como versión 5');
+    expect(f('invitar', { correo: 'maria.lopez@correo.com' })).toBe('Invitó a maria.lopez@correo.com');
+    expect(f('aceptar_invitacion', { correo: 'x@y', rol: 'coordinador' })).toBe('Aceptó la invitación');
+    expect(f('aceptar_invitacion', { correo: 'x@y', rol: 'administrador' })).toBe('Aceptó la invitación de administrador');
+    expect(f('asignar', { usuario_id: 'u1' }, fabricio)).toBe('Asignó a Fabricio Ramírez');
+    expect(f('quitar_acceso', { usuario_id: 'u1' }, fabricio)).toBe('Quitó el acceso de Fabricio Ramírez');
+    expect(f('quitar_acceso', { usuario_id: 'u9' })).toBe('Quitó el acceso de una cuenta borrada');
+    expect(f('anular_invitacion', { correo: 'p@x' })).toBe('Anuló la invitación de p@x');
+    expect(f('crear_parroquia', { slug: 's', nombre: 'Santa Ana' })).toBe('Creó la parroquia');
+    expect(f('desactivar', { slug: 's', nombre: 'Viejo' })).toBe('Desactivó la parroquia');
+    expect(f('reactivar')).toBe('Reactivó la parroquia');
+    expect(f('cambiar_visible', { nombre: 'X', visible: true })).toBe('Mostró la parroquia en la app');
+    expect(f('cambiar_visible', { nombre: 'X', visible: false })).toBe('Quitó la parroquia de la app');
   });
   it('una acción desconocida se devuelve tal cual', () => {
-    expect(fraseRegistro({ accion: 'otra_cosa', detalle: {}, parroquia: 'X' }, sinNadie)).toBe('otra_cosa');
+    expect(fraseRegistro({ accion: 'otra_cosa', detalle: {} }, sinNadie)).toBe('otra_cosa');
+  });
+});
+
+describe('parroquiaRegistro (columna Parroquia)', () => {
+  it('el nombre actual; borrada, el del detalle; sin nombre, «Parroquia eliminada»; «—» si no es de ninguna', () => {
+    expect(parroquiaRegistro({ accion: 'publicar', detalle: { nombre: 'Viejo' }, parroquia: 'Santa Lucía' })).toBe('Santa Lucía');
+    expect(parroquiaRegistro({ accion: 'crear_parroquia', detalle: { nombre: 'Santa Ana' }, parroquia: null })).toBe('Santa Ana');
+    expect(parroquiaRegistro({ accion: 'desactivar', detalle: {}, parroquia: null })).toBe('Parroquia eliminada');
+    expect(parroquiaRegistro({ accion: 'aceptar_invitacion', detalle: { rol: 'administrador' }, parroquia: null })).toBe('—');
+    expect(parroquiaRegistro({ accion: 'aceptar_invitacion', detalle: { rol: 'coordinador' }, parroquia: null })).toBe('Parroquia eliminada');
   });
 });
 
@@ -71,15 +58,14 @@ describe('chipRegistro', () => {
 });
 
 describe('App y transmisión (3c)', () => {
-  const SJ = 'San José';
   it('frases de la clave y de los ajustes', () => {
-    const f = (accion: string, detalle: Record<string, unknown>) => fraseRegistro({ accion, detalle, parroquia: SJ }, sinNadie);
-    expect(f('cambiar_clave_transmision', { nombre: 'X', cambio: 'guardar' })).toBe('Guardó la clave de transmisión de San José');
-    expect(f('cambiar_clave_transmision', { nombre: 'X', cambio: 'reemplazar' })).toBe('Cambió la clave de transmisión de San José');
-    expect(f('cambiar_clave_transmision', { nombre: 'X', cambio: 'quitar' })).toBe('Quitó la clave de transmisión de San José');
-    expect(f('cambiar_ajustes_app', { campos: ['servidor', 'estiloFinal'] })).toBe('Cambió los ajustes de la app de San José: servidor y pantalla final');
+    const f = (accion: string, detalle: Record<string, unknown>) => fraseRegistro({ accion, detalle }, sinNadie);
+    expect(f('cambiar_clave_transmision', { nombre: 'X', cambio: 'guardar' })).toBe('Guardó la clave de transmisión');
+    expect(f('cambiar_clave_transmision', { nombre: 'X', cambio: 'reemplazar' })).toBe('Cambió la clave de transmisión');
+    expect(f('cambiar_clave_transmision', { nombre: 'X', cambio: 'quitar' })).toBe('Quitó la clave de transmisión');
+    expect(f('cambiar_ajustes_app', { campos: ['servidor', 'estiloFinal'] })).toBe('Cambió los ajustes de la app: servidor y pantalla final');
     expect(f('cambiar_ajustes_app', { campos: ['servidor', 'calidadDefecto', 'estiloFinal'] })).toBe(
-      'Cambió los ajustes de la app de San José: servidor, calidad por defecto y pantalla final',
+      'Cambió los ajustes de la app: servidor, calidad por defecto y pantalla final',
     );
   });
   it('chips grises de Parroquia', () => {

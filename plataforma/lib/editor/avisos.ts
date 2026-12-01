@@ -1,9 +1,9 @@
 // Avisos fijos (F11). Orden como vicaria (`pantallas.js` `avisosPara`), rangos de fechas (Decisión 16)
 // y reordenamiento que numera todos (Decisión 15). Sin React: se prueba sola.
-import { MESES } from '../fecha';
+import { MESES_CORTOS } from '../fecha';
 
 export const MAX_AVISOS = 10;
-const MAX_TEXTO = 200;
+export const MAX_TEXTO = 200;
 
 export interface AvisoFijo {
   texto: string;
@@ -62,23 +62,53 @@ const partes = (iso: string) => {
   const [a, m, d] = iso.split('-').map(Number);
   return { a, m, d };
 };
+/** «8 dic»; con el año si no es el de hoy («8 ene 2027»). */
 const diaMes = (iso: string, hoy: string) => {
   const f = partes(iso);
-  const anio = f.a !== partes(hoy).a ? ` de ${f.a}` : '';
-  return `${f.d} de ${MESES[f.m - 1]}${anio}`;
+  const anio = f.a !== partes(hoy).a ? ` ${f.a}` : '';
+  return `${f.d} ${MESES_CORTOS[f.m - 1]}${anio}`;
 };
 
-/** El rango de fechas de un aviso, como frase (Decisión 16). */
+/** El rango de fechas de un aviso, corto: «22 – 29 nov», «30 nov – 8 dic», «Hasta 8 dic», «Sin fecha». */
 export function textoRango(a: AvisoFijo, hoy: string): string {
-  if (a.hasta && a.hasta < hoy) return `Terminó el ${diaMes(a.hasta, hoy)}`;
-  if (a.desde && a.desde > hoy) {
-    if (!a.hasta) return `Desde el ${diaMes(a.desde, hoy)}`;
+  if (vencido(a, hoy)) return `Terminó el ${diaMes(a.hasta!, hoy)}`;
+  const rango = textoFechas(a, hoy);
+  return venceHoy(a, hoy) ? `${rango} · vence hoy` : rango;
+}
+
+function textoFechas(a: AvisoFijo, hoy: string): string {
+  if (a.desde && a.hasta) {
+    if (a.desde === a.hasta) return diaMes(a.hasta, hoy);
     const d = partes(a.desde);
     const h = partes(a.hasta);
-    if (d.a === h.a && d.m === h.m) return `Del ${d.d} al ${diaMes(a.hasta, hoy)}`;
-    return `Del ${diaMes(a.desde, hoy)} al ${diaMes(a.hasta, hoy)}`;
+    if (d.a === h.a && d.m === h.m) return `${d.d} – ${diaMes(a.hasta, hoy)}`;
+    return `${diaMes(a.desde, hoy)} – ${diaMes(a.hasta, hoy)}`;
   }
-  return a.hasta ? `Hasta el ${diaMes(a.hasta, hoy)}` : 'Sin fecha de fin';
+  if (a.desde) return `Desde ${diaMes(a.desde, hoy)}`;
+  return a.hasta ? `Hasta ${diaMes(a.hasta, hoy)}` : 'Sin fecha';
+}
+
+export function venceHoy(a: AvisoFijo, hoy: string): boolean {
+  return a.hasta === hoy;
+}
+
+/** Lo que se avisa de los encendidos que vencen hoy: «X» vence hoy. Mañana entra «Y». */
+export function avisosQueVencen(lista: AvisoFijo[], hoy: string): string[] {
+  const activos = lista.filter((a) => a.activo !== false);
+  const manana = new Date(`${hoy}T00:00:00Z`);
+  manana.setUTCDate(manana.getUTCDate() + 1);
+  const iso = manana.toISOString().slice(0, 10);
+  const entran = activos.filter((a) => a.desde === iso).map((a) => `«${a.texto}»`);
+  const cola = entran.length ? ` Mañana ${entran.length === 1 ? 'entra' : 'entran'} ${entran.join(', ')}.` : '';
+  return activos.filter((a) => venceHoy(a, hoy)).map((a) => `«${a.texto}» vence hoy.${cola}`);
+}
+
+/** «martes 8 dic 2026»: la fecha de un campo, para leerla de corrido. */
+export function fechaEnPalabras(iso: string): string {
+  const f = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(f.getTime())) return '';
+  const dia = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][f.getUTCDay()];
+  return `${dia} ${f.getUTCDate()} ${MESES_CORTOS[f.getUTCMonth()]} ${f.getUTCFullYear()}`;
 }
 
 export function vencido(a: AvisoFijo, hoy: string): boolean {

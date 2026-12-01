@@ -1,7 +1,7 @@
 'use client';
 // «Subir imagen» (AB/VicEdGaleria): archivo, descripción, nombre (Decisión 2) y etiqueta. También lo
 // abre «Cambiar» en la imagen de un tipo (F8): la descripción es obligatoria igual.
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   agregarImagenSubida,
   erroresTextosImagen,
@@ -9,6 +9,7 @@ import {
   galeriaLlena,
   MAX_TEXTO_IMAGEN,
   MENSAJE_GALERIA_LLENA,
+  pesoDeArchivo,
 } from '../../../../../lib/editor/galeria';
 import { subirImagen, TIPOS_IMAGEN } from '../../../../../lib/editor/imagen';
 import { Boton } from '../../../../componentes/Boton';
@@ -16,9 +17,12 @@ import { CajaInfo } from '../../../../componentes/CajaInfo';
 import { CampoSelect } from '../../../../componentes/CampoSelect';
 import { CampoTexto } from '../../../../componentes/CampoTexto';
 import { Dialogo } from '../../../../componentes/Dialogo';
+import { Icono } from '../../../../componentes/Icono';
 import { useBorrador } from '../ProveedorBorrador';
+import { AYUDA_ALT, CampoDescripcion, CerrarDialogo } from './CampoDescripcion';
 
-export const AYUDA_ALT = 'Obligatoria. Describe lo que se ve, para quien usa lector de pantalla.';
+export { AYUDA_ALT };
+export const FORMATOS_IMAGEN = 'Se aceptan PNG, JPG, WebP y SVG.';
 export const AYUDA_NOMBRE = 'Para reconocerla en las listas. Si lo dejas vacío, se usa la descripción.';
 export const NOTA_EXIF = 'Al subirla se le quitan los datos ocultos de la foto, como la ubicación (GPS).';
 export const MENSAJE_SIN_ARCHIVO = 'Elige un archivo.';
@@ -41,11 +45,22 @@ export function DialogoSubir({
   galeria.current = borrador.galeria;
   const idArchivo = useId();
   const [archivo, setArchivo] = useState<File | null>(null);
+  // La miniatura del archivo elegido y sus medidas (un SVG puede no traerlas).
+  const [vista, setVista] = useState<string | null>(null);
+  const [medidas, setMedidas] = useState<string | null>(null);
   const [alt, setAlt] = useState('');
   const [nombre, setNombre] = useState('');
   const [etiqueta, setEtiqueta] = useState<string>(etiquetaInicial);
   const [errores, setErrores] = useState<{ archivo?: string; alt?: string; nombre?: string; servidor?: string }>({});
   const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    setMedidas(null);
+    if (!archivo) return setVista(null);
+    const url = URL.createObjectURL(archivo);
+    setVista(url);
+    return () => URL.revokeObjectURL(url);
+  }, [archivo]);
 
   const limpiar = () => {
     setArchivo(null);
@@ -89,46 +104,69 @@ export function DialogoSubir({
 
   return (
     <Dialogo abierto={abierto} titulo="Subir imagen" onCerrar={cerrar} ancho={520}>
-      <label className={errores.archivo ? 'pv-zona-archivo pv-zona-archivo--error' : 'pv-zona-archivo'} htmlFor={idArchivo}>
-        <input
-          id={idArchivo}
-          type="file"
-          accept={TIPOS_IMAGEN}
-          className="pv-zona-archivo-input"
-          aria-describedby={errores.archivo ? `${idArchivo}-error` : undefined}
-          aria-invalid={errores.archivo ? true : undefined}
-          onChange={(e) => {
-            setArchivo(e.target.files?.[0] ?? null);
-            setErrores((x) => ({ ...x, archivo: undefined }));
-          }}
-        />
-        <strong className="pv-zona-archivo-nombre">{archivo ? archivo.name : 'Elegir archivo'}</strong>
-        <span>PNG, JPG, WebP o SVG</span>
-      </label>
+      <div className="pv-imagen-cabeza">
+        <label className={`pv-imagen-cuadro pv-zona-archivo${vista ? '' : ' pv-zona-archivo--vacia'}${errores.archivo ? ' pv-zona-archivo--error' : ''}`} htmlFor={idArchivo}>
+          <input
+            id={idArchivo}
+            type="file"
+            accept={TIPOS_IMAGEN}
+            className="pv-zona-archivo-input"
+            aria-label={archivo ? `Archivo: ${archivo.name}. Elegir otro` : 'Elegir archivo'}
+            aria-describedby={[`${idArchivo}-datos`, errores.archivo && `${idArchivo}-error`].filter(Boolean).join(' ')}
+            aria-invalid={errores.archivo ? true : undefined}
+            onChange={(e) => {
+              setArchivo(e.target.files?.[0] ?? null);
+              setErrores((x) => ({ ...x, archivo: undefined }));
+            }}
+          />
+          {vista ? (
+            <img
+              alt=""
+              src={vista}
+              onLoad={(e) => {
+                const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                setMedidas(w && h ? `${w} × ${h}` : null);
+              }}
+            />
+          ) : (
+            <span className="pv-imagen-cuadro-texto">
+              <Icono nombre="upload" />
+              Elegir archivo
+            </span>
+          )}
+        </label>
+        <div className="pv-imagen-campos">
+          <CampoTexto id="subir-nombre" etiqueta="Nombre (opcional)" ayuda={AYUDA_NOMBRE} value={nombre} error={errores.nombre} maxLength={MAX_TEXTO_IMAGEN}
+            onChange={(e) => {
+              setNombre(e.target.value);
+              if (!erroresTextosImagen({ alt: 'x', nombre: e.target.value }).nombre) setErrores((x) => ({ ...x, nombre: undefined }));
+            }}
+          />
+          <CampoSelect id="subir-etiqueta" etiqueta="Etiqueta" value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)}>
+            {ETIQUETAS_GALERIA.map((e) => (
+              <option key={e.valor} value={e.valor}>
+                {e.texto}
+              </option>
+            ))}
+          </CampoSelect>
+        </div>
+      </div>
       {errores.archivo && (
-        <span id={`${idArchivo}-error`} className="pv-campo-error pv-zona-archivo-error">
+        <span id={`${idArchivo}-error`} className="pv-campo-error">
+          <Icono nombre="alert" tamano={14} />
           {errores.archivo}
         </span>
       )}
-      <CampoTexto id="subir-alt" etiqueta="Descripción (alt)" ayuda={AYUDA_ALT} value={alt} error={errores.alt} maxLength={MAX_TEXTO_IMAGEN}
-        onChange={(e) => {
-          setAlt(e.target.value);
-          if (!erroresTextosImagen({ alt: e.target.value, nombre: '' }).alt) setErrores((x) => ({ ...x, alt: undefined }));
+      <CampoDescripcion id="subir-alt" valor={alt} error={errores.alt}
+        onCambiar={(v) => {
+          setAlt(v);
+          if (!erroresTextosImagen({ alt: v, nombre: '' }).alt) setErrores((x) => ({ ...x, alt: undefined }));
         }}
       />
-      <CampoTexto id="subir-nombre" etiqueta="Nombre (opcional)" ayuda={AYUDA_NOMBRE} value={nombre} error={errores.nombre} maxLength={MAX_TEXTO_IMAGEN}
-        onChange={(e) => {
-          setNombre(e.target.value);
-          if (!erroresTextosImagen({ alt: 'x', nombre: e.target.value }).nombre) setErrores((x) => ({ ...x, nombre: undefined }));
-        }}
-      />
-      <CampoSelect id="subir-etiqueta" etiqueta="Etiqueta" value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)}>
-        {ETIQUETAS_GALERIA.map((e) => (
-          <option key={e.valor} value={e.valor}>
-            {e.texto}
-          </option>
-        ))}
-      </CampoSelect>
+      <span id={`${idArchivo}-datos`} className="pv-campo-ayuda pv-imagen-datos">
+        {archivo && `${[archivo.name, medidas, pesoDeArchivo(archivo.size)].filter(Boolean).join(' · ')}. `}
+        {FORMATOS_IMAGEN}
+      </span>
       <CajaInfo>{NOTA_EXIF}</CajaInfo>
       {errores.servidor && (
         <div className="pv-alerta" role="alert">
@@ -136,13 +174,15 @@ export function DialogoSubir({
         </div>
       )}
       <div className="pv-dialogo-acciones">
-        <Boton variante="secundario" onClick={cerrar}>
+        <Boton variante="fantasma" onClick={cerrar}>
           Cancelar
         </Boton>
         <Boton ocupado={ocupado} onClick={() => void subir()}>
-          {ocupado ? 'Subiendo…' : 'Subir'}
+          <Icono nombre="upload" />
+          {ocupado ? 'Subiendo…' : 'Subir imagen'}
         </Boton>
       </div>
+      <CerrarDialogo onCerrar={cerrar} />
     </Dialogo>
   );
 }

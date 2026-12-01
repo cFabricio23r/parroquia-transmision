@@ -148,26 +148,28 @@ try {
   igual(await boton().getAttribute('aria-disabled'), 'false', 'al quedar «Guardado», el botón se desbloquea');
 
   console.log('Estructura');
-  igual(await pagina.locator('main h1').textContent(), 'Revisar y publicar', 'h1 «Revisar y publicar»');
+  igual(await pagina.locator('main h1').textContent(), 'Publicar', 'h1 «Publicar»');
   igual(
     (await pagina.locator('main h2:visible').allTextContents()).join('|'),
-    'Antes de publicar|Qué se publica|Versiones publicadas|Links para OBS',
-    'los cuatro h2',
+    'Revisión|Qué se publica|Publicar la versión 1|Versiones publicadas|Links para OBS',
+    'los cinco h2',
   );
-  igual(
-    await pagina.locator('header.pv-encabezado').getByRole('link', { name: 'Revisar y publicar' }).getAttribute('aria-current'),
-    'page',
-    'en Publicar, el botón «Revisar y publicar» de la barra es la página actual',
-  );
+  // En Publicar la barra no ofrece «Revisar y publicar»: ya se está ahí.
+  igual(await pagina.locator('header.pv-encabezado').getByRole('link', { name: 'Revisar y publicar' }).count(), 0, 'en Publicar la barra no repite «Revisar y publicar»');
   igual(
     await pagina.locator('nav[aria-label="Secciones del editor"] a[aria-current="page"]').count(),
     0,
     'y ningún ítem del menú queda marcado como actual',
   );
-  revisar(await pagina.locator('.pv-publicar-revision-fila', { hasText: 'Todo listo' }).isVisible(), 'la fila «Todo listo»');
+  revisar(await pagina.locator('.pv-publicar-revision-fila', { hasText: 'No hay nada que corregir.' }).isVisible(), 'la fila «No hay nada que corregir.»');
   revisar(await pagina.getByText('Es la primera versión: se publica todo lo que configuraste.').isVisible(), '«Es la primera versión…»');
   revisar(await pagina.getByText('Todavía no has publicado ninguna versión.').isVisible(), 'sin versiones todavía');
-  igual(await pagina.locator('.pv-publicar-izquierda').evaluate((e) => e.getBoundingClientRect().width), 640, 'columna izquierda de 640 px');
+  {
+    const caja = (s) => pagina.locator(s).evaluate((e) => e.getBoundingClientRect().toJSON());
+    const izq = await caja('.pv-publicar-izquierda');
+    const der = await caja('.pv-publicar-derecha');
+    revisar(izq.top === der.top && der.left > izq.right, 'dos columnas: la revisión a la izquierda, las versiones a la derecha');
+  }
 
   console.log('Publicar');
   await boton().click();
@@ -175,14 +177,14 @@ try {
   revisar(true, 'status «Publicaste la versión 1.»');
   igual(JSON.stringify(await numeros(P.id)), '[1]', 'quedó la versión 1');
   await filaVersion(1).waitFor();
-  const texto1 = await filaVersion(1).locator('.pv-publicar-version-texto').textContent();
-  revisar(new RegExp(`^${P.correo.replace(/[.]/g, '\\.')} · hoy \\d{2}:\\d{2}$`).test(texto1), `«v1» con «<correo> · hoy HH:MM» (${texto1})`);
+  const texto1 = (await filaVersion(1).locator('.pv-publicar-version-texto > span').allTextContents()).join(' / ');
+  revisar(new RegExp(`^Hoy, .* [ap][.] m[.] / ${P.correo.replace(/[.]/g, '\\.')}$`).test(texto1), `«v1» con «Hoy, H:MM p. m.» y quién debajo (${texto1})`);
   await estado.filter({ hasText: 'Las pantallas todavía no la tienen.' }).waitFor();
   revisar(true, 'con las pantallas en 404 lo dice');
   enPantallas = 1;
   await pagina.getByRole('button', { name: 'Comprobar de nuevo' }).click();
-  await filaVersion(1).locator('.pv-chip', { hasText: 'En OBS ahora' }).waitFor();
-  revisar(true, 'v1 lleva «En OBS ahora»');
+  await filaVersion(1).locator('.pv-chip', { hasText: 'En uso' }).waitFor();
+  revisar(true, 'v1 lleva «En uso»');
   igual(await filaVersion(1).getByRole('button', { name: 'Volver a la versión 1' }).count(), 0, 'y no lleva «Volver a esta»');
   igual(await pagina.getByRole('button', { name: 'Comprobar de nuevo' }).count(), 0, 'ya llegó: no hay «Comprobar de nuevo»');
   // Revisión fix2: el botón desaparece al llegar la versión; el foco no se cae al <body>, va a la línea de estado.
@@ -207,8 +209,11 @@ try {
   await esperarGuardado(pagina);
   await irAPublicar();
   igual(await pagina.locator('#pv-publicar-cambia').textContent(), 'Qué cambia respecto a la versión 1', 'h2 «Qué cambia respecto a la versión 1»');
-  igual((await pagina.locator('.pv-publicar-cambios li').allTextContents()).join('|'), 'Identidad: lugar', 'la frase de Identidad');
-  igual(await pagina.locator('.pv-chip-borrador').textContent(), 'Borrador · 1 cambio sin publicar', 'chip «Borrador · 1 cambio sin publicar»');
+  const filaCambio = pagina.locator('.pv-publicar-cambios li');
+  igual((await filaCambio.locator('.pv-fila-textos > span').allTextContents()).join('|'), 'Identidad|Lugar', 'la fila de Identidad dice qué cambió');
+  igual(await filaCambio.getByRole('link', { name: 'Ver Identidad' }).getAttribute('href'), `/editor/p/${P.slug}/identidad`, 'con «Ver», que lleva a la sección');
+  revisar(await pagina.getByText('1 cambio en 1 sección.').isVisible(), '«1 cambio en 1 sección.»');
+  igual(await pagina.locator('.pv-chip-borrador').textContent(), '1 cambio sin publicar', 'chip «1 cambio sin publicar»');
   igual(await boton().textContent(), 'Publicar versión 2', '«Publicar versión 2»');
   await boton().click();
   await estado.filter({ hasText: 'Publicaste la versión 2.' }).waitFor({ timeout: 15_000 });
@@ -229,15 +234,18 @@ try {
   console.log('Volver a esta');
   enPantallas = 8;
   await pagina.getByRole('button', { name: 'Comprobar de nuevo' }).click();
-  await filaVersion(8).locator('.pv-chip', { hasText: 'En OBS ahora' }).waitFor();
+  await filaVersion(8).locator('.pv-chip', { hasText: 'En uso' }).waitFor();
   const volver1 = pagina.getByRole('button', { name: 'Volver a la versión 1' });
-  igual(await estilo(volver1, 'text-decoration-line'), 'underline', '«Volver a esta» subrayado');
   {
     // Revisión fix2: zona de toque de 44 px sin agrandar la fila.
-    const caja = await volver1.boundingBox();
-    revisar(Boolean(caja && caja.height >= 44), `«Volver a esta» con 44 px de alto para tocar (mide ${caja?.height})`);
-    const alto = await filaVersion(1).evaluate((e) => e.getBoundingClientRect().height);
-    revisar(alto <= 58, `la fila de la versión no crece: unos 57 px como antes (mide ${alto})`);
+    const toque = await volver1.evaluate((e) => {
+      const s = getComputedStyle(e, '::after');
+      return e.getBoundingClientRect().height - parseFloat(s.top) - parseFloat(s.bottom);
+    });
+    revisar(toque >= 44, `«Volver a esta» con 44 px de alto para tocar (mide ${toque})`);
+    // El alto lo pone el texto (un correo largo se parte), no el botón.
+    const sobra = await filaVersion(1).evaluate((e) => e.getBoundingClientRect().height - e.querySelector('.pv-fila-textos').getBoundingClientRect().height);
+    revisar(sobra <= 26, `la fila de la versión no crece por el botón (le sobran ${sobra})`);
   }
   await volver1.click();
   const dialogo = pagina.getByRole('dialog', { name: 'Volver a la versión 1' });

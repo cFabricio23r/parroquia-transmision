@@ -7,10 +7,10 @@ describe('textoGuardado', () => {
     expect(textoGuardado('guardado')).toBe('Guardado');
     expect(textoGuardado('pendiente')).toBe('Guardando…');
     expect(textoGuardado('guardando')).toBe('Guardando…');
-    expect(textoGuardado('rechazado')).toBe('Sin guardar');
+    expect(textoGuardado('rechazado')).toBe('Cambios sin guardar');
   });
   it('un formulario sin guardar gana sobre «Guardado»', () => {
-    expect(textoGuardado('guardado', true)).toBe('Sin guardar');
-    expect(textoGuardado('guardando', true)).toBe('Sin guardar');
+    expect(textoGuardado('guardado', true)).toBe('Cambios sin guardar');
+    expect(textoGuardado('guardando', true)).toBe('Cambios sin guardar');
   });
 });

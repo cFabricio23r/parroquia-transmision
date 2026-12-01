@@ -16,6 +16,13 @@ html[data-st-tema="claro"] {
   --pv-primario: #0B4EA2;
   --pv-primario-encima: #093F85;
   --pv-sobre-primario: #FFFFFF;
+  --pv-encabezado: #FFFFFF;
+  --pv-ver-logo-oscuro: none;
+  --pv-ver-logo-claro: block;
+  --pv-perilla: #FFFFFF;
+  --pv-dialogo: #FFFFFF;
+  --pv-dialogo-borde: #D9E7F5;
+  --pv-sombra-segmento: rgba(0,0,0,.2);
   --pv-primario-suave: #DFF4FC;
   --pv-primario-texto: #0B4EA2;
   --pv-info-fondo: #DFF4FC;
@@ -45,10 +52,9 @@ html[data-st-tema="claro"] {
   --pv-vivo: #D92D20;
 
   /* Iguales en los dos modos: se resuelven con las variables de arriba. */
-  --pv-encabezado: var(--pv-superficie);
   --pv-encabezado-sub: var(--pv-texto-suave);
-  --pv-avatar: var(--pv-primario);
-  --pv-menu-activo: var(--pv-primario-suave);
+  --pv-avatar: var(--pv-primario-suave);
+  --pv-menu-activo: var(--pv-superficie-2);
 
   /* Las marcas (Visor, isotipo, crédito: app/componentes/Marcas.tsx) leen las variables --st- de la página
      de inicio. En el editor apuntan a las --pv-, y así siguen el modo. En la página de inicio `.sitio`
@@ -87,6 +93,13 @@ html[data-st-tema="claro"] {
     --pv-primario: #61C2E6;
     --pv-primario-encima: #84D1EE;
     --pv-sobre-primario: #051733;
+    --pv-encabezado: #061224;
+    --pv-ver-logo-oscuro: block;
+    --pv-ver-logo-claro: none;
+    --pv-perilla: #FFFFFF;
+    --pv-dialogo: #122543;
+    --pv-dialogo-borde: #4A6796;
+    --pv-sombra-segmento: rgba(0,0,0,.2);
     --pv-primario-suave: #0F3050;
     --pv-primario-texto: #7CCDEC;
     --pv-info-fondo: #0F3050;
@@ -130,6 +143,13 @@ html[data-st-tema="oscuro"] {
   --pv-primario: #61C2E6;
   --pv-primario-encima: #84D1EE;
   --pv-sobre-primario: #051733;
+  --pv-encabezado: #061224;
+  --pv-ver-logo-oscuro: block;
+  --pv-ver-logo-claro: none;
+  --pv-perilla: #FFFFFF;
+  --pv-dialogo: #122543;
+  --pv-dialogo-borde: #4A6796;
+  --pv-sombra-segmento: rgba(0,0,0,.2);
   --pv-primario-suave: #0F3050;
   --pv-primario-texto: #7CCDEC;
   --pv-info-fondo: #0F3050;
@@ -158,4 +178,65 @@ html[data-st-tema="oscuro"] {
   --pv-iso-b: #F1F6FB;
   --pv-vivo: #FF5449;
   color-scheme: dark;
+}
+
+/* El panel de marca de las pantallas de acceso: siempre oscuro, aunque la página esté en claro. */
+.pv-siempre-oscuro {
+  --pv-fondo: #061224;
+  --pv-superficie: #0C1B33;
+  --pv-superficie-2: #122543;
+  --pv-texto: #F1F6FB;
+  --pv-texto-medio: #C9D6E6;
+  --pv-texto-suave: #9DB0C8;
+  --pv-borde: #1C3155;
+  --pv-borde-fuerte: #4A6796;
+  --pv-primario: #61C2E6;
+  --pv-primario-encima: #84D1EE;
+  --pv-sobre-primario: #051733;
+  --pv-encabezado: #061224;
+  --pv-ver-logo-oscuro: block;
+  --pv-ver-logo-claro: none;
+  --pv-perilla: #FFFFFF;
+  --pv-dialogo: #122543;
+  --pv-dialogo-borde: #4A6796;
+  --pv-sombra-segmento: rgba(0,0,0,.2);
+  --pv-primario-suave: #0F3050;
+  --pv-primario-texto: #7CCDEC;
+  --pv-info-fondo: #0F3050;
+  --pv-info-texto: #7CCDEC;
+  --pv-miniatura: #122543;
+  --pv-campo-lectura: #122543;
+  --pv-interruptor-apagado: #4A6796;
+  --pv-verde: #4FCB97;
+  --pv-verde-chip: #0C2A2A;
+  --pv-verde-chip-texto: #4FCB97;
+  --pv-ambar: #F0A04A;
+  --pv-ambar-oscuro: #F0A04A;
+  --pv-ambar-chip: #2B2114;
+  --pv-ambar-chip-texto: #F0A04A;
+  --pv-rojo: #FF8F88;
+  --pv-rojo-texto: #FF8F88;
+  --pv-rojo-borde: #6B2A2A;
+  --pv-rojo-fondo: #33161C;
+  --pv-gris: #4A6796;
+  --pv-gris-chip: #122543;
+  --pv-gris-chip-texto: #C9D6E6;
+  --pv-velo: rgba(2,8,20,.74);
+  --pv-sombra-acceso: 0 16px 40px -12px rgba(2,8,20,.7), inset 0 1px 0 rgba(255,255,255,.05);
+  --pv-sombra-dialogo: 0 24px 60px rgba(2,8,20,.8);
+  --pv-iso-a: #F1F6FB;
+  --pv-iso-b: #F1F6FB;
+  --pv-vivo: #FF5449;
+  color-scheme: dark;
+  --pv-encabezado-sub: var(--pv-texto-suave);
+  --pv-acceso-fondo: #051733;
+  --pv-acceso-franja-2: #0B4EA2;
+  --st-primario: var(--pv-primario);
+  --st-tinta: var(--pv-texto);
+  --st-tinta-media: var(--pv-texto-medio);
+  --st-tinta-suave: var(--pv-texto-suave);
+  --st-linea-2: var(--pv-borde-fuerte);
+  --st-vivo: var(--pv-vivo);
+  --st-iso-a: var(--pv-iso-a);
+  --st-iso-b: var(--pv-iso-b);
 }

@@ -63,6 +63,19 @@ export function filtrar<T extends Partial<ImagenGaleria>>(lista: T[], valor: str
   return lista.filter((im) => Array.isArray(im.etiquetas) && im.etiquetas.includes(valor));
 }
 
+const sinTildes = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/** Las imágenes cuyo nombre (el que se ve) tiene el texto, sin distinguir mayúsculas ni tildes. */
+export function buscarPorNombre<T extends Partial<ImagenGaleria>>(lista: T[], texto: string): T[] {
+  const buscado = sinTildes(texto);
+  return buscado ? lista.filter((im) => sinTildes(nombreDeImagen(im)).includes(buscado)) : lista;
+}
+
+/** «412 KB» o «1,2 MB». */
+export function pesoDeArchivo(bytes: number): string {
+  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 type Objeto = Record<string, unknown>;
 const objeto = (v: unknown): Objeto => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Objeto) : {});
 

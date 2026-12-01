@@ -13,7 +13,7 @@ import { Grupo } from '../../app/componentes/Grupo';
 import { MarcoAcceso } from '../../app/componentes/MarcoAcceso';
 import { NOTA_MENU } from '../../app/editor/p/[slug]/MarcoEditor';
 import { TEXTO_APP } from '../../app/editor/p/[slug]/app-y-transmision/SeccionAppTransmision';
-import { ListaTitulosCamara } from '../../app/editor/p/[slug]/rotulos/ListaTitulosCamara';
+import { GrupoTitulos } from '../../app/editor/p/[slug]/titulos/SeccionTitulos';
 
 const html = (e: ReactElement) => renderToStaticMarkup(e);
 const raizApp = fileURLToPath(new URL('../../app/', import.meta.url));
@@ -54,12 +54,12 @@ describe('C · conteos con su unidad para lectores de pantalla', () => {
   it('Galería, Avisos y Títulos en cámara dicen qué cuentan', () => {
     expect(leer('editor/p/[slug]/galeria/SeccionGaleria.tsx')).toMatch(/<Conteo texto=\{textoConteoGaleria\(imagenes\.length\)\} unidad="imágenes" \/>/);
     expect(leer('editor/p/[slug]/avisos/SeccionAvisos.tsx')).toMatch(/<Conteo texto=\{textoConteoAvisos\(lista\.length\)\} unidad="avisos" \/>/);
-    const h = html(<ListaTitulosCamara titulos={['1ª Semana de Adviento']} onCambiar={nada} />);
+    const h = html(<GrupoTitulos titulos={['1ª Semana de Adviento']} onCambiar={nada} />);
     expect(h).toContain('<span class="pv-conteo">1 de 12<span class="pv-solo-lectores"> títulos</span></span>');
   });
-  it('Títulos en cámara: el conteo va al lado del h2, no adentro (el título se llama solo «Títulos en cámara»)', () => {
-    const h = html(<ListaTitulosCamara titulos={['a', 'b']} onCambiar={nada} />);
-    expect(h).toMatch(/<h2 id="pv-titulos-camara-titulo" class="pv-grupo-titulo">Títulos en cámara<\/h2><span class="pv-conteo">2 de 12/);
+  it('Títulos en cámara: el conteo va al lado del h2, no adentro (el título se llama solo «Títulos»)', () => {
+    const h = html(<GrupoTitulos titulos={['a', 'b']} onCambiar={nada} />);
+    expect(h).toMatch(/<h2 id="pv-titulos-camara-titulo" class="pv-grupo-titulo">Títulos<\/h2><span class="pv-conteo">2 de 12/);
   });
   it('Grupo: `junto` se dibuja como hermano del título, en la misma fila', () => {
     const h = html(
@@ -104,9 +104,7 @@ describe('D · «Saltar al contenido»', () => {
 
 describe('E · la nota del menú no contradice a App y transmisión', () => {
   it('dice que se guarda al tocar Guardar', () => {
-    expect(NOTA_MENU).toBe(
-      'Todo se guarda solo como borrador. En OBS no cambia nada hasta que publiques. App y transmisión se guarda al tocar Guardar y no necesita Publicar.',
-    );
+    expect(NOTA_MENU).toBe('Todo queda como borrador hasta que publicas.');
     expect(TEXTO_APP).toContain('Se guarda al tocar Guardar');
   });
 });
@@ -116,10 +114,8 @@ describe('G · el nombre de la cuenta', () => {
     const h = html(<Encabezado variante="editor" usuario={{ etiqueta: 'María López · Coordinador', inicial: 'M' }} />);
     expect(h).toMatch(/<a[^>]*class="pv-usuario pv-usuario--editor"[^>]*aria-label="Mi cuenta: María López · Coordinador"[^>]*title="María López · Coordinador"/);
   });
-  it('en el celular, en el editor, queda solo el avatar', () => {
-    expect(enMedia(leer('estilos/marco.css'), 760, '.pv-usuario--editor .pv-usuario-etiqueta')).toMatch(
-      /\.pv-usuario--editor \.pv-usuario-etiqueta \{ display: none; \}/,
-    );
+  it('solo se dibuja el avatar; el nombre no se escribe en la barra', () => {
+    expect(html(<Encabezado variante="editor" usuario={{ etiqueta: 'María López · Coordinador', inicial: 'M' }} />)).not.toContain('>María López');
   });
 });
 
@@ -133,10 +129,10 @@ describe('A · zonas de toque de 44 px en el celular', () => {
   it('el botón de solo ícono, los botones compactos y el desplegable de color', () => {
     expect(enMedia(marco, 720, '.pv-boton-icono')).toMatch(/\.pv-boton-icono \{ width: 44px; \}/);
     expect(enMedia(componentes, 720, '.pv-boton--compacto')).toMatch(/\.pv-boton--compacto \{ min-height: 44px; \}/);
-    expect(enMedia(leer('estilos/editor-estilo.css'), 720, '.pv-color-select')).toMatch(/\.pv-color-select,\s*\.pv-color-input \{ min-height: 44px; \}/);
+    expect(enMedia(leer('estilos/fiel-pantallas.css'), 720, '.pv-color-select')).toMatch(/\.pv-color-select,\s*\.pv-color-input \{ min-height: 44px; \}/);
   });
   it('«Olvidé mi contraseña»: 44 px de alto sin mover lo de alrededor', () => {
-    expect(marco).toMatch(/\.pv-centro > \.pv-enlace \{ display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; \}/);
+    expect(marco).toMatch(/\.pv-acceso-clave > \.pv-enlace \{ display: inline-flex; align-items: center; min-height: 44px; \}/);
   });
 });
 
@@ -148,15 +144,15 @@ describe('B · el estado del guardado se ve en el celular', () => {
 
 describe('H · Semana: lo saltado se lee', () => {
   it('sin opacidad (bajaba el contraste a 3,6:1); lo tachado sigue diciendo «saltada»', () => {
-    const semana = leer('editor/p/[slug]/semana/semana.css');
-    expect(semana).not.toMatch(/\.sem-item--saltada \.sem-item-texto \{\s*opacity/);
-    expect(semana).toMatch(/\.sem-item--saltada \.sem-item-linea \{ text-decoration: line-through;/);
+    const semana = leer('estilos/fiel-semana.css');
+    expect(semana).not.toMatch(/\.sem-tx--saltada[^{]*\{[^}]*opacity/);
+    expect(semana).toMatch(/\.sem-tx--saltada \.sem-tx-titulo \{ text-decoration: line-through;/);
   });
 });
 
 describe('I · títulos de grupo del menú y el nombre de la app', () => {
-  it('los títulos de grupo van en 12 px', () => {
-    expect(leer('estilos/marco.css')).toMatch(/\.pv-menu-grupo \{\s*padding: 16px 12px 6px;\s*font-size: 12px;/);
+  it('los títulos de grupo van en 11 px (tablero W-resumen), el mínimo del diseño', () => {
+    expect(leer('estilos/marco.css')).toMatch(/\.pv-menu-grupo \{ font-size: 11px;/);
   });
   it('«Parroquia en Vivo», con mayúscula, en la entrada de App y transmisión', () => {
     expect(TEXTO_APP).toContain('la app Parroquia en Vivo');
@@ -168,8 +164,8 @@ describe('J · limpieza', () => {
   const todoElCss = ['base', 'componentes', 'marco', 'editor-marco', 'editor-estilo', 'facebook', 'publicar', 'admin'].map((n) => leer(`estilos/${n}.css`)).join('\n');
   it('«Video y pantalla final» se acomoda por clase, no por su aria-label', () => {
     expect(leer('estilos/facebook.css')).not.toContain('aria-label=');
-    expect(leer('estilos/facebook.css')).toContain('.pv-app-video > .pv-app-pila {');
-    expect(leer('editor/p/[slug]/app-y-transmision/SeccionAppTransmision.tsx')).toMatch(/etiqueta="Video y pantalla final" relleno=\{22\} className="pv-app-video"/);
+    expect(leer('estilos/fiel-semana.css')).not.toContain('aria-label=');
+    expect(leer('editor/p/[slug]/app-y-transmision/SeccionAppTransmision.tsx')).toContain('<Grupo id="apt-video" titulo="Video y pantalla final">');
   });
   it('sin reglas muertas ni repetidas', () => {
     expect(editor).not.toContain('.pv-fila-titulo');

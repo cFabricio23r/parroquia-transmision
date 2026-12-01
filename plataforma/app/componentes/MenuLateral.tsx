@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
+import { Icono, type NombreIcono } from './Icono';
 import { Credito } from './Marcas';
 import { PuntoEstado, type Estado } from './PuntoEstado';
 
 export interface ItemMenu {
   href: string;
   texto: string;
+  icono?: NombreIcono;
   estado?: Estado;
   actual?: boolean;
   /** Título del grupo al que pertenece. Los ítems seguidos con el mismo grupo van bajo ese título; sin grupo, sueltos. */
@@ -15,8 +17,10 @@ export interface ItemMenu {
 function Item({ item }: { item: ItemMenu }) {
   return (
     <Link href={item.href} className="pv-menu-item" aria-current={item.actual ? 'page' : undefined}>
-      {item.texto}
-      {item.estado && <PuntoEstado estado={item.estado} />}
+      {item.icono && <Icono nombre={item.icono} />}
+      <span className="pv-menu-item-texto">{item.texto}</span>
+      {/* El punto solo cuando hay algo que atender; el estado se anuncia siempre. */}
+      {item.estado && <PuntoEstado estado={item.estado} soloSiFalta />}
     </Link>
   );
 }
@@ -33,7 +37,7 @@ function tramos(items: ItemMenu[]): { grupo?: string; items: ItemMenu[] }[] {
 }
 
 /**
- * Menú lateral del editor (236 px) con el punto de estado de cada sección. Los ítems con `grupo` van
+ * Menú lateral del editor (248 px) con el ícono de cada sección y un punto en las que falta algo. Los ítems con `grupo` van
  * agrupados bajo su título (un texto, no un enlace). Al pie, la nota (`pie`) y, con `credito`, debajo
  * el crédito con el isotipo.
  */

@@ -8,6 +8,10 @@ import '../estilos/componentes.css';
 import '../estilos/marco.css';
 import '../estilos/editor-marco.css';
 import '../estilos/editor-estilo.css';
+import '../estilos/fiel-parroquia.css';
+import '../estilos/fiel-pantallas.css';
+import '../estilos/fiel-semana.css';
+import '../estilos/fiel-general.css';
 import '../estilos/facebook.css';
 
 export default function EditorLayout({ children }: { children: ReactNode }) {

@@ -1,7 +1,7 @@
 'use client';
-// F7 · Tipos de transmisión (AB/VicEdTipos): la tabla de los comunes (con el grupo de la novena) y
-// los propios, con su interruptor «En el panel», «Textos e imagen» y «+ Nuevo tipo» (plan 4,
-// Decisiones 13–16). Los interruptores escriben enseguida; abrir la página no escribe nada.
+// F7 · Tipos de transmisión (tablero W-tipos): la tabla de los comunes (con el grupo de la novena) y los
+// propios: cuántos rótulos ofrece, con qué empieza, su interruptor «En el panel» y «Textos e imagen»
+// (plan 4, Decisiones 13–16). Los interruptores escriben enseguida; abrir la página no escribe nada.
 import { useMemo } from 'react';
 import {
   conFila,
@@ -10,16 +10,24 @@ import {
   MAX_PROPIOS,
   MENSAJE_MAX_PROPIOS,
   MENSAJE_ULTIMO_TIPO,
+  portadaDeTipo,
   puedeApagar,
+  rotulosEnPanel,
+  TEXTOS_PORTADA,
+  type Portada,
 } from '../../../../../lib/editor/tipos';
 import { Boton } from '../../../../componentes/Boton';
 import { CajaInfo } from '../../../../componentes/CajaInfo';
 import { Chip } from '../../../../componentes/Chip';
+import { Conteo } from '../../../../componentes/Conteo';
+import { Icono } from '../../../../componentes/Icono';
 import { Interruptor } from '../../../../componentes/Interruptor';
 import { Tabla } from '../../../../componentes/Tabla';
+import { CabezaSeccion } from '../CabezaSeccion';
 import { useBorrador } from '../ProveedorBorrador';
 
-export const TEXTO_TIPOS = 'Los que aparecen en el panel al preparar una transmisión. Los apagados no se ven.';
+export const TEXTO_TIPOS = 'Cada tipo trae sus textos, su portada y los rótulos en el orden de la celebración.';
+export const NOTA_APAGAR = 'Apaga los que no uses esta temporada: no se borran.';
 export const NOTA_TIPOS =
   'Los comunes los mantiene Comunicaciones Parroquia Ciudad Arce para todas las parroquias. Si cambias sus textos o su imagen, el cambio es solo para tu parroquia.';
 export const NOTA_PROPIO_SIEMPRE = 'Los tipos propios siempre están en el panel. Para quitarlo, bórralo desde «Textos e imagen».';
@@ -29,15 +37,6 @@ export const textoConteoTipos = (enPanel: number, total: number) => `${enPanel} 
 
 type Objeto = Record<string, unknown>;
 const objeto = (v: unknown): Objeto => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Objeto) : {});
-
-function NombreTipo({ nombre, descripcion }: { nombre: string; descripcion: string }) {
-  return (
-    <>
-      <b className="pv-tipo-nombre">{nombre}</b>
-      <span className="pv-tipo-descripcion">{descripcion}</span>
-    </>
-  );
-}
 
 export function SeccionTipos() {
   const { datos, borrador, cambiar } = useBorrador();
@@ -50,20 +49,39 @@ export function SeccionTipos() {
   // Los propios están siempre en el panel.
   const enPanel = filas.filter((f) => filaEncendida(tipos, f)).length + propios.length;
 
+  const celdas = (id: string, nombre: string, descripcion: string, propio: boolean, portada: Portada, interruptor: React.ReactNode) => [
+    <span key="n" className="pv-tipo-celda">
+      <span className="pv-tipo-linea">
+        <b className="pv-tipo-nombre">{nombre}</b>
+        {propio && <Chip tono="azul">Propio</Chip>}
+      </span>
+      <span className="pv-tipo-descripcion">{descripcion}</span>
+    </span>,
+    <span key="r">
+      {rotulosEnPanel(borrador, id, datos.tiposComunes)}
+      <span className="pv-solo-lectores"> rótulos</span>
+    </span>,
+    <span key="p" className={portada === 'ninguna' ? 'pv-tipo-sin' : undefined}>
+      {TEXTOS_PORTADA[portada]}
+    </span>,
+    interruptor,
+    <Boton key="b" variante="fantasma" compacto href={`${base}/${id}`} aria-label={`Textos e imagen de ${nombre}`}>
+      Textos e imagen
+    </Boton>,
+  ];
+
   const filasTabla = [
     ...filas.map((f) => {
       const activa = filaEncendida(tipos, f);
       const bloqueada = activa && !puedeApagar(tipos, f);
       return {
         clave: f.id,
-        celdas: [
-          <NombreTipo key="n" nombre={f.nombre} descripcion={f.descripcion} />,
-          <Chip key="c" tono="gris">
-            Común
-          </Chip>,
-          <Boton key="b" variante="secundario" compacto anchoCompleto href={`${base}/${f.id}`} aria-label={`Textos e imagen de ${f.nombre}`}>
-            Textos e imagen
-          </Boton>,
+        celdas: celdas(
+          f.id,
+          f.nombre,
+          f.descripcion,
+          false,
+          portadaDeTipo(tipos, f.id),
           <Interruptor
             key="i"
             etiqueta={`Mostrar ${f.nombre} en el panel`}
@@ -72,7 +90,7 @@ export function SeccionTipos() {
             describidoPor={bloqueada ? 'pv-tipos-ultimo' : undefined}
             onCambiar={(v) => cambiar('tipos', conFila(tipos, f, v))}
           />,
-        ],
+        ),
       };
     }),
     ...propios.map((p, i) => {
@@ -80,57 +98,55 @@ export function SeccionTipos() {
       const nombre = typeof p.nombre === 'string' && p.nombre ? p.nombre : clave;
       return {
         clave: `propio:${clave}`,
-        celdas: [
-          <NombreTipo key="n" nombre={nombre} descripcion="Creado por la parroquia." />,
-          <Chip key="c" tono="azul">
-            Propio
-          </Chip>,
-          <Boton key="b" variante="secundario" compacto anchoCompleto href={`${base}/${clave}`} aria-label={`Textos e imagen de ${nombre}`}>
-            Textos e imagen
-          </Boton>,
+        celdas: celdas(
+          clave,
+          nombre,
+          'Creado por la parroquia.',
+          true,
+          portadaDeTipo(tipos, clave),
           <Interruptor key="i" etiqueta={`Mostrar ${nombre} en el panel`} activo bloqueado describidoPor="pv-tipos-propio" onCambiar={() => {}} />,
-        ],
+        ),
       };
     }),
   ];
 
   return (
     <>
-      <div className="pv-tipos-cabeza">
-        <div className="pv-seccion-cabeza">
-          <div className="pv-seccion-titulo-fila">
-            <h1 className="pv-seccion-titulo">Tipos de transmisión</h1>
-            <span className="pv-conteo">{textoConteoTipos(enPanel, filas.length + propios.length)}</span>
-          </div>
-          <p className="pv-seccion-texto">{TEXTO_TIPOS}</p>
-        </div>
-        <div className="pv-tipos-nuevo">
-          {lleno ? (
+      <CabezaSeccion
+        titulo="Tipos de transmisión"
+        chip={<Conteo texto={textoConteoTipos(enPanel, filas.length + propios.length)} />}
+        texto={TEXTO_TIPOS}
+        acciones={
+          lleno ? (
             <>
-              <Boton aria-disabled="true" aria-describedby="pv-tipos-lleno">
-                + Nuevo tipo
-              </Boton>
               <span id="pv-tipos-lleno" className="pv-campo-ayuda">
                 {MENSAJE_MAX_PROPIOS}
               </span>
+              <Boton aria-disabled="true" aria-describedby="pv-tipos-lleno">
+                <Icono nombre="plus" />
+                Nuevo tipo
+              </Boton>
             </>
           ) : (
-            <Boton href={`${base}/nuevo`}>+ Nuevo tipo</Boton>
-          )}
-        </div>
-      </div>
-      <div className="pv-tabla-tipos">
-        <Tabla
-          etiqueta="Tipos de transmisión"
-          columnas={[
-            { titulo: 'Tipo', ancho: 'minmax(0, 1fr)' },
-            { titulo: 'Origen', ancho: '110px' },
-            { titulo: '', ancho: '150px' },
-            { titulo: 'En el panel', ancho: '96px' },
-          ]}
-          filas={filasTabla}
-        />
-      </div>
+            <Boton href={`${base}/nuevo`}>
+              <Icono nombre="plus" />
+              Nuevo tipo
+            </Boton>
+          )
+        }
+      />
+      <Tabla
+        etiqueta="Tipos de transmisión"
+        className="pv-tabla-tipos"
+        columnas={[
+          { titulo: 'Tipo', ancho: 'minmax(0, 1fr)' },
+          { titulo: 'Rótulos', ancho: '110px' },
+          { titulo: 'Empieza con', ancho: '240px' },
+          { titulo: 'En el panel', ancho: '130px' },
+          { titulo: '', ancho: '170px' },
+        ]}
+        filas={filasTabla}
+      />
       <span id="pv-tipos-propio" className="pv-solo-lectores">
         {NOTA_PROPIO_SIEMPRE}
       </span>
@@ -140,7 +156,9 @@ export function SeccionTipos() {
         </p>
       )}
       <div className="pv-tipos-nota">
+        <CajaInfo>{NOTA_APAGAR}</CajaInfo>
         <CajaInfo>{NOTA_TIPOS}</CajaInfo>
+        {propios.length > 0 && <CajaInfo>{NOTA_PROPIO_SIEMPRE}</CajaInfo>}
       </div>
     </>
   );

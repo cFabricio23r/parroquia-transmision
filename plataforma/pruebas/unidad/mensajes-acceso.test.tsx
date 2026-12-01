@@ -13,7 +13,7 @@ const ARTBOARD =
   'C:/Users/fabri/AppData/Local/Temp/claude/4994fda92fe86eb8/33521007-007e-4c0b-a569-8fda59b88293/scratchpad/artifact-files/b51da3ac-1f87-4d4b-9b72-8aba4008a8cb/project/VicAccesoEstados.dc.html';
 
 const TABLA: [string, string][] = [
-  ['Correo o contraseña incorrectos', 'El correo o la contraseña no coinciden. Revísalos, o crea una contraseña nueva.'],
+  ['Correo o contraseña incorrectos', 'Revisa que el correo sea el de tu invitación. Si no recuerdas la contraseña,'],
   ['Contraseña que no sirve', 'Revisa la contraseña: al menos 8 caracteres, y las dos iguales.'],
   ['Muchos intentos', 'Probaste muchas veces seguidas. Espera unos minutos y vuelve a intentar.'],
   ['Sin parroquia asignada', 'Tu cuenta ya no tiene una parroquia asignada. Pídele a Comunicaciones Parroquia Ciudad Arce que te asigne una.'],
@@ -31,7 +31,9 @@ function delArtboard(): [string, string][] {
   // plataforma: donde dice «la Pastoral de Comunicaciones» hoy va «Comunicaciones Parroquia Ciudad Arce».
   // El resto del texto se sigue comparando letra por letra.
   const conNombreDeHoy = (t: string) => t.replace(/ a la Pastoral de Comunicaciones/g, ' a Comunicaciones Parroquia Ciudad Arce');
-  for (const m of fuente.matchAll(re)) pares.push([m[1], conNombreDeHoy(m[2])]);
+  // El del login lo cambió el tablero W-entrar-error del rediseño fiel.
+  const deHoy = (titulo: string, texto: string) => (titulo === TABLA[0][0] ? TABLA[0][1] : conNombreDeHoy(texto));
+  for (const m of fuente.matchAll(re)) pares.push([m[1], deHoy(m[1], m[2])]);
   return pares;
 }
 

@@ -8,6 +8,7 @@ const TITULOS = [
   'Patrono y fiesta',
   'Pantallas',
   'Rótulos y estilo',
+  'Títulos en cámara',
   'Transición',
   'Tipos de transmisión',
   'Galería',
@@ -41,8 +42,24 @@ try {
   await entrar(pagina, P.correo);
   await pagina.goto(`${BASE}/editor/p/${P.slug}`);
   const titulos = await pagina.locator('.pv-resumen-tarjeta .pv-resumen-titulo').allInnerTexts();
-  igual(JSON.stringify(titulos), JSON.stringify(TITULOS), 'hay 9 tarjetas en el orden del menú');
+  igual(JSON.stringify(titulos), JSON.stringify(TITULOS), 'hay 10 secciones en el orden del menú');
   revisar((await tarjeta(pagina, 'Transición').innerText()).includes('Solo el logo · 2 s.'), '«Transición» dice «Solo el logo · 2 s.»');
+  // El progreso: cuántas secciones están listas, y lo primero que falta con su botón.
+  {
+    const avance = pagina.getByRole('progressbar', { name: 'Secciones listas' });
+    const total = await avance.getAttribute('aria-valuemax');
+    const listas = await avance.getAttribute('aria-valuenow');
+    igual(total, '10', 'el progreso cuenta las 10 secciones');
+    igual(await pagina.locator('#pv-resumen-avance').textContent(), `${listas} de 10 secciones listas`, 'y lo dice con letras');
+    igual(await pagina.locator('.pv-segmentos > i').count(), 10, 'una marca por sección');
+    const primero = pagina.locator('.pv-resumen-pendiente');
+    const boton = primero.getByRole('link', { name: /^Ir a / });
+    revisar((await boton.getAttribute('href')).startsWith(`/editor/p/${P.slug}/`), 'lo primero que falta lleva a su sección');
+    revisar((await primero.locator('b').textContent()).trim().length > 0, 'y dice qué falta');
+  }
+  revisar(await pagina.getByRole('region', { name: /^Hoy · / }).or(pagina.locator('#pv-resumen-hoy')).first().isVisible(), 'la tarjeta «Hoy»');
+  igual(await pagina.getByRole('link', { name: 'Ver la semana' }).getAttribute('href'), `/editor/p/${P.slug}/semana`, '«Ver la semana» lleva a la semana');
+  revisar(await pagina.getByRole('complementary', { name: 'Así se ve el Inicio' }).isVisible(), 'la miniatura «Así se ve el Inicio»');
   const galeria = await tarjeta(pagina, 'Galería').innerText();
   revisar(galeria.includes('Falta algo') && galeria.includes('1 imagen sin descripción (alt).'), '«Galería» dice «Falta algo» y «1 imagen sin descripción (alt).»');
   const avisos = await tarjeta(pagina, 'Avisos fijos').innerText();
@@ -105,23 +122,24 @@ try {
   igual(await pagina.locator('.pv-resumen-anuncio').textContent(), 'Link copiado.', 'un status anuncia «Link copiado.»');
 
   console.log('Sin versión publicada');
-  igual(await pagina.getByRole('button', { name: 'Ver la última versión publicada' }).count(), 0, 'sin versión no hay «Ver la última versión publicada»');
-  // Hay dos «Revisar y publicar»: el del Resumen (en el contenido) y, desde el rediseño, el de la barra.
+  igual(await pagina.getByRole('button', { name: 'Ver la versión publicada' }).count(), 0, 'sin versión no hay «Ver la versión publicada»');
+  // «Revisar y publicar» va solo en la barra.
+  igual(await pagina.locator('main').getByRole('link', { name: 'Revisar y publicar' }).count(), 0, 'el contenido no repite «Revisar y publicar»');
   igual(
     await pagina.locator('header.pv-encabezado').getByRole('link', { name: 'Revisar y publicar' }).getAttribute('href'),
     `/editor/p/${P.slug}/publicar`,
     'el «Revisar y publicar» de la barra lleva a /publicar',
   );
-  await pagina.locator('main').getByRole('link', { name: 'Revisar y publicar' }).click();
+  await pagina.locator('header.pv-encabezado').getByRole('link', { name: 'Revisar y publicar' }).click();
   await pagina.waitForURL(`${BASE}/editor/p/${P.slug}/publicar`);
-  revisar(true, 'el «Revisar y publicar» del Resumen lleva a /publicar');
+  revisar(true, 'y al tocarlo se abre /publicar');
 
   console.log('Con versión publicada');
   const V = await prepararParroquia({ config: CONFIG, versiones: [{ numero: 1, config: { ...CONFIG, nombre: 'Nombre de la versión uno' } }] });
   const p2 = await (await navegador.newContext({ viewport: VIEWPORT })).newPage();
   await entrar(p2, V.correo);
   await p2.goto(`${BASE}/editor/p/${V.slug}`);
-  await p2.getByRole('button', { name: 'Ver la última versión publicada' }).click();
+  await p2.getByRole('button', { name: 'Ver la versión publicada' }).click();
   const dialogo = p2.getByRole('dialog', { name: 'Versión 1 publicada' });
   await dialogo.waitFor();
   const marco = dialogo.locator('iframe');
@@ -131,7 +149,7 @@ try {
   revisar(true, 'el iframe muestra el nombre de la versión publicada');
   await dialogo.getByRole('button', { name: 'Cerrar' }).click();
   revisar(!(await dialogo.isVisible()), '«Cerrar» cierra el diálogo');
-  await p2.getByRole('button', { name: 'Ver la última versión publicada' }).click();
+  await p2.getByRole('button', { name: 'Ver la versión publicada' }).click();
   await dialogo.waitFor();
   await p2.keyboard.press('Escape');
   revisar(!(await dialogo.isVisible()), 'Esc cierra el diálogo');

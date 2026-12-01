@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import CargandoSeccion from '../../app/editor/p/[slug]/loading';
 import { NOTA_CUSTODIA } from '../../app/editor/p/[slug]/galeria/SeccionGaleria';
-import { textoConteoTitulos } from '../../app/editor/p/[slug]/rotulos/ListaTitulosCamara';
+import { textoConteoTitulos } from '../../app/editor/p/[slug]/titulos/SeccionTitulos';
 import { textoConteoTipos } from '../../app/editor/p/[slug]/tipos/SeccionTipos';
 
 const css = (archivo: string) => readFileSync(new URL(`../../app/${archivo}`, import.meta.url), 'utf8');
@@ -44,6 +44,6 @@ describe('la nota de la custodia', () => {
 
 describe('la semana: el estado no repite el punto', () => {
   it('«● Faltan N datos» ya trae su punto en el texto', () => {
-    expect(css('editor/p/[slug]/semana/semana.css')).not.toMatch(/\.sem-estado::before/);
+    expect(css('estilos/fiel-semana.css')).not.toMatch(/\.sem-estado::before/);
   });
 });

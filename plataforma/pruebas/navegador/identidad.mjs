@@ -47,8 +47,9 @@ try {
   igual(await pagina.getByLabel('Nombre completo', { exact: true }).inputValue(), 'Parroquia San José', '«Nombre completo» trae el borrador');
   igual(await pagina.getByLabel('Nombre corto', { exact: true }).inputValue(), 'San José', '«Nombre corto» trae el borrador');
   igual(await pagina.getByLabel('Lugar', { exact: true }).inputValue(), CONFIG.lugar, '«Lugar» trae el borrador');
+  await pagina.getByLabel('Color principal', { exact: true }).waitFor();
   for (const e of ['Color principal', 'Color oscuro', 'Color de acento']) revisar(await pagina.getByLabel(e, { exact: true }).isVisible(), `está «${e}»`);
-  for (const g of ['Logo blanco (PNG o SVG)', 'Logo a color (opcional)', 'Foto de la fachada']) {
+  for (const g of ['Logo blanco', 'Logo a color (opcional)', 'Foto']) {
     revisar(await grupo(pagina, g).getByLabel('Descripción para lectores de pantalla (alt)').isVisible(), `«${g}» tiene su alt`);
   }
   igual((await camposSinEtiqueta(pagina)).length, 0, 'todo campo tiene etiqueta');
@@ -56,9 +57,11 @@ try {
   console.log('Pastillas de contraste');
   // El artboard dibuja 8,9:1 y 14,6:1, pero la fórmula WCAG de lib/contraste.ts (espejo de vicaria)
   // da 9,2:1 y 15,2:1 para #8a1c2b y #4b0f18: se prueba el cálculo real (ver el informe del plan 3).
-  revisar(await pagina.getByText('Texto blanco sobre principal: 9,2:1 ✓').isVisible(), '«Texto blanco sobre principal: 9,2:1 ✓»');
-  revisar(await pagina.getByText('Sobre oscuro: 15,2:1 ✓').isVisible(), '«Sobre oscuro: 15,2:1 ✓»');
-  revisar(await pagina.getByText(/^Sobre acento, texto oscuro: .*✓$/).isVisible(), '«Sobre acento, texto oscuro: …✓»');
+  const contraste = (p, etiqueta) =>
+    p.locator('.pv-contraste').filter({ hasText: etiqueta }).evaluate((e) => [...e.querySelectorAll('.pv-contraste-razon, .pv-chip')].map((x) => x.textContent).join(' '));
+  igual(await contraste(pagina, 'Texto blanco sobre el principal'), '9.2 : 1 Se lee bien', 'texto blanco sobre el principal');
+  igual(await contraste(pagina, 'Texto blanco sobre el oscuro'), '15.2 : 1 Se lee bien', 'texto blanco sobre el oscuro');
+  revisar(/ Se lee bien$/.test(await contraste(pagina, 'Oscuro sobre el acento')), 'oscuro sobre el acento');
 
   console.log('Color a medio escribir');
   const principal = pagina.getByLabel('Color principal', { exact: true });
@@ -99,7 +102,7 @@ try {
   revisar(!(await pagina.getByText('Escribe el color como #rrggbb.').isVisible()), 'y quita el error de «#8a1»');
   await esperarGuardado(pagina);
   igual((await esperarEnBase(P.id, (c) => c.colores.principal === '#123456')).colores.principal, '#123456', 'lo elegido se guarda');
-  revisar(await pagina.getByText(/^Texto blanco sobre principal: 12,\d:1 ✓$/).isVisible(), 'la pastilla del principal se actualiza');
+  revisar(/^12\.\d : 1 Se lee bien$/.test(await contraste(pagina, 'Texto blanco sobre el principal')), 'la pastilla del principal se actualiza');
   const puts = [];
   const anotarPut = (r) => r.method() === 'PUT' && r.url().endsWith('/borrador') && puts.push(r.url());
   pagina.on('request', anotarPut);
@@ -124,11 +127,11 @@ try {
   const conLogo = await esperarEnBase(P.id, (c) => /^medios\/logo-blanco-[0-9a-f]{8}\.png$/.test(c.logos?.blanco?.src ?? '') && c.logos.blanco.src !== CONFIG.logos.blanco.src);
   revisar(/^medios\/logo-blanco-[0-9a-f]{8}\.png$/.test(conLogo.logos.blanco.src), `la base tiene el logo nuevo (${conLogo.logos.blanco.src})`);
   igual(conLogo.logos.blanco.alt, 'Escudo de la Parroquia San José', 'y conserva el alt de antes');
-  const miniatura = grupo(pagina, 'Logo blanco (PNG o SVG)').locator('.pv-miniatura img');
+  const miniatura = grupo(pagina, 'Logo blanco').locator('.pv-miniatura img');
   revisar((await miniatura.count()) === 1 && (await miniatura.evaluate((i) => i.complete && i.naturalWidth > 0)), 'la miniatura muestra la imagen');
 
   console.log('Elegir de la galería');
-  await grupo(pagina, 'Foto de la fachada').getByRole('button', { name: 'Elegir de la galería' }).click();
+  await grupo(pagina, 'Foto').getByRole('button', { name: 'Elegir de la galería' }).click();
   const dialogo = pagina.getByRole('dialog', { name: 'Elegir de la galería' });
   await dialogo.getByRole('button', { name: /Fachada al atardecer/ }).click();
   const conFachada = await esperarEnBase(P.id, (c) => c.fachada?.src === 'medios/img-aaaaaa.png');
@@ -136,7 +139,7 @@ try {
   igual(JSON.stringify([conFachada.fachada?.src, conFachada.fachada?.alt, Object.keys(conFachada.fachada ?? {}).length]), JSON.stringify(['medios/img-aaaaaa.png', 'Fachada al atardecer', 2]), '«fachada» tiene el src y el alt de la imagen');
 
   console.log('Alt vacío');
-  await grupo(pagina, 'Foto de la fachada').getByLabel('Descripción para lectores de pantalla (alt)').fill('');
+  await grupo(pagina, 'Foto').getByLabel('Descripción para lectores de pantalla (alt)').fill('');
   revisar(await pagina.getByText('Escribe la descripción.').isVisible(), 'un alt vacío muestra «Escribe la descripción.»');
   await esperarGuardado(pagina);
   const estado = await pagina.locator('nav a', { hasText: 'Identidad' }).locator('.pv-solo-lectores').textContent();
@@ -153,27 +156,28 @@ try {
   const pf = await (await navegador.newContext({ viewport: VIEWPORT })).newPage();
   await entrar(pf, F.correo);
   await pf.goto(`${BASE}/editor/p/${F.slug}/patrono`);
-  for (const e of ['Nombre del patrono', 'Título corto', 'Día de la fiesta', 'Mes', 'Lema de la fiesta', 'Cuenta regresiva']) {
+  await pf.getByLabel('Nombre del patrono', { exact: true }).waitFor();
+  for (const e of ['Nombre del patrono', 'Nombre corto', 'Día', 'Mes', 'Lema', 'Cuenta regresiva']) {
     revisar(await pf.getByLabel(e, { exact: true }).isVisible(), `está «${e}»`);
   }
-  revisar(await grupo(pf, 'Imagen principal del patrono').getByLabel('Descripción para lectores de pantalla (alt)').isVisible(), 'la imagen del patrono tiene su alt');
+  revisar(await grupo(pf, 'Imagen').getByLabel('Descripción para lectores de pantalla (alt)').isVisible(), 'la imagen del patrono tiene su alt');
   igual((await camposSinEtiqueta(pf)).length, 0, 'todo campo de Patrono tiene etiqueta');
-  igual(await pf.getByLabel('Cuenta regresiva', { exact: true }).locator('option:checked').innerText(), 'Desde 45 días antes', 'un valor raro (45) se muestra');
-  await pf.getByLabel('Mes', { exact: true }).selectOption({ label: 'abril' });
-  igual(await pf.getByLabel('Día de la fiesta', { exact: true }).inputValue(), '30', 'al elegir abril, el 31 baja a 30');
+  igual(await pf.getByLabel('Cuenta regresiva', { exact: true }).locator('option:checked').innerText(), '45 días antes', 'un valor raro (45) se muestra');
+  await pf.getByLabel('Mes', { exact: true }).selectOption({ label: 'Abril' });
+  igual(await pf.getByLabel('Día', { exact: true }).inputValue(), '30', 'al elegir abril, el 31 baja a 30');
   const enAbril = await esperarEnBase(F.id, (c) => c.fiesta.mes === 4);
   igual(JSON.stringify([enAbril.fiesta.dia, enAbril.fiesta.mes]), '[30,4]', 'la base tiene { dia: 30, mes: 4 }');
   igual(enAbril.fiesta.cuentaDesdeDias, 45, 'sin tocar la cuenta, sigue en 45');
-  await pf.getByLabel('Mes', { exact: true }).selectOption({ label: 'febrero' });
-  igual(await pf.getByLabel('Día de la fiesta', { exact: true }).locator('option').last().innerText(), '29', 'febrero llega a 29');
-  await pf.getByLabel('Cuenta regresiva', { exact: true }).selectOption({ label: 'Desde 9 días antes (la novena)' });
-  igual((await esperarEnBase(F.id, (c) => c.fiesta.cuentaDesdeDias === 9)).fiesta.cuentaDesdeDias, 9, '«Desde 9 días antes (la novena)» guarda 9');
-  revisar(
-    await pf.getByText('«José, hombre justo y fiel» aparece como franja abajo, con el color de acento.').isVisible(),
-    'la nota de la vista previa trae el lema',
-  );
-  await pf.getByLabel('Lema de la fiesta', { exact: true }).fill('Santo varón');
-  revisar(await pf.getByText('«Santo varón» aparece como franja abajo, con el color de acento.').isVisible(), 'y cambia al escribir otro lema');
+  await pf.getByLabel('Mes', { exact: true }).selectOption({ label: 'Febrero' });
+  igual(await pf.getByLabel('Día', { exact: true }).locator('option').last().innerText(), '29', 'febrero llega a 29');
+  await pf.getByLabel('Cuenta regresiva', { exact: true }).selectOption({ label: 'Novena (9 días)' });
+  igual((await esperarEnBase(F.id, (c) => c.fiesta.cuentaDesdeDias === 9)).fiesta.cuentaDesdeDias, 9, '«Novena (9 días)» guarda 9');
+  revisar(await pf.getByText(/^(La pantalla de Inicio|Hoy, ).* de febrero/).isVisible(), 'debajo de la fecha dice qué cuenta la pantalla de Inicio');
+  const notaLema = pf.getByText('Sin lema no aparece la franja de abajo.');
+  igual(await notaLema.count(), 0, 'con lema la vista previa no lleva nota');
+  await pf.getByLabel('Lema', { exact: true }).fill('');
+  await notaLema.waitFor({ timeout: 3000 });
+  revisar(await notaLema.isVisible(), 'sin lema dice por qué no se ve la franja');
 
   console.log('Obligatorios vacíos: el «Falta …» junto al campo (ronda de arreglos 2)');
   // Una parroquia nueva, sin nada: el punto del menú está en rojo y cada campo dice qué le falta.
@@ -196,18 +200,18 @@ try {
   igual(await pv.getByText('Escribe el color como #rrggbb.').count(), 0, 'un color vacío no muestra el error de forma');
   igual(await pv.getByLabel('Color de acento', { exact: true }).getAttribute('aria-invalid'), null, 'el acento (opcional) vacío no es error');
   igual(await pv.getByLabel('Nombre corto', { exact: true }).getAttribute('aria-invalid'), null, '«Nombre corto» (opcional) vacío no es error');
-  revisar(await grupo(pv, 'Logo blanco (PNG o SVG)').getByText('Falta el logo blanco.').isVisible(), 'el logo blanco dice «Falta el logo blanco.»');
-  revisar(await grupo(pv, 'Foto de la fachada').getByText('Falta la foto de la fachada.').isVisible(), 'la fachada dice «Falta la foto de la fachada.»');
+  revisar(await grupo(pv, 'Logo blanco').getByText('Falta el logo blanco.').isVisible(), 'el logo blanco dice «Falta el logo blanco.»');
+  revisar(await grupo(pv, 'Foto').getByText('Falta la foto de la fachada.').isVisible(), 'la fachada dice «Falta la foto de la fachada.»');
   igual(await grupo(pv, 'Logo a color (opcional)').locator('.pv-campo-error').count(), 0, 'el logo a color (opcional) no dice nada');
   await pv.getByLabel('Nombre completo', { exact: true }).fill('Parroquia Nueva');
   igual(await pv.getByLabel('Nombre completo', { exact: true }).getAttribute('aria-invalid'), null, 'al escribir el nombre, el «Falta …» se va');
   await esperarGuardado(pv);
   await pv.goto(`${BASE}/editor/p/${V.slug}/patrono`);
   await faltaEn(pv, 'Nombre del patrono', 'Falta el nombre del patrono.');
-  await faltaEn(pv, 'Título corto', 'Falta el título corto del patrono.');
-  await faltaEn(pv, 'Día de la fiesta', 'Falta el día de la fiesta.');
+  await faltaEn(pv, 'Nombre corto', 'Falta el nombre corto del patrono.');
+  await faltaEn(pv, 'Día', 'Falta el día de la fiesta.');
   await faltaEn(pv, 'Mes', 'Falta el mes de la fiesta.');
-  igual(await pv.getByLabel('Lema de la fiesta', { exact: true }).getAttribute('aria-invalid'), null, 'el lema (opcional) vacío no es error');
+  igual(await pv.getByLabel('Lema', { exact: true }).getAttribute('aria-invalid'), null, 'el lema (opcional) vacío no es error');
 } finally {
   await navegador.close();
   await limpiar();

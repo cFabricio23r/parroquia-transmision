@@ -14,6 +14,14 @@ const esperar = async (cond, timeout = 8000) => {
 };
 
 const alto = async (loc) => (await loc.boundingBox())?.height ?? 0;
+// Los botones miden 40 px en la computadora y 44 px en el celular (la zona de toque).
+const medirBotones = async (pagina, region, donde) => {
+  for (const b of await region.locator('a, button').all()) revisar((await alto(b)) >= 40, `D16: cada botón de ${donde} mide 40 px o más en la computadora`);
+  await pagina.setViewportSize({ width: 390, height: 844 });
+  for (const b of await region.locator('a, button').all()) revisar((await alto(b)) >= 44, `D16: cada botón de ${donde} mide 44 px o más en el celular`);
+  igual(await pagina.evaluate(() => document.documentElement.scrollWidth), 390, `${donde}: en el celular la página no se corre de lado`);
+  await pagina.setViewportSize(VIEWPORT);
+};
 
 const navegador = await chromium.launch();
 try {
@@ -34,6 +42,7 @@ try {
   console.log('Menú');
   const menu = pagina.locator('nav[aria-label="Secciones del editor"]');
   const enlace = menu.getByRole('link', { name: /^App y transmisión/ });
+  await enlace.waitFor({ timeout: 15_000 }).catch(() => {});
   revisar(await enlace.isVisible(), 'el menú tiene «App y transmisión»');
   igual(await enlace.locator('.pv-solo-lectores').count(), 0, 'su ítem no tiene punto de estado');
 
@@ -48,7 +57,7 @@ try {
   igual(await pagina.getByText('Facebook Live', { exact: true }).count(), 0, 'ya no hay una tarjeta «Facebook Live»');
   revisar(await pagina.getByText('Mientras no conectes Facebook, la app transmite con esta clave de transmisión, como hoy.').isVisible(), 'C1: la nota del respaldo');
   igual(await pagina.getByText(/Borrador ·/).count(), 0, 'D13: no hay chip «Borrador · N cambios sin publicar»');
-  for (const b of await tarjetaFb.locator('a, button').all()) revisar((await alto(b)) >= 44, 'D16: cada botón de la tarjeta mide 44 px o más');
+  await medirBotones(pagina, tarjetaFb, 'C1');
 
   const { error: ec } = await servicio
     .from('facebook_conexion')
@@ -63,16 +72,16 @@ try {
   await servicio.from('facebook_parroquia').insert({ parroquia_id: P.id, pagina_principal: ids.arce });
   await servicio.from('facebook_parroquia_extra').insert({ parroquia_id: P.id, page_id: ids.vic, por_defecto: true, crosspost: 'listo' });
   await pagina.reload();
-  await tarjetaFb.getByText('SALE EN').waitFor({ timeout: 10_000 });
+  await tarjetaFb.getByText('Sale en', { exact: true }).waitFor({ timeout: 10_000 });
   const textoC4 = await tarjetaFb.innerText();
   revisar(textoC4.includes('Conectado') && textoC4.includes('Con la cuenta Comunicaciones Ciudad Arce'), 'C4: «Conectado» y la cuenta');
-  revisar(textoC4.includes('Parroquia Ciudad Arce') && textoC4.includes('También se puede mostrar en: Vicaría Ciudad Arce (marcada por defecto).'), 'C4: «SALE EN» con la principal y la extra por defecto');
+  revisar(textoC4.includes('Parroquia Ciudad Arce') && textoC4.includes('Vicaría Ciudad Arce') && textoC4.includes('Marcada por defecto'), 'C4: «Sale en» con la principal y la extra por defecto');
   revisar(await pagina.getByText('Tiene que ser la clave de transmisión de la página principal, Parroquia Ciudad Arce.').isVisible(), 'C4: la nota del respaldo nombra la principal');
   igual(await tarjetaFb.getByRole('link', { name: 'Cambiar páginas' }).getAttribute('href'), `/editor/p/${P.slug}/app-y-transmision/facebook`, 'C4: «Cambiar páginas» va a la Tarea 5');
   sinHtml(await pagina.content());
-  for (const b of await tarjetaFb.locator('a, button').all()) revisar((await alto(b)) >= 44, 'D16: cada botón de C4 mide 44 px o más');
+  await medirBotones(pagina, tarjetaFb, 'C4');
 
-  await tarjetaFb.getByRole('button', { name: 'Desconectar Facebook' }).click();
+  await tarjetaFb.getByRole('button', { name: 'Desconectar' }).click();
   const dlg = pagina.getByRole('dialog', { name: '¿Desconectar Facebook?' });
   await dlg.waitFor();
   const ancho = (await dlg.boundingBox())?.width ?? 0;
@@ -89,7 +98,7 @@ try {
 
   await servicio.from('facebook_conexion').update({ estado: 'conectado' }).eq('parroquia_id', P.id);
   await pagina.reload();
-  await tarjetaFb.getByRole('button', { name: 'Desconectar Facebook' }).click();
+  await tarjetaFb.getByRole('button', { name: 'Desconectar' }).click();
   await dlg.waitFor();
   await dlg.getByRole('button', { name: 'Desconectar Facebook' }).click();
   await tarjetaFb.getByRole('link', { name: 'Conectar con Facebook' }).waitFor({ timeout: 10_000 }).catch((e) => {
@@ -104,17 +113,17 @@ try {
   await pagina.goto(`${BASE}/editor/p/${P.slug}/app-y-transmision?error=no-invitada`);
   const d2 = pagina.getByRole('heading', { level: 1, name: 'Esta cuenta de Facebook todavía no puede conectarse' });
   await d2.waitFor({ timeout: 10_000 });
-  igual(await d2.evaluate((e) => getComputedStyle(e).fontSize), '26px', 'D19: el título de D2 es de 26 px');
+  igual(await d2.evaluate((e) => getComputedStyle(e).fontSize), '24px', 'D19: el título de D2 es el de las secciones (24 px)');
   revisar(await pagina.getByRole('link', { name: 'Intentar de nuevo' }).isVisible(), 'D2: «Intentar de nuevo»');
   revisar(await pagina.getByText('Mientras tanto, la app sigue transmitiendo con la clave de transmisión de la parroquia.').isVisible(), 'D2: la nota de la clave de transmisión');
-  await pagina.getByRole('link', { name: 'Volver', exact: true }).click();
+  await pagina.locator('main').getByRole('link', { name: 'Volver', exact: true }).click();
   await pagina.waitForURL(`${BASE}/editor/p/${P.slug}/app-y-transmision`);
   await pagina.getByRole('heading', { name: 'Facebook de la parroquia' }).waitFor();
 
   console.log('Ajustes');
-  await pagina.getByLabel('Servidor (lo muestra Facebook)').fill('rtmps://live-api-s.facebook.com:443/rtmp/');
+  await pagina.getByLabel('Servidor', { exact: true }).fill('rtmps://live-api-s.facebook.com:443/rtmp/');
   await pagina.getByRole('button', { name: '1080p', exact: true }).click();
-  igual(await pagina.locator('[role="status"].pv-guardado').innerText(), 'Sin guardar', 'con algo escrito, el encabezado dice «Sin guardar»');
+  igual(await pagina.locator('[role="status"].pv-guardado').innerText(), 'Cambios sin guardar', 'con algo escrito, el encabezado dice «Cambios sin guardar»');
   await pagina.getByRole('button', { name: 'Guardar', exact: true }).click();
   const estado = pagina.getByRole('status').filter({ hasText: 'Guardado. Los celulares' });
   await estado.waitFor({ timeout: 10_000 });
@@ -122,17 +131,17 @@ try {
   const fila = await esperar(async () => (await servicio.from('ajustes_app').select('servidor, calidad_defecto').eq('parroquia_id', P.id).maybeSingle()).data);
   igual(JSON.stringify(fila), JSON.stringify({ servidor: 'rtmps://live-api-s.facebook.com:443/rtmp/', calidad_defecto: '1080p' }), 'la base tiene los ajustes');
 
-  await pagina.getByLabel('Servidor (lo muestra Facebook)').fill('http://x');
+  await pagina.getByLabel('Servidor', { exact: true }).fill('http://x');
   await pagina.getByRole('button', { name: 'Guardar', exact: true }).click();
   await pagina.locator('#app-servidor-error').waitFor({ timeout: 10_000 });
   igual(await pagina.locator('#app-servidor').getAttribute('aria-invalid'), 'true', 'el servidor malo queda marcado bajo el campo');
-  await pagina.getByLabel('Servidor (lo muestra Facebook)').fill('rtmps://live-api-s.facebook.com:443/rtmp/');
+  await pagina.getByLabel('Servidor', { exact: true }).fill('rtmps://live-api-s.facebook.com:443/rtmp/');
 
   console.log('Clave');
-  await pagina.getByLabel('Clave de transmisión de la página').fill('FB-CLAVE-FALSA-1111');
-  await pagina.getByRole('button', { name: 'Guardar la clave', exact: true }).click();
+  await pagina.locator('#app-clave').fill('FB-CLAVE-FALSA-1111');
+  await pagina.getByRole('button', { name: 'Guardar clave', exact: true }).click();
   await pagina.getByText(/^Clave guardada el /).waitFor({ timeout: 10_000 });
-  igual(await pagina.getByLabel('Clave de transmisión de la página').count(), 0, 'el campo de la clave desaparece');
+  igual(await pagina.locator('#app-clave').count(), 0, 'el campo de la clave desaparece');
   revisar(await pagina.getByRole('button', { name: 'Reemplazar' }).isVisible(), 'se ve «Reemplazar»');
   revisar(await pagina.getByRole('button', { name: 'Quitar', exact: true }).isVisible(), 'se ve «Quitar»');
   revisar(!(await pagina.content()).includes(FALSA), 'el HTML no tiene la clave');
@@ -141,16 +150,16 @@ try {
   revisar(!(await pagina.content()).includes(FALSA), 'después de recargar, el HTML no tiene la clave');
 
   await pagina.getByRole('button', { name: 'Reemplazar' }).click();
-  igual(await pagina.getByLabel('Clave de transmisión de la página').inputValue(), '', '«Reemplazar» muestra el campo vacío');
+  igual(await pagina.locator('#app-clave').inputValue(), '', '«Reemplazar» muestra el campo vacío');
   await pagina.getByRole('button', { name: 'Cancelar' }).click();
-  igual(await pagina.getByLabel('Clave de transmisión de la página').count(), 0, '«Cancelar» lo cierra');
+  igual(await pagina.locator('#app-clave').count(), 0, '«Cancelar» lo cierra');
 
   await pagina.getByRole('button', { name: 'Quitar', exact: true }).click();
   const dialogo = pagina.getByRole('dialog', { name: '¿Quitar la clave?' });
   await dialogo.waitFor();
   await dialogo.getByRole('button', { name: 'Quitar la clave' }).click();
-  await pagina.getByLabel('Clave de transmisión de la página').waitFor({ timeout: 10_000 });
-  igual(await pagina.getByLabel('Clave de transmisión de la página').inputValue(), '', 'vuelve el campo vacío');
+  await pagina.locator('#app-clave').waitFor({ timeout: 10_000 });
+  igual(await pagina.locator('#app-clave').inputValue(), '', 'vuelve el campo vacío');
   const k = await esperar(async () => (await servicio.from('claves_transmision').select('parroquia_id').eq('parroquia_id', P.id)).data?.length === 0);
   revisar(k, 'en la base no hay clave');
 

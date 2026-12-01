@@ -13,7 +13,9 @@ import { Segmentado } from '../../app/componentes/Segmentado';
 import { CampoColorParroquia } from '../../app/editor/p/[slug]/rotulos/CampoColorParroquia';
 import { formatearRazon } from '../../lib/contraste';
 import { vistaEditor } from '../../lib/editor/pantallas';
-import { ListaTitulosCamara } from '../../app/editor/p/[slug]/rotulos/ListaTitulosCamara';
+import { CampoCargos, SIN_CARGOS } from '../../app/editor/p/[slug]/rotulos/CampoCargos';
+import { moverTitulo } from '../../app/editor/p/[slug]/titulos/ListaTitulos';
+import { AYUDA_TITULOS_CAMARA, GrupoTitulos, MAX_TITULO_CAMARA } from '../../app/editor/p/[slug]/titulos/SeccionTitulos';
 import { CampoTextoDePantalla } from '../../app/editor/p/[slug]/pantallas/[vista]/CampoTextoDePantalla';
 import { OpcionesTransicion, PasosObs } from '../../app/editor/p/[slug]/transicion/OpcionesTransicion';
 
@@ -29,18 +31,21 @@ describe('formatearRazon', () => {
 });
 
 describe('PastillaContraste', () => {
-  it('verde con ✓ si alcanza el mínimo', () => {
+  it('verde si alcanza el mínimo', () => {
     const h = html(<PastillaContraste etiqueta="Texto blanco sobre principal" razon={8.94} bloquea />);
-    expect(h).toContain('Texto blanco sobre principal: 8,9:1 ✓');
+    expect(h).toContain('Texto blanco sobre principal');
+    expect(h).toContain('8.9 : 1');
+    expect(h).toContain('Se lee bien');
     expect(h).toContain('pv-chip--verde');
   });
-  it('ámbar con ✗ si no alcanza y no bloquea; peligro si bloquea', () => {
+  it('ámbar si no alcanza y no bloquea; peligro si bloquea', () => {
     const h = html(<PastillaContraste etiqueta="Sobre oscuro" razon={3.1} bloquea={false} />);
-    expect(h).toContain('✗');
+    expect(h).toContain('Solo para títulos');
     expect(h).toContain('pv-chip--ambar');
     const b = html(<PastillaContraste etiqueta="Sobre oscuro" razon={3.1} bloquea />);
     expect(b).toContain('pv-chip--bloquea');
-    expect(b).toContain('Sobre oscuro: 3,1:1 ✗');
+    expect(b).toContain('3.1 : 1');
+    expect(b).toContain('No se lee');
   });
 });
 
@@ -85,12 +90,13 @@ describe('CampoColor', () => {
 describe('CampoImagen', () => {
   it('sin src muestra el texto vacío y la etiqueta del alt exacta', () => {
     const h = html(<CampoImagen id="logo" etiqueta="Logo blanco" textoVacio="logo blanco" alt="" onAlt={nada} onCambiar={nada} />);
-    expect(h).toContain('logo blanco</div>');
+    expect(h).toContain('Todavía no hay imagen');
     expect(h).toContain('Descripción para lectores de pantalla (alt)');
-    expect(h).toContain('>Cambiar</button>');
+    expect(h).toContain('Subir imagen</button>');
     expect(h).not.toContain('Elegir de la galería');
     const conGaleria = html(<CampoImagen id="logo" etiqueta="Logo a color" opcional src="/x.png" textoVacio="logo a color" alt="Escudo" onAlt={nada} onCambiar={nada} onElegir={nada} />);
     expect(conGaleria).toContain('Elegir de la galería');
+    expect(conGaleria).toContain('>Cambiar</button>');
     expect(conGaleria).toContain('(opcional)');
     expect(conGaleria).toContain('<img alt=""');
   });
@@ -283,7 +289,7 @@ describe('Segmentado y CampoColorParroquia deshabilitados (Minimal)', () => {
 });
 
 describe('CampoTextoDePantalla (Comunión, 2026-11-27)', () => {
-  const [titulo, oracion] = vistaEditor('comunion')!.textos;
+  const [, titulo, oracion] = vistaEditor('comunion')!.textos;
   it('la oración es un <textarea> de hasta 600, con su ayuda', () => {
     const h = html(<CampoTextoDePantalla campo={oracion} valor={'Creo, Jesús mío,\nAmén.'} onCambiar={nada} />);
     expect(h).toContain('<textarea');
@@ -301,30 +307,60 @@ describe('CampoTextoDePantalla (Comunión, 2026-11-27)', () => {
   });
 });
 
-describe('ListaTitulosCamara (2026-11-27)', () => {
-  it('un campo por título, de hasta 40, con Quitar y Agregar', () => {
-    const h = html(<ListaTitulosCamara titulos={['1ª Semana de Adviento']} onCambiar={nada} />);
-    expect(h).toContain('Título 1');
-    expect(h).toContain('maxLength="40"');
-    expect(h).toContain('value="1ª Semana de Adviento"');
-    expect(h).toContain('Quitar el título 1');
-    expect(h).toContain('Agregar título');
-    expect(h).toContain('Salen como botones en el panel, en En vivo. Quien transmite elige cuál se ve en la barra.');
-    // Rediseño (tanda 3): un grupo con su título (h2) y el conteo al lado. Revisión de QA: el conteo va
-    // fuera del h2 (el título es solo «Títulos en cámara») y dice «títulos» para lectores de pantalla.
-    expect(h).toMatch(/<h2 id="pv-titulos-camara-titulo"[^>]*>Títulos en cámara<\/h2><span class="pv-conteo">1 de 12<span class="pv-solo-lectores"> títulos<\/span><\/span>/);
+describe('GrupoTitulos (W-titulos)', () => {
+  it('una fila por título con su tirador y su lápiz, la ayuda y el conteo fuera del h2', () => {
+    const h = html(<GrupoTitulos titulos={['1ª Semana de Adviento', 'Fiesta']} onCambiar={nada} />);
+    expect(h).toContain('>1ª Semana de Adviento</span>');
+    expect(h).toContain('aria-label="Mover Fiesta: usa las flechas arriba y abajo"');
+    expect(h).toContain('aria-label="Editar 1ª Semana de Adviento"');
+    expect(h).toContain(AYUDA_TITULOS_CAMARA);
+    expect(h).toContain('Nuevo título');
+    expect(h).toMatch(/<h2 id="pv-titulos-camara-titulo"[^>]*>Títulos<\/h2><span class="pv-conteo">2 de 12<span class="pv-solo-lectores"> títulos<\/span><\/span>/);
+    expect(h).not.toContain('<input');
+  });
+  it('la fila abierta: campo de hasta 40, subir, bajar y quitar', () => {
+    const h = html(<GrupoTitulos titulos={['Uno', 'Dos']} onCambiar={nada} abiertoInicial={0} />);
+    expect(h).toContain('aria-label="Título 1"');
+    expect(h).toContain(`maxLength="${MAX_TITULO_CAMARA}"`);
+    expect(MAX_TITULO_CAMARA).toBe(40);
+    expect(h).toContain('value="Uno"');
+    expect(h).toMatch(/aria-label="Subir el título 1"[^>]*disabled/);
+    expect(h).not.toMatch(/aria-label="Bajar el título 1"[^>]*disabled/);
+    expect(h).toContain('aria-label="Quitar el título 1"');
   });
   it('con 12 no deja agregar', () => {
-    const h = html(<ListaTitulosCamara titulos={Array(12).fill('x')} onCambiar={nada} />);
-    const fin = h.indexOf('Agregar título');
-    expect(h.slice(h.lastIndexOf('<button', fin), fin)).toContain('disabled');
-    const libre = html(<ListaTitulosCamara titulos={['x']} onCambiar={nada} />);
-    const fin2 = libre.indexOf('Agregar título');
-    expect(libre.slice(libre.lastIndexOf('<button', fin2), fin2)).not.toContain('disabled');
+    const boton = (n: number) => {
+      const h = html(<GrupoTitulos titulos={Array(n).fill('x')} onCambiar={nada} />);
+      const fin = h.indexOf('Nuevo título');
+      return h.slice(h.lastIndexOf('<button', fin), fin);
+    };
+    expect(boton(12)).toContain('disabled');
+    expect(boton(11)).not.toContain('disabled');
   });
   it('vacía, explica qué pasa', () => {
-    const h = html(<ListaTitulosCamara titulos={[]} onCambiar={nada} />);
-    expect(h).toContain('Todavía no hay títulos. Si no agregas ninguno, la barra muestra el del tipo de transmisión.');
+    expect(html(<GrupoTitulos titulos={[]} onCambiar={nada} />)).toContain(
+      'Todavía no hay títulos. Si no agregas ninguno, la barra muestra el del tipo de transmisión.',
+    );
+  });
+  it('moverTitulo cambia de lugar sin tocar la lista original', () => {
+    const l = Object.freeze(['a', 'b', 'c']) as string[];
+    expect(moverTitulo(l, 0, 2)).toEqual(['b', 'c', 'a']);
+    expect(moverTitulo(l, 2, 0)).toEqual(['c', 'a', 'b']);
+    expect(moverTitulo(l, 0, 3)).toBe(l);
+    expect(moverTitulo(l, 1, 1)).toBe(l);
+  });
+});
+
+describe('CampoCargos (W-rotulos)', () => {
+  it('cada cargo es una ficha que se puede quitar, y «Agregar cargo»', () => {
+    const h = html(<CampoCargos cargos={['Celebrante', 'Diácono']} onCambiar={nada} />);
+    expect(h).toContain('aria-label="Cargos sugeridos"');
+    for (const c of ['Celebrante', 'Diácono']) expect(h).toContain(`aria-label="Quitar ${c}"`);
+    expect(h).toContain('Agregar cargo');
+    expect(h).not.toContain(SIN_CARGOS);
+  });
+  it('sin cargos dice qué sugiere el panel', () => {
+    expect(html(<CampoCargos cargos={[]} onCambiar={nada} />)).toContain(SIN_CARGOS);
   });
 });
 
@@ -339,22 +375,22 @@ describe('OpcionesTransicion y PasosObs (mejora 6)', () => {
     for (const t of ['1 s', '2 s', '3 s']) expect(h).toContain('>' + t + '<');
     expect(pulsado(h, '2 s')).toBe(true);
     expect(pulsado(h, '3 s')).toBe(false);
-    expect(pulsado(h, 'Solo el logo')).toBe(true);
+    expect(pulsado(h, 'Con el isotipo')).toBe(true);
   });
   it('la elección guardada queda marcada', () => {
     const h = html(<OpcionesTransicion borrador={{ patrono: { imagen: { src: 'medios/p.png' } }, transicion: { version: 'patrono', duracion: 3 } }} onCambiar={nada} />);
     expect(pulsado(h, '3 s')).toBe(true);
-    expect(pulsado(h, 'Con la imagen del patrono')).toBe(true);
+    expect(pulsado(h, 'Con el patrono')).toBe(true);
   });
   it('sin imagen del patrono, esa versión está deshabilitada con la nota', () => {
     const h = html(<OpcionesTransicion borrador={{}} onCambiar={nada} />);
-    const fin = h.indexOf('>Con la imagen del patrono<');
+    const fin = h.indexOf('>Con el patrono<');
     expect(h.slice(h.lastIndexOf('<button', fin), fin)).toContain('disabled');
     expect(h).toContain('Sube la imagen del patrono en Patrono y fiesta para usar esta versión.');
   });
   it('mientras se arma el video, versión y duración no se pueden cambiar', () => {
     const h = html(<OpcionesTransicion borrador={{ patrono: { imagen: { src: 'medios/p.png' } } }} onCambiar={nada} deshabilitado />);
-    for (const t of ['Solo el logo', 'Con la imagen del patrono', '1 s', '2 s', '3 s']) {
+    for (const t of ['Con el isotipo', 'Con el patrono', '1 s', '2 s', '3 s']) {
       const fin = h.indexOf('>' + t + '<');
       expect(h.slice(h.lastIndexOf('<button', fin), fin), t).toContain('disabled');
     }
@@ -363,8 +399,9 @@ describe('OpcionesTransicion y PasosObs (mejora 6)', () => {
     expect(libre.slice(libre.lastIndexOf('<button', fin), fin)).not.toContain('disabled');
   });
   it('el paso de OBS dice la mitad de la duración', () => {
-    expect(html(<PasosObs duracion={3} />)).toContain('En «Punto de transición», escribe 1500 ms y toca «Aceptar».');
-    expect(html(<PasosObs duracion={1} />)).toContain('escribe 500 ms');
-    expect(html(<PasosObs duracion={2} />)).toContain('escribe 1000 ms');
+    expect(html(<PasosObs duracion={3} />)).toContain('Elige el archivo descargado y pon <b>Punto de transición</b> en 1500 ms.');
+    expect(html(<PasosObs duracion={1} />)).toContain('</b> en 500 ms.');
+    expect(html(<PasosObs duracion={2} />)).toContain('</b> en 1000 ms.');
+    expect(html(<PasosObs duracion={2} />).match(/<li>/g)).toHaveLength(4);
   });
 });

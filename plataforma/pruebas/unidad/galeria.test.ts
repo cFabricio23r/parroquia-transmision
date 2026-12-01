@@ -192,3 +192,22 @@ describe('agregar una imagen subida a la galería (revisión: «Cambiar» y «Su
     expect(galeriaLlena(undefined)).toBe(false);
   });
 });
+
+describe('buscar y peso (W-galeria)', async () => {
+  const { buscarPorNombre, pesoDeArchivo } = await import('../../lib/editor/galeria');
+  const l = [
+    { id: 'a', src: 'a', alt: 'x', nombre: 'Procesión del 8' },
+    { id: 'b', src: 'b', alt: 'y', nombre: 'Altar mayor' },
+  ];
+  it('busca por nombre sin mirar tildes ni mayúsculas; vacío deja todas', () => {
+    expect(buscarPorNombre(l, 'procesion').map((i) => i.id)).toEqual(['a']);
+    expect(buscarPorNombre(l, 'ALTAR').map((i) => i.id)).toEqual(['b']);
+    expect(buscarPorNombre(l, '  ')).toBe(l);
+    expect(buscarPorNombre(l, 'nada')).toEqual([]);
+  });
+  it('el peso en KB o MB, con coma', () => {
+    expect(pesoDeArchivo(412 * 1024)).toBe('412 KB');
+    expect(pesoDeArchivo(10)).toBe('1 KB');
+    expect(pesoDeArchivo(1.2 * 1024 * 1024)).toBe('1,2 MB');
+  });
+});

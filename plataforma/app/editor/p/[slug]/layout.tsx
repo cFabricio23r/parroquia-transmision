@@ -37,6 +37,8 @@ export default async function LayoutEditorParroquia({ children, params }: { chil
     .eq('parroquia_id', parroquia.id)
     .maybeSingle();
   if (!borrador) return <NoEncontrada usuario={usuario} />;
+  // RLS: un coordinador cuenta solo las suyas.
+  const { count: cuantas } = await sesion.from('parroquias').select('id', { count: 'exact', head: true });
   const config = (borrador.config ?? {}) as Record<string, unknown>;
 
   // URLs firmadas de las imágenes del borrador (el Storage `borradores` es privado).
@@ -122,6 +124,7 @@ export default async function LayoutEditorParroquia({ children, params }: { chil
     desactivada: parroquia.desactivada_en != null,
     tiposComunes: tiposComunes(),
     usuario,
+    variasParroquias: u.esAdmin || (cuantas ?? 0) > 1,
   };
   return (
     <ProveedorBorrador datos={datos}>

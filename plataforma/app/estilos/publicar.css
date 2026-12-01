@@ -1,166 +1,54 @@
-/* F12 · Revisar y publicar (plan 5, Tarea 13). Medidas de AB/VicEdPublicar.dc.html. */
+/* F12 · Publicar (W-publicar). Las tarjetas y las filas son las de .pv-grupo y .pv-filas. */
+.pv-publicar { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.pv-publicar-izquierda,
+.pv-publicar-derecha { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 
-/* El artboard usa relleno 24 32 (el resto de las secciones de una columna, 26 32). */
-.pv-editor-main--una-columna:has(.pv-publicar) { padding-top: 24px; padding-bottom: 24px; }
-
-.pv-publicar {
-  display: grid;
-  grid-template-columns: 640px minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
-}
-.pv-publicar-izquierda { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.pv-publicar-derecha { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-
-.pv-publicar-tarjeta {
-  background: var(--pv-superficie);
-  border: 1px solid var(--pv-borde);
-  border-radius: var(--pv-radio-grande);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.pv-publicar-tarjeta--lista { gap: 0; }
-.pv-publicar-tarjeta--cambios { gap: 10px; }
-
-/* «Antes de publicar» */
-.pv-publicar-revision { list-style: none; margin: 0; padding: 0; }
-.pv-publicar-revision-fila {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--pv-borde);
-}
-.pv-publicar-punto { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; position: relative; }
-.pv-publicar-punto--rojo { background: var(--pv-rojo); }
-.pv-publicar-punto--ambar { background: var(--pv-ambar); }
-.pv-publicar-punto--verde { background: var(--pv-verde); }
-.pv-publicar-revision-texto { flex-grow: 1; min-width: 0; }
-.pv-publicar-revision-texto b { font-size: 14px; }
-.pv-publicar-revision-detalle { display: block; font-size: 13px; color: var(--pv-texto-suave); }
-.pv-publicar-enlace { color: var(--pv-primario-texto); font-weight: 600; font-size: 14px; flex-shrink: 0; }
+/* «Revisión» */
+.pv-publicar-revision { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.pv-publicar-revision-fila { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 20px; }
+.pv-publicar-punto { display: flex; flex: none; padding-top: 1px; }
+.pv-publicar-punto--rojo { color: var(--pv-rojo-texto); }
+.pv-publicar-punto--ambar { color: var(--pv-ambar); }
+.pv-publicar-punto--verde { color: var(--pv-verde); }
+.pv-publicar-revision-texto { flex: 1; min-width: 0; }
+.pv-publicar-revision-texto b { font-weight: 700; }
+.pv-publicar-punto--ambar + .pv-publicar-revision-texto b { font-weight: 500; }
+.pv-publicar-revision-fila > .pv-boton { margin: -6px 0; flex: none; }
 
 /* «Qué cambia» */
-.pv-publicar-cambios { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.pv-publicar-cambios li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--pv-verde-chip-texto);
-  font-weight: 600;
-}
-.pv-publicar-cambios svg { flex-shrink: 0; }
-.pv-publicar-nada { margin: 0; font-size: 13px; color: var(--pv-texto-suave); }
-.pv-publicar-nada--versiones { padding-top: 10px; }
+.pv-publicar-cambios .pv-fila { min-height: 58px; }
+.pv-publicar-cambio-icono { color: var(--pv-texto-suave); }
+.pv-publicar-cambio-texto { font-size: 13px; line-height: 20px; color: var(--pv-texto-suave); overflow-wrap: anywhere; }
+.pv-publicar-nada { margin: 0; font-size: 13px; line-height: 20px; color: var(--pv-texto-suave); }
 
 /* Botón y estado */
-.pv-publicar-boton { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.pv-publicar-bloqueo { font-size: 13px; color: var(--pv-rojo-texto); font-weight: 600; }
-.pv-publicar-estado-fila { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.pv-publicar-estado { margin: 0; font-size: 13px; color: var(--pv-texto-suave); line-height: 1.5; }
+.pv-publicar-tarjeta { gap: 12px; }
+.pv-publicar-boton { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pv-publicar-boton > .pv-boton { flex: none; }
+.pv-publicar-boton-textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pv-publicar-ayuda { font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); }
+.pv-publicar-bloqueo { font-size: 13px; line-height: 18px; color: var(--pv-rojo-texto); font-weight: 600; }
+.pv-publicar-estado-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pv-publicar-estado-fila:not(:has(.pv-boton)):has(.pv-publicar-estado:empty) { display: none; }
+.pv-publicar-estado { margin: 0; font-size: 13px; line-height: 20px; color: var(--pv-texto-suave); }
 .pv-publicar-estado:empty { display: none; }
 .pv-publicar-estado:focus { outline: none; }
 .pv-publicar-estado:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
-.pv-publicar-error {
-  border: 1px solid var(--pv-rojo-borde);
-  border-radius: var(--pv-radio-medio);
-  background: var(--pv-rojo-fondo);
-  color: var(--pv-rojo-texto);
-  padding: 12px 14px;
-  font-size: 14px;
-  line-height: 1.5;
-}
+.pv-publicar-error:focus { outline: 2px solid var(--pv-rojo-texto); outline-offset: 2px; border-radius: var(--pv-radio-medio); }
 .pv-publicar-error p { margin: 0; font-weight: 700; }
-.pv-publicar-error ul { margin: 6px 0 0; padding-left: 20px; }
-.pv-publicar-error:focus { outline: 2px solid var(--pv-rojo-texto); outline-offset: 2px; }
-
-/* Links */
-.pv-publicar-links .pv-resumen-links-lista { gap: 12px; }
-.pv-publicar-links .pv-resumen-link { gap: 10px; }
-.pv-publicar-links .pv-resumen-link-texto { flex-grow: 1; }
+.pv-publicar-error ul { margin: 4px 0 0; padding-left: 18px; }
 
 /* Versiones */
-.pv-publicar-versiones { list-style: none; margin: 0; padding: 0; }
-.pv-publicar-version {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--pv-borde);
-  font-size: 14px;
-}
-.pv-publicar-version b { width: 36px; flex-shrink: 0; }
-.pv-publicar-version-texto { flex-grow: 1; min-width: 0; color: var(--pv-texto-suave); }
-.pv-publicar-volver {
-  background: none;
-  border: 0;
-  padding: 0;
-  /* Zona de toque de 44 px (revisión fix2); el margen negativo se come el relleno de la fila (10 + 10),
-     así la fila no crece respecto al artboard. */
-  min-height: 44px;
-  margin: -10px 0;
-  font: inherit;
-  color: var(--pv-primario-texto);
-  font-weight: 600;
-  font-size: 14px;
-  text-decoration: underline;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.pv-publicar-volver[aria-disabled='true'] { opacity: .6; cursor: not-allowed; }
-.pv-publicar-nota { margin: 0; font-size: 12px; color: var(--pv-texto-suave); padding-top: 8px; }
+.pv-publicar-version b { width: 36px; flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
+.pv-publicar-version-fecha { font-size: 13px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+.pv-publicar-version-texto .pv-fila-texto { overflow-wrap: anywhere; }
+.pv-publicar-nota { margin: 0; font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); border-top: 1px solid var(--pv-borde); padding-top: 12px; }
 
 @media (max-width: 1100px) {
   .pv-publicar { grid-template-columns: minmax(0, 1fr); }
 }
-
-/* ==== Rediseño, tanda 3 (segunda mitad) ==== */
-.pv-publicar-izquierda { gap: 16px; }
-.pv-publicar-derecha { gap: 16px; }
-/* La columna derecha empieza a la altura de la primera tarjeta, no del título. */
-@media (min-width: 1101px) {
-  .pv-publicar-derecha { padding-top: 48px; }
-}
-.pv-publicar-tarjeta { padding: 20px 22px; }
-.pv-publicar-tarjeta--lista { padding-bottom: 10px; }
-.pv-publicar-tarjeta--lista > .pv-subtitulo { margin-bottom: 4px; }
-/* Las filas de «Antes de publicar» y de las versiones: la línea solo entre una y otra. */
-.pv-publicar-revision-fila { padding: 14px 0; min-height: 52px; }
-.pv-publicar-revision-fila:last-child,
-.pv-publicar-version:last-child { border-bottom: 0; }
-.pv-publicar-revision-texto b { display: block; font-weight: 700; line-height: 1.35; }
-.pv-publicar-revision-detalle { line-height: 1.45; }
-.pv-publicar-enlace { text-underline-offset: 3px; }
-/* «Qué cambia»: la frase en el color del texto; el verde queda en la marca. */
-.pv-publicar-cambios { gap: 8px; }
-.pv-publicar-cambios li { align-items: flex-start; gap: 10px; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--pv-texto); }
-.pv-publicar-cambios svg { color: var(--pv-verde); margin-top: 2px; }
-.pv-publicar-nada { font-size: 14px; line-height: 1.5; }
-/* El botón de publicar en su tarjeta, con el porqué del bloqueo al lado. */
-.pv-publicar-boton {
-  background: var(--pv-superficie);
-  border: 1px solid var(--pv-borde);
-  border-radius: var(--pv-radio-grande);
-  padding: 16px 22px;
-}
-.pv-publicar-bloqueo { flex: 1 1 220px; line-height: 1.45; }
-.pv-publicar-estado-fila { padding: 0 2px; }
-.pv-publicar-estado { font-size: 14px; }
-/* Versiones */
-.pv-publicar-version { min-height: 48px; padding: 8px 0; gap: 12px; }
-.pv-publicar-version b { width: auto; min-width: 30px; font-variant-numeric: tabular-nums; }
-.pv-publicar-version-texto { font-size: 13px; overflow-wrap: anywhere; }
-.pv-publicar-volver { margin: -8px 0; text-underline-offset: 3px; border-radius: var(--pv-radio-chico); }
-.pv-publicar-volver:focus-visible { outline: 3px solid var(--pv-primario); outline-offset: 2px; }
-.pv-publicar-nota { border-top: 1px solid var(--pv-borde); padding: 10px 0 2px; line-height: 1.5; }
-.pv-publicar-nada--versiones { padding: 6px 0 10px; }
-/* Links: una fila por escena, con una línea entre una y otra. */
-.pv-publicar-links .pv-resumen-links-lista { gap: 0; }
-.pv-publicar-links { padding-bottom: 8px; gap: 6px; }
-@media (max-width: 760px) {
-  .pv-publicar-tarjeta { padding: 16px; }
-  .pv-publicar-boton { padding: 14px 16px; }
+@media (max-width: 560px) {
+  .pv-publicar-boton { flex-direction: column; align-items: stretch; }
+  .pv-publicar-revision-fila { flex-wrap: wrap; }
+  .pv-publicar-revision-fila > .pv-boton { margin: 0 0 0 16px; }
 }

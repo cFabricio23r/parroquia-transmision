@@ -1,7 +1,7 @@
 'use client';
 // Transición (pantallas más opciones, #3): la animación de OBS con la identidad de la parroquia. La versión y
 // la duración se guardan en el borrador (mejora 6) y, al publicar, también las usa la app. La vista previa la
-// repite así; «Descargar transición» arma el video en el navegador con los cuadros de esa misma página (lo que
+// repite así; «Descargar la transición» arma el video en el navegador con los cuadros de esa misma página (lo que
 // se ve es lo que se baja) y lo baja para cargarlo en OBS como Stinger.
 import { useEffect, useState } from 'react';
 import {
@@ -14,14 +14,17 @@ import {
   type VersionTransicion,
 } from '../../../../../lib/editor/transicion';
 import { Boton } from '../../../../componentes/Boton';
-import { Grupo } from '../../../../componentes/Grupo';
+import { CajaInfo } from '../../../../componentes/CajaInfo';
+import { Icono } from '../../../../componentes/Icono';
 import { CabezaSeccion } from '../CabezaSeccion';
 import { useBorrador } from '../ProveedorBorrador';
+import { CuadrosTransicion } from './CuadrosTransicion';
 import { OpcionesTransicion, PasosObs } from './OpcionesTransicion';
 
 export { NOTA_SIN_PATRONO } from './OpcionesTransicion';
 
-export const TEXTO_TRANSICION = 'La animación que pasa entre una escena y otra en OBS, con el logo, el nombre y los colores de la parroquia.';
+export const TEXTO_TRANSICION = 'El video corto que pasa entre una escena y otra en OBS.';
+export const NOTA_APP_TRANSICION = 'La app del celular ya trae la transición; no tienes que hacer nada.';
 export const NOTA_SIN_NAVEGADOR = 'Para descargarla, abre el editor en Chrome o Edge.';
 export const NOTA_DESCARGAR_DE_NUEVO = 'Si cambias el logo, los colores o el nombre, vuelve a descargarla.';
 const ERROR_ARMAR = 'No se pudo armar el video. Espera a que se vea la vista previa y vuelve a intentarlo.';
@@ -98,37 +101,50 @@ export function SeccionTransicion() {
   };
 
   return (
-    <section className="pv-seccion-form" aria-labelledby="pv-titulo-transicion">
+    <>
       <CabezaSeccion titulo={<span id="pv-titulo-transicion">Transición</span>} texto={TEXTO_TRANSICION} />
-      <Grupo id="pv-transicion-opciones" titulo="Cómo se ve">
-        <OpcionesTransicion borrador={borrador} onCambiar={(t) => cambiar('transicion', t)} deshabilitado={armando} />
-      </Grupo>
-      <Grupo id="pv-transicion-video" titulo="Video para OBS">
-        <div className="pv-transicion-descarga">
-          <Boton
-            onClick={descargar}
-            disabled={puede === false || armando || undefined}
-            aria-describedby={puede === false ? 'pv-transicion-sin-navegador' : undefined}
-          >
-            {armando ? 'Armando el video…' : 'Descargar transición'}
-          </Boton>
-          {puede === false && (
-            <p id="pv-transicion-sin-navegador" className="pv-campo-ayuda">
-              {NOTA_SIN_NAVEGADOR}
-            </p>
-          )}
-          {error && (
-            <p className="pv-campo-error" role="alert">
-              {error}
-            </p>
-          )}
+      <section className="pv-seccion-form" aria-labelledby="pv-titulo-transicion">
+        <div className="pv-transicion-opciones">
+          <OpcionesTransicion borrador={borrador} onCambiar={(t) => cambiar('transicion', t)} deshabilitado={armando} />
+        </div>
+        <span className="pv-transicion-duracion" aria-hidden="true">
+          <Icono nombre="play" tamano={12} />
+          {duracion} s
+        </span>
+        <div className="pv-transicion-abajo">
+          <CuadrosTransicion />
+          <div className="pv-transicion-descarga">
+            <Boton
+              onClick={descargar}
+              disabled={puede === false || armando || undefined}
+              aria-describedby={puede === false ? 'pv-transicion-sin-navegador' : 'pv-transicion-formato'}
+            >
+              <Icono nombre="download" />
+              {armando ? 'Armando el video…' : 'Descargar la transición'}
+            </Boton>
+            {puede === false ? (
+              <span id="pv-transicion-sin-navegador" className="pv-campo-ayuda">
+                {NOTA_SIN_NAVEGADOR}
+              </span>
+            ) : (
+              <span id="pv-transicion-formato" className="pv-campo-ayuda">{`Video .webm con transparencia · ${duracion} s`}</span>
+            )}
+            {error && (
+              <span className="pv-campo-error" role="alert">
+                {error}
+              </span>
+            )}
+          </div>
         </div>
         <div className="pv-transicion-obs">
-          <h3 className="pv-subtitulo">Cómo cargarla en OBS</h3>
+          <h2 className="pv-subtitulo">Cómo cargarla en OBS</h2>
           <PasosObs duracion={duracion} />
-          <p className="pv-campo-ayuda">{NOTA_DESCARGAR_DE_NUEVO}</p>
+          <div className="pv-transicion-obs-pie">
+            <CajaInfo icono="refresh">{NOTA_DESCARGAR_DE_NUEVO}</CajaInfo>
+            <CajaInfo icono="phone">{NOTA_APP_TRANSICION}</CajaInfo>
+          </div>
         </div>
-      </Grupo>
-    </section>
+      </section>
+    </>
   );
 }

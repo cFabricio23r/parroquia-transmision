@@ -39,9 +39,9 @@ describe('validación propia en vez de la del navegador', () => {
   // Con `required` y sin noValidate, el navegador no deja enviar y nunca aparece «Escribe tu nombre.»
   // ni «Contraseña que no sirve».
   it('A2, A4 y C2 llevan noValidate', () => {
-    expect(renderToStaticMarkup(<FormInvitacion token="t" correo="a@b.test" crearCuenta pie="" />)).toMatch(/^<form noValidate="">/);
-    expect(renderToStaticMarkup(<FormNuevaClave correo="a@b.test" />)).toMatch(/^<form noValidate="">/);
-    expect(renderToStaticMarkup(<FormCambiarClave />)).toMatch(/^<form noValidate="" class="pv-cuenta-form">/);
+    expect(renderToStaticMarkup(<FormInvitacion token="t" correo="a@b.test" crearCuenta pie="" />)).toMatch(/^<form noValidate="" method="post">/);
+    expect(renderToStaticMarkup(<FormNuevaClave correo="a@b.test" />)).toMatch(/^<form noValidate="" method="post">/);
+    expect(renderToStaticMarkup(<FormCambiarClave />)).toMatch(/^<form noValidate="" class="pv-cuenta-form" method="post">/);
   });
 });
 

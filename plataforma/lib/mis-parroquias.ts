@@ -15,6 +15,8 @@ export interface ParroquiaVisible {
 export interface ParroquiaElegible extends ParroquiaVisible {
   /** Mayor `versiones.numero`; null si nunca se publicó. No usa parroquias.ultima_version (cuenta reservas). */
   version: number | null;
+  /** El lugar de esa versión; null si nunca se publicó o no lo tiene. */
+  lugar: string | null;
 }
 
 /** Id, slug, nombre y si está desactivada, por nombre. Sin versiones (lo que necesita Mi cuenta). */
@@ -41,18 +43,19 @@ export async function misParroquias(sesion: SupabaseClient): Promise<ParroquiaEl
     // tampoco sirve: PostgREST las corta en max_rows (1000) y el chip mostraría una versión vieja.
     const { data, error } = await sesion
       .from('parroquias')
-      .select('id, slug, nombre, desactivada_en, versiones(numero)')
+      .select('id, slug, nombre, desactivada_en, versiones(numero, lugar:config->>lugar)')
       .order('nombre')
       .order('numero', { referencedTable: 'versiones', ascending: false })
       .limit(1, { referencedTable: 'versiones' });
     if (error) return null;
-    type Fila = { id: string; slug: string; nombre: string; desactivada_en: string | null; versiones: { numero: number }[] | null };
+    type Fila = { id: string; slug: string; nombre: string; desactivada_en: string | null; versiones: { numero: number; lugar?: string | null }[] | null };
     return ((data ?? []) as Fila[]).map((p) => ({
       id: p.id,
       slug: p.slug,
       nombre: p.nombre,
       desactivada: Boolean(p.desactivada_en),
       version: p.versiones?.[0]?.numero ?? null,
+      lugar: p.versiones?.[0]?.lugar?.trim() || null,
     }));
   } catch {
     return null;

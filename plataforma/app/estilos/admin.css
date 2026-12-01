@@ -1,30 +1,77 @@
-/* Administración (D1–D3, plan 5). Valores de AB/VicAdminParroquias, VicAdminCoordinadores y VicAdminRegistro. */
-.pv-admin {
-  padding: 26px 40px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.pv-admin--solo { max-width: calc(560px + 80px); }
+/* Administración (W-admin-parroquias, W-admin-coordinadores y W-admin-registro). */
+.pv-admin { padding: 24px 32px 28px; display: flex; flex-direction: column; gap: 20px; }
+.pv-admin--solo { width: 100%; max-width: 624px; }
 .pv-admin-solo { display: flex; flex-direction: column; gap: 14px; }
-.pv-admin-cabeza {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.pv-admin-titulo { margin: 0; font-size: 28px; line-height: 1.15; font-family: var(--pv-letra-titulo); font-weight: 600; letter-spacing: -0.015em; }
-.pv-admin-filtro { margin: -8px 0 0; font-size: 13px; color: var(--pv-texto-suave); }
-.pv-admin-nota { margin: 0; font-size: 13px; color: var(--pv-texto-suave); }
+.pv-admin-titulo { margin: 0; font-size: 28px; line-height: 34px; font-family: var(--pv-letra-titulo); font-weight: 600; letter-spacing: -0.015em; }
+.pv-admin-nota { margin: 0; font-size: 12.5px; line-height: 18px; color: var(--pv-texto-suave); }
 
-/* Celdas */
-.pv-admin-nombre { display: flex; flex-direction: column; }
-.pv-admin-nombre b { font-weight: 700; }
+/* Tabla: celdas con 12 px a cada lado */
+.pv-admin .pv-tabla-fila { column-gap: 24px; padding-top: 5px; padding-bottom: 5px; }
+.pv-admin .pv-tabla .pv-interruptor { display: block; }
+.pv-tabla-derecha { text-align: right; font-variant-numeric: tabular-nums; }
+.pv-admin [role='cell'] { position: relative; min-width: 0; overflow-wrap: anywhere; }
+.pv-admin [role='cell'] b { font-weight: 600; }
+.pv-admin-parroquia { display: flex; align-items: center; gap: 10px; margin-left: -8px; }
+.pv-admin-emblema { width: 48px; flex: none; display: flex; justify-content: center; color: var(--pv-texto-suave); }
+.pv-admin-persona { display: flex; align-items: center; gap: 10px; }
+.pv-admin-nombre { display: flex; flex-direction: column; min-width: 0; line-height: 20px; }
 .pv-admin-nombre--apagada b { color: var(--pv-gris-chip-texto); }
-.pv-admin-sub { font-size: 12px; color: var(--pv-texto-suave); }
-.pv-admin-slug { font-family: monospace; color: var(--pv-texto-suave); overflow-wrap: anywhere; }
-.pv-admin-acciones { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-.pv-admin-cuando { color: var(--pv-texto-suave); }
+.pv-admin-sub { font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); }
+.pv-admin-slug { color: var(--pv-texto-suave); overflow-wrap: anywhere; }
+.pv-admin-suave { color: var(--pv-texto-suave); }
+.pv-admin-cuando, .pv-tabla--registro time { font-variant-numeric: tabular-nums; }
+.pv-admin-acciones { display: flex; gap: 2px; justify-content: flex-end; align-items: center; }
+.pv-admin .pv-tabla .pv-admin-fb { gap: 0; }
+.pv-admin .pv-admin-fb-sub { line-height: 16px; font-weight: 400; }
+
+/* «Más acciones» */
+.pv-admin-mas {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pv-radio-medio);
+  background: none;
+  color: var(--pv-texto-suave);
+  cursor: pointer;
+}
+.pv-admin-mas::after { content: ''; position: absolute; inset: -6px -8px; }
+.pv-admin-mas:hover, .pv-admin-mas[aria-expanded='true'] { background: var(--pv-superficie-2); color: var(--pv-texto); }
+.pv-admin-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--pv-dialogo-borde);
+  border-radius: var(--pv-radio-medio);
+  background: var(--pv-dialogo);
+  color: var(--pv-texto);
+  box-shadow: var(--pv-sombra-dialogo);
+}
+
+/* Filtro por parroquia (Personas) */
+.pv-admin-filtro { display: flex; gap: 10px; overflow-x: auto; padding: 7px 2px; margin: -7px -2px; }
+.pv-admin-filtro .pv-chip { position: relative; padding: 6px 10px; font-size: 13px; text-decoration: none; color: var(--pv-texto-suave); }
+.pv-admin-filtro .pv-chip::after { content: ''; position: absolute; inset: -7px 0; }
+.pv-admin-filtro .pv-chip:hover, .pv-admin-filtro .pv-chip[aria-current] { color: var(--pv-texto); }
+
+/* Filtro por parroquia (Registro) */
+.pv-admin-filtro-lugar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pv-admin-filtro-lugar .pv-campo-caja { width: 260px; max-width: 100%; }
+
+/* Conectar Facebook: la fila bajo la tabla */
+.pv-admin-fb-fila { display: flex; align-items: center; gap: 14px; padding: 4px 4px 0; }
+.pv-admin-fb-fila > .pv-icono { color: var(--pv-texto-suave); flex: none; }
+.pv-admin-fb-fila > .pv-boton { flex: none; }
+.pv-admin-fb-textos { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.pv-admin-fb-textos h2 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+.pv-admin-fb-textos p { margin: 0; font-size: 12px; line-height: 16px; color: var(--pv-texto-suave); }
+.pv-dialogo .pv-admin-fb-pasos { font-size: 13px; line-height: 20px; font-weight: 400; }
 
 /* Anuncios tras una acción (role=status) */
 .pv-admin-anuncio {
@@ -37,8 +84,8 @@
   border: 1px solid color-mix(in srgb, var(--pv-verde) 35%, transparent);
   border-radius: var(--pv-radio-medio);
   padding: 12px 14px;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 20px;
   background: var(--pv-verde-chip);
   color: var(--pv-verde-chip-texto);
   font-weight: 600;
@@ -54,69 +101,20 @@
 }
 .pv-admin-anuncio a { color: inherit; font-weight: 700; margin-left: 6px; }
 
-/* D3: filas con relleno 14 18 */
-.pv-tabla--registro .pv-tabla-fila { padding: 14px 18px; }
-.pv-tabla--registro .pv-tabla-fila:not(.pv-tabla-cabecera) [role='cell']:first-child { color: var(--pv-texto-suave); }
-/* En el artboard el chip va en línea dentro de la celda: su relleno no agranda la fila (alto ≈ 47 px). */
-.pv-tabla--registro .pv-chip { display: inline; }
-.pv-admin-filtro-lugar { display: flex; align-items: center; gap: 10px; }
-.pv-admin-lugar { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
-.pv-admin-lugar select {
-  border: 1px solid var(--pv-borde-fuerte);
-  border-radius: var(--pv-radio-medio);
-  min-height: 44px;
-  padding: 0 12px;
-  font-size: 14px;
-  color: var(--pv-texto);
-  background: var(--pv-superficie);
-  font-family: inherit;
+/* Aviso de celular (revisión fix2): la tabla es lo único que se desplaza, dentro de su caja. */
+.pv-admin-celular { display: none; }
+@media (max-width: 1180px) {
+  .pv-admin .pv-tabla { overflow-x: auto; }
+  .pv-admin .pv-tabla-fila { min-width: 1140px; }
 }
-
 @media (max-width: 900px) {
   .pv-admin { padding: 20px 16px; }
-  .pv-admin .pv-tabla { overflow-x: auto; }
-  .pv-admin .pv-tabla-fila { min-width: 860px; }
 }
-
-/* Aviso de celular (revisión fix2, como el del editor) y cabezas que se parten en vez de correr la
-   página de lado: la tabla es lo único que se desplaza, dentro de su caja. */
-.pv-admin-celular { display: none; }
 @media (max-width: 760px) {
   .pv-admin-celular { display: block; padding: 16px 16px 0; }
-  .pv-admin-cabeza { flex-wrap: wrap; }
-  .pv-admin-filtro-lugar { flex-wrap: wrap; min-width: 0; }
-  .pv-admin-lugar { flex-wrap: wrap; min-width: 0; }
-  .pv-admin-lugar select { max-width: 100%; }
+  .pv-admin-filtro-lugar { width: 100%; flex-wrap: wrap; }
+  .pv-admin-fb-fila { flex-wrap: wrap; }
 }
 
-/* Formularios dentro de los diálogos del admin: misma separación que el diálogo (16). */
+/* Formularios dentro de los diálogos: la misma separación que el diálogo. */
 .pv-admin-formulario { display: flex; flex-direction: column; gap: 16px; }
-
-/* ==== Rediseño, tanda 3 (segunda mitad): Administración ==== */
-/* La página no se estira sin límite en pantallas muy anchas. */
-.pv-admin { width: 100%; max-width: 1440px; margin: 0 auto; }
-.pv-admin--solo { margin: 0; }
-.pv-admin-cabeza { min-height: 44px; }
-/* Filas con el mismo alto. */
-.pv-admin .pv-tabla-fila:not(.pv-tabla-cabecera) { min-height: 64px; }
-.pv-admin .pv-tabla-cabecera { padding-top: 11px; padding-bottom: 11px; }
-.pv-admin-nombre b { line-height: 1.3; }
-.pv-admin-slug { font-size: 13px; }
-.pv-admin-acciones { flex-wrap: nowrap; }
-/* La nota de «Ver» y «Desactivar» va callada, bajo la tabla. */
-.pv-admin > .pv-info { background: transparent; padding: 0 2px; color: var(--pv-texto-suave); max-width: 100ch; }
-.pv-admin-nota { padding: 0 2px; line-height: 1.5; }
-/* Los pasos de Facebook: una tarjeta angosta, como los grupos de una columna. */
-.pv-admin > .pv-tarjeta--22 { max-width: 880px; padding: 20px 22px 22px; }
-.pv-admin-fb { gap: 8px; }
-.pv-admin-fb .pv-subtitulo { line-height: 1.3; }
-.pv-admin-fb-pasos { gap: 6px; font-weight: 400; }
-.pv-admin-fb-nota { font-weight: 400; }
-.pv-admin .pv-tabla .pv-admin-fb { gap: 4px; }
-/* Registro: la hora en cifras alineadas y el «qué hizo» con aire. */
-.pv-tabla--registro .pv-tabla-fila:not(.pv-tabla-cabecera) { min-height: 48px; font-size: 13.5px; }
-.pv-tabla--registro [role='cell']:first-child { font-variant-numeric: tabular-nums; }
-.pv-admin-anuncio { border-left: 4px solid var(--pv-verde); }
-@media (max-width: 900px) {
-  .pv-admin .pv-tabla-fila:not(.pv-tabla-cabecera) { min-height: 56px; }
-}

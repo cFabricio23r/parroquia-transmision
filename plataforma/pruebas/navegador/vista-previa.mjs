@@ -35,7 +35,7 @@ try {
   igual(await marco.getAttribute('title'), 'Vista previa: Inicio', 'el iframe se llama «Vista previa: Inicio» (NOMBRES_VISTAS, no la clave)');
   revisar((await marco.getAttribute('src')).endsWith(`/${P.slug}/pantalla.html?tipo=inicio&vista-previa=1`), 'el iframe muestra la pantalla de inicio');
   const caja = await marco.boundingBox();
-  revisar(cerca(caja.width, 552) && cerca(caja.height, 310.5), `el iframe mide 552 × 310 (mide ${caja.width} × ${caja.height})`);
+  revisar(cerca(caja.width, 450) && cerca(caja.height, 253.1), `el iframe mide 450 × 253 (mide ${caja.width} × ${caja.height})`);
   const montado = await marco.getAttribute('data-montado');
 
   const tipo = pagina.getByLabel('Ver con el tipo');
@@ -59,7 +59,7 @@ try {
   await pagina.waitForFunction(() => document.querySelector('iframe.pv-previa-marco')?.getAttribute('src')?.includes('tipo=portada'));
   igual(await marco.getAttribute('data-montado'), montado, 'es el mismo iframe (no se volvió a montar)');
   // El título se dibuja en mayúsculas por CSS (rediseño): se compara el texto del documento, no el dibujado.
-  igual(await pagina.locator('#pv-previa-titulo').textContent(), 'Vista previa · Portada de la fiesta', 'el título es «Vista previa · Portada de la fiesta»');
+  igual(await pagina.locator('#pv-previa-titulo').textContent(), 'Vista previa · Portada', 'el título es «Vista previa · Portada»');
   igual(await pagina.locator('#pv-previa-titulo').evaluate((e) => getComputedStyle(e).textTransform), 'uppercase', 'dibujado en mayúsculas');
   await pagina.getByRole('link', { name: /^Galería/ }).click();
   await pagina.waitForURL(`${BASE}/editor/p/${P.slug}/galeria`);
@@ -74,7 +74,7 @@ try {
   await pagina.waitForURL(`${BASE}/editor/p/${P.slug}/avisos`);
   await pagina.waitForFunction(() => document.querySelector('iframe.pv-previa-marco')?.getAttribute('src')?.includes('tipo=avisos'));
   const cajaAvisos = await marco.boundingBox();
-  revisar(cerca(cajaAvisos.width, 560) && cerca(cajaAvisos.height, 315), `en Avisos mide 560 × 315 (mide ${cajaAvisos.width} × ${cajaAvisos.height})`);
+  revisar(cerca(cajaAvisos.width, 450) && cerca(cajaAvisos.height, 253.1), `en Avisos mide 450 × 253 (mide ${cajaAvisos.width} × ${cajaAvisos.height})`);
   igual(await pagina.locator('#pv-previa-titulo').textContent(), 'Vista previa · Avisos', 'el título es «Vista previa · Avisos»');
 
   console.log('Pantallas, una pantalla y rótulos (plan 4)');
@@ -87,13 +87,13 @@ try {
   igual(await marco.getAttribute('data-montado'), montado, 'en Gracias es el mismo iframe');
   revisar((await marco.getAttribute('src')).endsWith('pantalla.html?tipo=gracias&vista-previa=1'), 'el iframe muestra Gracias');
   const cajaGracias = await marco.boundingBox();
-  revisar(cerca(cajaGracias.width, 592) && cerca(cajaGracias.height, 333), `en Gracias mide 592 × 333 (mide ${cajaGracias.width} × ${cajaGracias.height})`);
+  revisar(cerca(cajaGracias.width, 450) && cerca(cajaGracias.height, 253.1), `en Gracias mide 450 × 253 (mide ${cajaGracias.width} × ${cajaGracias.height})`);
   revisar(await pagina.getByLabel('Ver con el tipo').isVisible(), 'hay «Ver con el tipo»');
   await pagina.getByRole('link', { name: /^Rótulos y estilo/ }).click();
   await pagina.waitForURL(`${BASE}/editor/p/${P.slug}/rotulos`);
   await pagina.waitForFunction(() => document.querySelector('iframe.pv-previa-marco')?.getAttribute('src')?.includes('rotulos.html'));
   const cajaRotulos = await marco.boundingBox();
-  revisar(cerca(cajaRotulos.width, 572) && cerca(cajaRotulos.height, 322), `en Rótulos mide 572 × 322 (mide ${cajaRotulos.width} × ${cajaRotulos.height})`);
+  revisar(cerca(cajaRotulos.width, 450) && cerca(cajaRotulos.height, 253.1), `en Rótulos mide 450 × 253 (mide ${cajaRotulos.width} × ${cajaRotulos.height})`);
   const conCelebrante = await dentro
     .locator('body')
     .getByText('P. Juan Pérez')
@@ -112,7 +112,7 @@ try {
   await pagina.setViewportSize({ width: 1000, height: 900 });
   await pagina.goto(`${BASE}/editor/p/${P.slug}/identidad`);
   await marco.waitFor();
-  const formulario = await pagina.locator('.pv-editor-form').boundingBox();
+  const formulario = await pagina.locator('.pv-seccion-form').boundingBox();
   const previa = await pagina.locator('section.pv-previa').boundingBox();
   revisar(previa.y >= formulario.y + formulario.height - 1, 'a 1000 px la vista previa queda debajo del formulario');
 

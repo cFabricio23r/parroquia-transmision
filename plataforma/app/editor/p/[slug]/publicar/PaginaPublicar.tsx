@@ -1,8 +1,7 @@
 'use client';
-// F12 · Revisar y publicar (AB/VicEdPublicar): «Antes de publicar», «Qué cambia», el botón, los links
-// para OBS y las versiones publicadas con «Volver a esta». Usa solo lo que está en el navegador: la
+// F12 · Publicar (W-publicar): «Revisión», «Qué cambia», el botón, los links para OBS y las versiones
+// publicadas con «Volver a esta». Usa solo lo que está en el navegador: la
 // lógica del servidor vive en lib/publicar.ts (no se importa aquí). Decisiones 20 a 25 del plan 5.
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -16,11 +15,15 @@ import {
   textoBloqueo,
   type ItemRevision,
 } from '../../../../../lib/editor/revision';
-import { hrefSeccion } from '../../../../../lib/editor/secciones';
+import { hrefSeccion, seccion } from '../../../../../lib/editor/secciones';
 import { avisoDeHook, estadoDeLlegada } from '../../../../../lib/llegada';
 import { Boton } from '../../../../componentes/Boton';
+import { Caja } from '../../../../componentes/CajaInfo';
 import { Chip } from '../../../../componentes/Chip';
 import { Dialogo } from '../../../../componentes/Dialogo';
+import { Grupo } from '../../../../componentes/Grupo';
+import { Icono, type NombreIcono } from '../../../../componentes/Icono';
+import { CabezaSeccion } from '../CabezaSeccion';
 import { LinksObs } from '../LinksObs';
 import { useBorrador } from '../ProveedorBorrador';
 
@@ -28,7 +31,15 @@ type Cuerpo = { numero?: number; hook?: string; errores?: string[]; error?: stri
 
 const MENSAJE_SIN_CONEXION = 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo';
 const TEXTO_PUNTO: Record<ItemRevision['tono'], string> = { rojo: 'Bloquea', ambar: 'Aviso', verde: 'Listo' };
-const TODO_LISTO: ItemRevision = { titulo: 'Todo listo', detalle: 'No hay nada que corregir.', seccion: 'resumen', enlace: null, tono: 'verde' };
+const NADA_QUE_CORREGIR: ItemRevision = { titulo: 'No hay nada que corregir.', detalle: 'Puedes publicar.', seccion: 'resumen', enlace: null, tono: 'verde' };
+const ICONO_TONO: Record<ItemRevision['tono'], NombreIcono> = { rojo: 'alert', ambar: 'alert', verde: 'check' };
+
+const enMayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Las frases de una sección, sin repetir su nombre (ya está en la fila): «Identidad: lugar» → «Lugar». */
+export function detalleCambio(nombre: string, frases: string[]): string {
+  return frases.map((f) => enMayuscula(f.startsWith(`${nombre}: `) ? f.slice(nombre.length + 2) : f)).join(' · ');
+}
 
 /**
  * Lo que dice la línea de estado sobre las pantallas (Decisión 22), sin repetir «Publicaste…»: la
@@ -46,16 +57,17 @@ function FilaRevision({ item, slug }: { item: ItemRevision; slug: string }) {
   return (
     <li className="pv-publicar-revision-fila">
       <span className={`pv-publicar-punto pv-publicar-punto--${item.tono}`}>
+        <Icono nombre={ICONO_TONO[item.tono]} tamano={18} grosor={item.tono === 'verde' ? 2.5 : 2} />
         <span className="pv-solo-lectores">{TEXTO_PUNTO[item.tono]}</span>
       </span>
       <span className="pv-publicar-revision-texto">
         <b>{item.titulo}</b>
-        {item.detalle && <span className="pv-publicar-revision-detalle">{item.detalle}</span>}
+        {item.detalle && <span className="pv-publicar-revision-detalle"> {item.detalle}</span>}
       </span>
       {item.enlace && (
-        <Link href={hrefSeccion(slug, item.seccion)} className="pv-publicar-enlace">
+        <Boton variante="fantasma" compacto href={hrefSeccion(slug, item.seccion)}>
           {item.enlace}
-        </Link>
+        </Boton>
       )}
     </li>
   );
@@ -173,8 +185,6 @@ export function PaginaPublicar() {
   const noLlego = ultima !== null && enPantallas !== undefined && (enPantallas === null || enPantallas < ultima);
   const textoLlegada = ultima !== null && enPantallas !== undefined ? llegada(enPantallas, ultima, comprobada) : null;
   const lineaEstado = [publicada !== null ? `Publicaste la versión ${publicada}.` : null, textoLlegada, aviso ?? null].filter(Boolean).join(' ');
-  const frases = cambios.flatMap((c) => c.frases);
-  const vacia = revision.errores.length === 0 && revision.avisos.length === 0;
   const mostrarComprobar = noLlego || comprobando;
   useEffect(() => {
     if (!enfocarEstado.current || comprobando) return;
@@ -184,140 +194,153 @@ export function PaginaPublicar() {
   });
 
   return (
-    <div className="pv-publicar">
-      <section className="pv-publicar-izquierda" aria-labelledby="pv-publicar-titulo">
-        <div className="pv-seccion-cabeza">
-          <h1 id="pv-publicar-titulo" className="pv-seccion-titulo">
-            Revisar y publicar
-          </h1>
-        </div>
-
-        <section className="pv-publicar-tarjeta pv-publicar-tarjeta--lista" aria-labelledby="pv-publicar-antes">
-          <h2 id="pv-publicar-antes" className="pv-subtitulo">
-            Antes de publicar
-          </h2>
-          <ul className="pv-publicar-revision">
-            {revision.errores.map((it, i) => (
-              <FilaRevision key={`e${i}`} item={it} slug={slug} />
-            ))}
-            {revision.avisos.map((it, i) => (
-              <FilaRevision key={`a${i}`} item={it} slug={slug} />
-            ))}
-            {vacia && <FilaRevision item={TODO_LISTO} slug={slug} />}
-          </ul>
-        </section>
-
-        <section className="pv-publicar-tarjeta pv-publicar-tarjeta--cambios" aria-labelledby="pv-publicar-cambia">
-          <h2 id="pv-publicar-cambia" className="pv-subtitulo">
-            {datos.publicada ? `Qué cambia respecto a la versión ${datos.publicada.numero}` : 'Qué se publica'}
-          </h2>
-          {!datos.publicada ? (
-            <p className="pv-publicar-nada">Es la primera versión: se publica todo lo que configuraste.</p>
-          ) : frases.length === 0 ? (
-            <p className="pv-publicar-nada">No hay cambios respecto a la versión {datos.publicada.numero}.</p>
-          ) : (
-            <ul className="pv-publicar-cambios">
-              {frases.map((f, i) => (
-                <li key={i}>
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
-                    <path d="M5 12l5 5 9-10" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  {f}
-                </li>
+    <>
+      <CabezaSeccion id="pv-publicar-titulo" titulo="Publicar" texto="Revisa lo que cambia y publícalo. OBS y la app lo toman en uno o dos minutos." />
+      <div className="pv-publicar">
+        <section className="pv-publicar-izquierda" aria-labelledby="pv-publicar-titulo">
+          <Grupo id="pv-publicar-antes" titulo="Revisión">
+            <ul className="pv-publicar-revision">
+              {revision.errores.length === 0 && <FilaRevision item={NADA_QUE_CORREGIR} slug={slug} />}
+              {revision.errores.map((it, i) => (
+                <FilaRevision key={`e${i}`} item={it} slug={slug} />
+              ))}
+              {revision.avisos.map((it, i) => (
+                <FilaRevision key={`a${i}`} item={it} slug={slug} />
               ))}
             </ul>
-          )}
-        </section>
+          </Grupo>
 
-        {error && (
-          <div ref={alerta} role="alert" tabIndex={-1} className="pv-publicar-error">
-            <p>{error.texto}</p>
-            {error.lista.length > 0 && (
-              <ul>
-                {error.lista.map((m, i) => (
-                  <li key={i}>{m}</li>
-                ))}
+          <Grupo
+            id="pv-publicar-cambia"
+            titulo={datos.publicada ? `Qué cambia respecto a la versión ${datos.publicada.numero}` : 'Qué se publica'}
+            texto={
+              !datos.publicada
+                ? 'Es la primera versión: se publica todo lo que configuraste.'
+                : cambios.length === 0
+                  ? `No hay cambios respecto a la versión ${datos.publicada.numero}.`
+                  : cambios.length === 1
+                    ? '1 cambio en 1 sección.'
+                    : `${cambios.length} cambios en ${cambios.length} secciones.`
+            }
+          >
+            {datos.publicada && cambios.length > 0 && (
+              <ul className="pv-filas pv-publicar-cambios">
+                {cambios.map((c) => {
+                  const s = seccion(c.seccion);
+                  return (
+                    <li key={c.seccion} className="pv-fila">
+                      <Icono nombre={s.icono} clase="pv-publicar-cambio-icono" />
+                      <span className="pv-fila-textos">
+                        <span className="pv-fila-titulo">{s.texto}</span>
+                        <span className="pv-publicar-cambio-texto">{detalleCambio(s.texto, c.frases)}</span>
+                      </span>
+                      <Boton variante="fantasma" compacto href={hrefSeccion(slug, c.seccion)} aria-label={`Ver ${s.texto}`}>
+                        Ver
+                      </Boton>
+                    </li>
+                  );
+                })}
               </ul>
             )}
-          </div>
-        )}
+          </Grupo>
 
-        <div className="pv-publicar-boton">
-          <Boton
-            ocupado={ocupado}
-            aria-disabled={ocupado || !!bloqueo}
-            aria-describedby={bloqueo ? 'pv-publicar-bloqueo' : undefined}
-            onClick={() => void enviar('publicar')}
-          >
-            {ocupado ? 'Publicando…' : `Publicar versión ${datos.siguienteVersion}`}
-          </Boton>
-          {bloqueo && (
-            <span id="pv-publicar-bloqueo" className="pv-publicar-bloqueo">
-              {bloqueo}
-            </span>
+          {error && (
+            <div ref={alerta} role="alert" tabIndex={-1} className="pv-publicar-error">
+              <Caja tono="error">
+                <p>{error.texto}</p>
+                {error.lista.length > 0 && (
+                  <ul>
+                    {error.lista.map((m, i) => (
+                      <li key={i}>{m}</li>
+                    ))}
+                  </ul>
+                )}
+              </Caja>
+            </div>
           )}
-        </div>
-        {/* La línea de estado va pegada al botón: es lo que dice qué pasó al publicar. */}
-        <div className="pv-publicar-estado-fila">
-          <p ref={lineaEstadoRef} role="status" tabIndex={-1} className="pv-publicar-estado">
-            {lineaEstado}
-          </p>
-          {mostrarComprobar && (
-            <Boton variante="secundario" compacto ocupado={comprobando} onClick={() => void comprobarDeNuevo()}>
-              Comprobar de nuevo
-            </Boton>
-          )}
-        </div>
-      </section>
 
-      <div className="pv-publicar-derecha">
-        <section className="pv-publicar-tarjeta pv-publicar-tarjeta--lista" aria-labelledby="pv-publicar-versiones">
-          <h2 id="pv-publicar-versiones" className="pv-subtitulo">
-            Versiones publicadas
-          </h2>
-          {versiones.length === 0 ? (
-            <p className="pv-publicar-nada pv-publicar-nada--versiones">Todavía no has publicado ninguna versión.</p>
-          ) : (
-            <>
-              <ul className="pv-publicar-versiones">
-                {versiones.map((v) => (
-                  <li key={v.numero} className="pv-publicar-version">
-                    <b>v{v.numero}</b>
-                    <span className="pv-publicar-version-texto">
-                      {v.quien} · {v.fecha}
-                      {v.origen !== null && ` · copia de la v${v.origen}`}
-                    </span>
-                    {enPantallas === v.numero ? (
-                      <Chip tono="verde">En OBS ahora</Chip>
-                    ) : (
-                      <button
-                        type="button"
-                        className="pv-publicar-volver"
-                        aria-label={`Volver a la versión ${v.numero}`}
-                        aria-disabled={ocupado || datos.desactivada || undefined}
-                        onClick={() => {
-                          if (enCurso.current || datos.desactivada) return;
-                          setRestaurar(v.numero);
-                        }}
-                      >
-                        Volver a esta
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <p className="pv-publicar-nota">{NOTA_VERSIONES}</p>
-            </>
-          )}
+          <section className="pv-grupo pv-publicar-tarjeta" aria-labelledby="pv-publicar-ahora">
+            <div className="pv-publicar-boton">
+              <div className="pv-publicar-boton-textos">
+                <h2 id="pv-publicar-ahora" className="pv-grupo-titulo">
+                  Publicar la versión {datos.siguienteVersion}
+                </h2>
+                {bloqueo ? (
+                  <span id="pv-publicar-bloqueo" className="pv-publicar-bloqueo">
+                    {bloqueo}
+                  </span>
+                ) : (
+                  <span className="pv-publicar-ayuda">Las transmisiones en curso cambian al pasar de escena.</span>
+                )}
+              </div>
+              <Boton
+                grande
+                ocupado={ocupado}
+                aria-disabled={ocupado || !!bloqueo}
+                aria-describedby={bloqueo ? 'pv-publicar-bloqueo' : undefined}
+                onClick={() => void enviar('publicar')}
+              >
+                <Icono nombre="upload" tamano={18} />
+                {ocupado ? 'Publicando…' : `Publicar versión ${datos.siguienteVersion}`}
+              </Boton>
+            </div>
+            {/* La línea de estado va pegada al botón: es lo que dice qué pasó al publicar. */}
+            <div className="pv-publicar-estado-fila">
+              <p ref={lineaEstadoRef} role="status" tabIndex={-1} className="pv-publicar-estado">
+                {lineaEstado}
+              </p>
+              {mostrarComprobar && (
+                <Boton variante="secundario" compacto ocupado={comprobando} onClick={() => void comprobarDeNuevo()}>
+                  Comprobar de nuevo
+                </Boton>
+              )}
+            </div>
+          </section>
         </section>
-        <LinksObs
-          slug={slug}
-          links={LINKS_OBS_PUBLICAR}
-          titulo="Links para OBS"
-          idTitulo="pv-publicar-links"
-          className="pv-publicar-tarjeta pv-publicar-links"
-          claseTitulo="pv-subtitulo"
-        />
+
+        <div className="pv-publicar-derecha">
+          <Grupo id="pv-publicar-versiones" titulo="Versiones publicadas" texto={versiones.length > 0 ? 'Puedes volver a una anterior si algo salió mal.' : undefined}>
+            {versiones.length === 0 ? (
+              <p className="pv-publicar-nada">Todavía no has publicado ninguna versión.</p>
+            ) : (
+              <>
+                <ul className="pv-filas pv-publicar-versiones">
+                  {versiones.map((v) => (
+                    <li key={v.numero} className="pv-fila pv-publicar-version">
+                      <b>v{v.numero}</b>
+                      <span className="pv-fila-textos pv-publicar-version-texto">
+                        <span className="pv-publicar-version-fecha">{enMayuscula(v.fecha)}</span>
+                        <span className="pv-fila-texto">
+                          {v.quien}
+                          {v.origen !== null && ` · copia de la v${v.origen}`}
+                        </span>
+                      </span>
+                      {enPantallas === v.numero ? (
+                        <Chip tono="verde">En uso</Chip>
+                      ) : (
+                        <Boton
+                          variante="fantasma"
+                          compacto
+                          className="pv-publicar-volver"
+                          aria-label={`Volver a la versión ${v.numero}`}
+                          aria-disabled={ocupado || datos.desactivada || undefined}
+                          onClick={() => {
+                            if (enCurso.current || datos.desactivada) return;
+                            setRestaurar(v.numero);
+                          }}
+                        >
+                          Volver a esta
+                        </Boton>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className="pv-publicar-nota">{NOTA_VERSIONES}</p>
+              </>
+            )}
+          </Grupo>
+          <LinksObs slug={slug} links={LINKS_OBS_PUBLICAR} titulo="Links para OBS" idTitulo="pv-publicar-links" className="pv-publicar-links" conRuta={false} />
+        </div>
       </div>
 
       <Dialogo abierto={restaurar !== null} titulo={`Volver a la versión ${restaurar ?? ''}`} onCerrar={() => setRestaurar(null)}>
@@ -338,6 +361,6 @@ export function PaginaPublicar() {
           </Boton>
         </div>
       </Dialogo>
-    </div>
+    </>
   );
 }
