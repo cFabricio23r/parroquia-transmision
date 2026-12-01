@@ -87,9 +87,6 @@ export const F = {
   negrita: 'HankenGrotesk_700Bold',
   titulo: 'Newsreader_600SemiBold',
   tituloCursiva: 'Newsreader_500Medium_Italic',
-  /** Temporal (C, extra y negra): para las pantallas que faltan pasar; se borra al terminar el rediseño. */
-  extra: 'HankenGrotesk_700Bold',
-  negra: 'HankenGrotesk_700Bold',
 } as const;
 
 /** Archivos de la letra, para useFonts. */
@@ -110,25 +107,4 @@ export const M = {
   barraAlto: 52,
   abajoAlto: 56,
   separacion: 10,
-} as const;
-
-export const C = {
-  fondo: '#061224',
-  fondo2: '#0C1B33',
-  caja: '#0C1B33',
-  borde: '#1C3155',
-  boton: '#122543',
-  primario: '#0B4EA2',
-  seleccion: '#61C2E6',
-  seleccionFondo: '#0F3050',
-  texto: '#F1F6FB',
-  textoClaro: '#C9D6E6',
-  suave: '#9DB0C8',
-  rojo: '#C8281E',
-  rojoSuave: '#ffd9d4',
-  verde: '#4FCB97',
-  ambar: '#F0A04A',
-  ambarFondo: '#2B2114',
-  ambarTexto: '#F0A04A',
-  sobreVista: 'rgba(5, 23, 51, 0.86)',
 } as const;

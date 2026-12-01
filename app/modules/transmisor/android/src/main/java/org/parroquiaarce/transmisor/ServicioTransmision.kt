@@ -159,7 +159,7 @@ class ServicioTransmision : Service() {
     // `npm run iconos`). El ícono de la app a color se veía como un cuadro blanco (review M8).
     b.setSmallIcon(R.drawable.ic_notificacion)
       .setContentTitle("Transmitiendo en vivo")
-      .setContentText("La cámara y el micrófono siguen al aire. Toque para volver a la app.")
+      .setContentText("La cámara y el micrófono siguen al aire. Toca para volver a la app.")
       .setOngoing(true)
       .setCategory(Notification.CATEGORY_SERVICE)
     abrir?.let { b.setContentIntent(it) }

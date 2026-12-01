@@ -39,14 +39,14 @@ const numero = (x: number | null): x is number => x !== null && Number.isFinite(
 export function avisosActivos(e: EntradaAvisos): Aviso[] {
   const r: Aviso[] = [];
   if (!e.hayRed) {
-    r.push({ id: 'sin_red', nivel: 'rojo', titulo: 'Sin internet', detalle: 'Revise el wifi o los datos.' });
+    r.push({ id: 'sin_red', nivel: 'rojo', titulo: 'Sin internet', detalle: 'Revisa el wifi o los datos.' });
   }
   if (e.conexion === 'reconectando') {
     r.push({
       id: 'senal',
       nivel: 'ambar',
       titulo: 'Señal débil: reconectando…',
-      detalle: 'No cierre la app. La transmisión sigue en cuanto vuelva la señal.',
+      detalle: 'No cierres la app. La transmisión sigue en cuanto vuelva la señal.',
     });
   }
   if (numero(e.bateria) && e.bateria >= 0 && e.bateria <= BATERIA_BAJA) {
@@ -54,7 +54,7 @@ export function avisosActivos(e: EntradaAvisos): Aviso[] {
       id: 'bateria',
       nivel: 'ambar',
       titulo: `Batería ${Math.round(e.bateria * 100)} %`,
-      detalle: 'Conecte el cargador.',
+      detalle: 'Conecta el cargador.',
     });
   }
   const muyCaliente =

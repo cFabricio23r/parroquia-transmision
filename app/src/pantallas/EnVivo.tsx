@@ -1,11 +1,13 @@
-// Pantallas 2 y 3 del lienzo: «En vivo». Va encima de la vista previa (avisos) y debajo de ella
-// (tira de escenas). La vista previa y el panel los pone App.
-import { StyleSheet, Text, View } from 'react-native';
+// «En vivo» (tableros P-envivo*): los avisos encima de la vista previa y la tira de escenas debajo. La vista
+// previa y el panel los pone App.
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import type { Aviso } from '../avisos/avisos';
-import Avisos from '../componentes/Avisos';
-import TiraEscenas from '../componentes/TiraEscenas';
-import { C, F, M } from '../componentes/tema';
+import Avisos, { CajaSobreVideo } from '../componentes/Avisos';
+import EsquinasVisor from '../componentes/EsquinasVisor';
+import TiraEscenas, { ESCENAS } from '../componentes/TiraEscenas';
+import { F, M, SOBRE } from '../componentes/tema';
+import type { Rect } from '../estado/lugares';
 import type { Escena, Fase } from '../estado/transmision';
 
 interface Props {
@@ -15,76 +17,77 @@ interface Props {
   mensaje: string | null;
   /** Señal, batería, calor y red (Tarea 9). */
   avisos: Aviso[];
-  /** Facebook directo (Tarea 10): una chip verde con dónde sale y una ámbar por cada extra que no salió. */
+  /** Facebook directo (Tarea 10): una línea verde con dónde sale y una ámbar por cada extra que no salió. */
   facebook?: { verde: string | null; ambar: string[] };
   onEscena: (escena: Escena) => void;
-  /** Pantalla completa (Tarea 9g): los avisos siguen el tamaño de la vista y no hay tira. */
-  completa?: { ancho: number; alto: number } | null;
+  /** Dónde están la vista previa y la tira (los calcula App). */
+  zonaVista: Rect;
+  zonaTira: Rect;
+  /** Pantalla completa (Tarea 9g): no hay tira. */
+  completa?: boolean;
 }
 
-export default function EnVivo({ fase, escena, mensaje, avisos, facebook, onEscena, completa }: Props) {
+export default function EnVivo({ fase, escena, mensaje, avisos, facebook, onEscena, zonaVista, zonaTira, completa = false }: Props) {
+  const { fontScale } = useWindowDimensions();
   // El reducer solo cambia la escena estando al aire; en el resto la tira queda apagada.
   const tiraActiva = fase === 'en_vivo' || fase === 'reconectando';
+  const ambar = facebook?.ambar ?? [];
+  // Un solo aviso va como en el tablero, entre los controles; con más, en una columna a su izquierda.
+  const alto = !completa && zonaVista.height >= M.vistaAlto && fontScale <= 1.1;
+  const solo = alto && avisos.length + (mensaje ? 1 : 0) + ambar.length === 1;
+  const cajas = (
+    <>
+      <Avisos avisos={avisos} />
+      {mensaje ? <CajaSobreVideo nivel="ambar" icono="alert" texto={mensaje} /> : null}
+      {ambar.map((t) => (
+        <CajaSobreVideo key={t} nivel="ambar" icono="facebook" texto={t} />
+      ))}
+    </>
+  );
   return (
-    <View style={estilos.capa} pointerEvents="box-none">
-      <View
-        style={[estilos.sobreVista, completa && { width: completa.ancho, height: completa.alto, paddingTop: 56 }]}
-        pointerEvents="none"
-      >
-        <View style={estilos.arriba}>
-          <Avisos avisos={avisos} />
-          {mensaje ? (
-            <Text style={[estilos.aviso, estilos.avisoAmbar]} accessibilityLiveRegion="polite">
-              {mensaje}
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <View style={[estilos.sobreVista, zonaVista]} pointerEvents="none">
+        {completa ? null : <EsquinasVisor alAire />}
+        <View style={[estilos.columna, escena !== 'camara' && estilos.conEtiqueta, completa && estilos.columnaCompleta]}>
+          {escena !== 'camara' ? (
+            <Text
+              style={estilos.etiqueta}
+              maxFontSizeMultiplier={1.3}
+              accessibilityLabel={`Escena: ${nombreDe(escena)}. La cámara está oculta y los rótulos se ven solo en Cámara`}
+            >
+              {`ESCENA: ${nombreDe(escena).toUpperCase()}`}
             </Text>
           ) : null}
-          {facebook?.verde ? (
-            <Text style={[estilos.aviso, estilos.avisoVerde]} accessibilityLiveRegion="polite">
-              {facebook.verde}
-            </Text>
-          ) : null}
-          {(facebook?.ambar ?? []).map((t) => (
-            <Text key={t} style={[estilos.aviso, estilos.avisoAmbar]} accessibilityLiveRegion="polite">
-              {t}
-            </Text>
-          ))}
+          {facebook?.verde ? <CajaSobreVideo nivel="bien" icono="check" texto={facebook.verde} /> : null}
+          {solo ? null : cajas}
         </View>
-        {escena !== 'camara' ? (
-          <Text style={[estilos.aviso, estilos.avisoOscuro]}>Cámara oculta · los rótulos se ven solo en «Cámara»</Text>
-        ) : null}
+        {solo ? <View style={estilos.solo}>{cajas}</View> : null}
       </View>
-      {completa ? null : (
-        <View style={estilos.abajo}>
-          <TiraEscenas escena={escena} desactivada={!tiraActiva} onElegir={onEscena} />
-        </View>
-      )}
+      {completa ? null : <TiraEscenas escena={escena} desactivada={!tiraActiva} onElegir={onEscena} estilo={[estilos.tira, zonaTira]} enFilas={zonaTira.height > M.abajoAlto} ancho={zonaTira.width} />}
     </View>
   );
 }
 
+const nombreDe = (escena: Escena): string => ESCENAS.find((x) => x.id === escena)?.nombre ?? escena;
+
 const estilos = StyleSheet.create({
-  capa: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 },
-  sobreVista: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: M.vistaAncho,
-    height: M.vistaAlto,
-    padding: 10,
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  arriba: { alignSelf: 'stretch', alignItems: 'flex-start', gap: 6 },
-  aviso: {
-    borderRadius: 8,
-    paddingVertical: 7,
-    paddingHorizontal: 10,
+  sobreVista: { position: 'absolute' },
+  // A la izquierda de los controles (micrófono, pantalla completa y zoom), sin taparlos.
+  columna: { position: 'absolute', left: 16, right: 160, top: 34, gap: 6, alignItems: 'flex-start' },
+  conEtiqueta: { top: 16 },
+  columnaCompleta: { top: 112 },
+  solo: { position: 'absolute', left: 28, right: 28, top: 84 },
+  etiqueta: {
     fontFamily: F.negrita,
-    fontSize: 12,
+    fontSize: 11,
+    lineHeight: 16,
+    letterSpacing: 0.9,
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    borderRadius: 4,
     overflow: 'hidden',
+    backgroundColor: SOBRE.fondoFirme,
+    color: SOBRE.texto,
   },
-  avisoOscuro: { backgroundColor: 'rgba(6, 18, 36, 0.88)', color: C.texto },
-  avisoVerde: { backgroundColor: 'rgba(14, 51, 36, 0.92)', borderWidth: 1, borderColor: C.verde, color: '#8fe3b8' },
-  avisoAmbar: { backgroundColor: C.ambarFondo, borderWidth: 1, borderColor: C.ambar, color: C.ambarTexto },
-  abajo: { position: 'absolute', left: 0, bottom: 0, width: M.vistaAncho },
+  tira: { position: 'absolute' },
 });

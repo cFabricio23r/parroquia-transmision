@@ -33,7 +33,7 @@ describe('validar', () => {
     expect(validar({ ...base, clave: '' })).toEqual({
       ok: false,
       campo: 'clave',
-      mensaje: 'Pegue la clave de transmisión de Facebook.',
+      mensaje: 'Pega la clave de transmisión de Facebook.',
     });
   });
   it('rechaza espacios en el medio de la clave', () => {

@@ -2,14 +2,14 @@
  * @jest-environment node
  */
 import type { ItemApp } from './pendientes';
-import { proximaDeHoy, TEXTOS_SEMANA, textoActualizado } from './textos';
+import { diaLargo, proximaDeHoy, sinPunto, subtituloElegir, TEXTOS_SEMANA, textoActualizado } from './textos';
 
 test('los textos de la spec, exactos', () => {
   const todos = Object.values(TEXTOS_SEMANA);
   for (const t of [
     'Usar esta', 'Editar', 'Ver toda la semana', 'Transmisión sin preparar',
     'Lo que edites aquí vuelve a la web cuando hay internet. Sin internet, usa lo último que bajó.',
-    'Transmisiones de hoy', 'Hoy no hay transmisiones preparadas.', 'Esta semana', '‹ Volver a hoy',
+    'Transmisiones de hoy', 'Hoy no hay transmisiones preparadas.', 'Esta semana', 'Volver a hoy',
     'Pendiente de subir', 'No se pudo subir este cambio. Revísalo en la web.',
     'Este tipo ya no está en la parroquia. Cámbialo en la web.', 'Todavía no se bajó ninguna semana.',
   ]) {
@@ -37,5 +37,21 @@ test('proximaDeHoy', () => {
 
 test('textoActualizado', () => {
   const iso = new Date(2026, 10, 14, 18, 42).toISOString();
-  expect(textoActualizado(iso, new Date(2026, 10, 19, 10, 0))).toBe('Actualizado el 14 nov, 18:42');
+  expect(textoActualizado(iso, new Date(2026, 10, 19, 10, 0))).toBe('actualizado el 14 nov, 6:42 p. m.');
+  expect(textoActualizado(iso, new Date(2026, 10, 14, 20, 0))).toBe('actualizado a las 6:42 p. m.');
+  expect(textoActualizado('x', new Date())).toBe('');
+});
+
+test('subtituloElegir y diaLargo', () => {
+  expect(diaLargo('2026-11-29')).toBe('Domingo 29 de noviembre');
+  const iso = new Date(2026, 10, 29, 7, 12).toISOString();
+  const ahora = new Date(2026, 10, 29, 8, 0);
+  expect(subtituloElegir('2026-11-29', iso, true, ahora)).toBe('Domingo 29 de noviembre · actualizado a las 7:12 a. m.');
+  expect(subtituloElegir('2026-11-29', iso, false, ahora)).toContain(' · sin internet');
+  expect(subtituloElegir('2026-11-29', null, true, ahora)).toBe('Domingo 29 de noviembre');
+});
+
+test('sinPunto', () => {
+  expect(sinPunto('● Faltan 2 datos')).toBe('Faltan 2 datos');
+  expect(sinPunto('Listo')).toBe('Listo');
 });

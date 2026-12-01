@@ -1,9 +1,22 @@
-import { act } from 'react';
+import { act, type ComponentProps } from 'react';
 import { createRoot, type TestInstance } from 'test-renderer';
 
 import AntesDeIniciar from './AntesDeIniciar';
 
-async function mostrar(tira: { principal: string; extras: string | null; titulo?: string; onCambiar: () => void } | null) {
+const ZONA = { left: 0, top: 0, width: 456, height: 256 };
+type Props = ComponentProps<typeof AntesDeIniciar>;
+
+async function mostrar(extra: Partial<Props> = {}) {
+  const f = {
+    onActivarNoMolestar: jest.fn(),
+    onIniciar: jest.fn(),
+    onAjustes: jest.fn(),
+    onPrepararOtraVez: jest.fn(),
+    onVolverAPreparar: jest.fn(),
+    onVerSemana: jest.fn(),
+    onDatos: jest.fn(),
+    onCancelar: jest.fn(),
+  };
   const raiz = createRoot();
   await act(async () => {
     raiz.render(
@@ -13,13 +26,20 @@ async function mostrar(tira: { principal: string; extras: string | null; titulo?
         mensaje={null}
         terminada={false}
         avisos={[]}
-        noMolestar={null}
-        onActivarNoMolestar={jest.fn()}
-        onIniciar={jest.fn()}
-        onAjustes={jest.fn()}
-        onPrepararOtraVez={jest.fn()}
-        onVolverAPreparar={jest.fn()}
-        tira={tira}
+        hayRed
+        tipoRed="WIFI"
+        bateria={0.92}
+        cargando={false}
+        noMolestar
+        transmision={{ nombre: 'Misa dominical · 9:00 a. m.', detalle: 'Transmisión elegida · falta 1 dato' }}
+        datos="Falta 1 dato"
+        faltanDatos
+        datosALaVista={false}
+        zonaVista={ZONA}
+        zonaAbajo={ZONA}
+        zonaPanel={ZONA}
+        {...f}
+        {...extra}
       />,
     );
   });
@@ -29,38 +49,151 @@ async function mostrar(tira: { principal: string; extras: string | null; titulo?
     else if (n && typeof n === 'object' && 'children' in n) (n as TestInstance).children.forEach(ir);
   };
   ir(raiz.container);
-  return { raiz, texto: t.join(''), boton: raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === 'Cambiar dónde sale en Facebook')[0] };
+  const boton = (re: RegExp): TestInstance | undefined =>
+    raiz.container.queryAll((i: TestInstance) => i.props.accessibilityRole === 'button' && re.test(String(i.props.accessibilityLabel)))[0];
+  const tocar = (re: RegExp) => act(() => boton(re)!.props.onClick({}));
+  return { ...f, texto: t.join(' | '), boton, tocar };
 }
 
-describe('AntesDeIniciar: tira «SALE EN FACEBOOK»', () => {
-  it('con principal reemplaza a «clave guardada» y muestra las extras unidas', async () => {
-    const onCambiar = jest.fn();
-    const { texto, boton } = await mostrar({ principal: 'Parroquia Ciudad Arce', extras: 'Vicaría y Sector 3', onCambiar });
-    expect(texto).toContain('SALE EN FACEBOOK');
+const tira = (x: Partial<NonNullable<Props['tira']>> = {}) => ({ principal: 'Parroquia Ciudad Arce', extras: null, paginas: 1, onCambiar: jest.fn(), ...x });
+
+describe('AntesDeIniciar: la fila de Facebook', () => {
+  it('con principal dice dónde sale, con las extras unidas, en vez de «Clave guardada»', async () => {
+    const t = tira({ extras: 'Vicaría y Sector 3', paginas: 3 });
+    const { texto, tocar } = await mostrar({ tira: t });
+    expect(texto).toContain('Facebook · 3 páginas');
     expect(texto).toContain('Parroquia Ciudad Arce · y en Vicaría y Sector 3');
-    expect(texto).toContain('Cambiar');
-    expect(texto).not.toContain('clave guardada');
-    await act(async () => {
-      boton.props.onClick({});
-    });
-    expect(onCambiar).toHaveBeenCalledTimes(1);
+    expect(texto).not.toContain('Clave guardada');
+    tocar(/^Cambiar dónde sale en Facebook$/);
+    expect(t.onCambiar).toHaveBeenCalledTimes(1);
   });
 
-  it('muestra el título del vivo en la tira', async () => {
-    const { texto } = await mostrar({ principal: 'Parroquia Ciudad Arce', extras: null, titulo: 'Alborada Sector 8', onCambiar: jest.fn() });
-    expect(texto).toContain('Alborada Sector 8');
+  it('muestra el título del vivo', async () => {
+    expect((await mostrar({ tira: tira({ titulo: 'Alborada Sector 8' }) })).texto).toContain('Alborada Sector 8');
   });
 
   it('sin extras elegidas no dice «y en»', async () => {
-    const { texto } = await mostrar({ principal: 'Parroquia Ciudad Arce', extras: null, onCambiar: jest.fn() });
+    const { texto } = await mostrar({ tira: tira() });
     expect(texto).toContain('Parroquia Ciudad Arce');
+    expect(texto).toContain('1 página');
     expect(texto).not.toContain('y en');
   });
 
-  it('sin tira (sin Facebook directo) queda la línea de siempre', async () => {
-    const { texto, boton } = await mostrar(null);
-    expect(texto).toContain('✓ Facebook: clave guardada');
-    expect(texto).not.toContain('SALE EN FACEBOOK');
-    expect(boton).toBeUndefined();
+  it('sin Facebook directo queda la clave guardada', async () => {
+    const { texto, boton } = await mostrar();
+    expect(texto).toContain('Clave guardada');
+    expect(boton(/Cambiar dónde sale/)).toBeUndefined();
+  });
+
+  it('sin clave, aunque haya Facebook directo: la fila lleva a Ajustes y no se puede iniciar', async () => {
+    const { texto, boton, tocar, onAjustes } = await mostrar({ claveLista: false, tira: tira() });
+    expect(texto).toContain('Falta la clave de Facebook');
+    expect(texto).toContain('primero completa Ajustes');
+    expect(boton(/^Iniciar transmisión$/)?.props.accessibilityState).toEqual({ disabled: true });
+    tocar(/^Abrir Ajustes$/);
+    expect(onAjustes).toHaveBeenCalledTimes(1);
+  });
+
+  it('la parroquia cambió su clave: avisa y lleva a Ajustes', async () => {
+    const { texto, boton } = await mostrar({ claveNueva: true });
+    expect(texto).toContain('La parroquia cambió su clave');
+    expect(boton(/^Abrir Ajustes$/)).toBeDefined();
+  });
+});
+
+describe('AntesDeIniciar: la lista', () => {
+  it('con todo bien dice «4 de 4 listos», sin Mbps', async () => {
+    const { texto } = await mostrar();
+    for (const t of ['ANTES DE SALIR AL AIRE', '4 de 4 listos', 'Wi-Fi', '92 % · sin cargador', 'Activado']) expect(texto).toContain(t);
+    expect(texto).not.toContain('Mbps');
+  });
+
+  it('No molestar apagado: «3 de 4 listos» y «Activar»', async () => {
+    const { texto, tocar, onActivarNoMolestar } = await mostrar({ noMolestar: false });
+    expect(texto).toContain('3 de 4 listos');
+    expect(texto).toContain('Una llamada corta la transmisión');
+    tocar(/^Activar No molestar/);
+    expect(onActivarNoMolestar).toHaveBeenCalledTimes(1);
+  });
+
+  it('batería baja sin cargador y No molestar apagado: «Faltan 2 de 4»', async () => {
+    const { texto } = await mostrar({ bateria: 0.18, noMolestar: false });
+    expect(texto).toContain('Faltan 2 de 4');
+    expect(texto).toContain('18 % · conecta el cargador antes de empezar');
+  });
+
+  it('cargando con poca batería no pide el cargador; con el aviso de 15 % sigue marcada', async () => {
+    expect((await mostrar({ bateria: 0.18, cargando: true })).texto).toContain('4 de 4 listos');
+    const conAviso = await mostrar({ bateria: 0.1, cargando: true, avisos: [{ id: 'bateria', nivel: 'ambar', titulo: 'Batería 10 %', detalle: 'x' }] });
+    expect(conAviso.texto).toContain('Falta 1 de 4');
+  });
+
+  it('sin internet lo dice la fila', async () => {
+    const { texto } = await mostrar({ hayRed: false, avisos: [{ id: 'sin_red', nivel: 'rojo', titulo: 'Sin internet', detalle: 'x' }] });
+    expect(texto).toContain('Sin internet · revisa el wifi o los datos');
+    expect(texto).toContain('Falta 1 de 4');
+  });
+
+  it('lo que no se sabe no cuenta como listo ni como faltante', async () => {
+    expect((await mostrar({ bateria: null, noMolestar: null })).texto).toContain('2 de 2 listos');
+  });
+});
+
+describe('AntesDeIniciar: avisos y mensajes que siguen', () => {
+  it('calor, mensaje y «La transmisión terminó.»', async () => {
+    const { texto } = await mostrar({
+      avisos: [{ id: 'calor', nivel: 'rojo', titulo: 'El celular está muy caliente', detalle: 'A la sombra.' }],
+      mensaje: 'Se cortó.',
+      terminada: true,
+    });
+    for (const t of ['El celular está muy caliente', 'A la sombra.', 'Se cortó.', 'La transmisión terminó.']) expect(texto).toContain(t);
+  });
+
+  it.each([
+    ['sin_permiso', 'Hace falta permiso de cámara y micrófono'],
+    ['error', 'La cámara no está lista'],
+  ] as const)('cámara %s: avisa, deja reintentar y no deja iniciar', async (vista, aviso) => {
+    const { texto, tocar, boton, onPrepararOtraVez } = await mostrar({ vista });
+    expect(texto).toContain(aviso);
+    tocar(/preparar la cámara otra vez/);
+    expect(onPrepararOtraVez).toHaveBeenCalledTimes(1);
+    expect(boton(/^Iniciar transmisión$/)?.props.accessibilityState).toEqual({ disabled: true });
+  });
+
+  it('con los datos a la vista, los avisos de red y batería van sobre el video', async () => {
+    const { texto, tocar, onDatos, boton } = await mostrar({
+      datosALaVista: true,
+      avisos: [{ id: 'sin_red', nivel: 'rojo', titulo: 'Sin internet', detalle: 'Mira el wifi.' }],
+    });
+    expect(texto).not.toContain('ANTES DE SALIR AL AIRE');
+    expect(texto).toContain('Mira el wifi.');
+    expect(boton(/^Iniciar transmisión$/)).toBeDefined();
+    tocar(/^Ver la lista$/);
+    expect(onDatos).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('AntesDeIniciar: caminos', () => {
+  it('iniciar, volver, elegir transmisión y ver los datos', async () => {
+    const { tocar, onIniciar, onVolverAPreparar, onVerSemana, onDatos, boton } = await mostrar();
+    tocar(/^Iniciar transmisión$/);
+    tocar(/^Volver a preparar$/);
+    tocar(/^Transmisiones de la semana/);
+    tocar(/^Ver los datos/);
+    expect([onIniciar, onVolverAPreparar, onVerSemana].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
+    expect(onDatos).toHaveBeenCalledWith(true);
+    expect(boton(/^Transmisiones de la semana/)?.props.accessibilityLabel).toContain('Misa dominical');
+  });
+
+  it('empezando: velo sin número, todo apagado y «Cancelar» en el lugar de iniciar', async () => {
+    const { texto, boton, tocar, onCancelar } = await mostrar({ empezando: true, noMolestar: false, tira: tira() });
+    expect(texto).toContain('Empezando…');
+    expect(texto).not.toMatch(/\b[321]\b \|/);
+    for (const re of [/^Volver a preparar$/, /^Transmisiones/, /^Activar No molestar/, /^Cambiar dónde/, /^Ver los datos/]) {
+      expect(boton(re)?.props.accessibilityState).toMatchObject({ disabled: true });
+    }
+    expect(boton(/^Iniciar transmisión$/)).toBeUndefined();
+    tocar(/^Cancelar el inicio$/);
+    expect(onCancelar).toHaveBeenCalledTimes(1);
   });
 });

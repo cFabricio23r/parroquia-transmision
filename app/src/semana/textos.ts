@@ -1,4 +1,5 @@
 // Los textos de «Elegir transmisión» (spec 3b y plan 3b, Decisión 12) y dos cálculos puros.
+import { formatoHora } from '../estado/formato';
 import { fechaLocal } from './sincronizar';
 import type { ItemApp } from './pendientes';
 
@@ -6,7 +7,7 @@ export const TEXTOS_SEMANA = {
   titulo: 'Transmisiones de hoy',
   vacioHoy: 'Hoy no hay transmisiones preparadas.',
   semana: 'Esta semana',
-  volver: '‹ Volver a hoy',
+  volver: 'Volver a hoy',
   usar: 'Usar esta',
   editar: 'Editar',
   verSemana: 'Ver toda la semana',
@@ -18,6 +19,7 @@ export const TEXTOS_SEMANA = {
   sinCache: 'Todavía no se bajó ninguna semana.',
   botonSemana: 'Transmisiones de la semana',
   sinTransmisiones: 'Sin transmisiones',
+  proxima: 'Próxima',
 } as const;
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -38,9 +40,34 @@ export function proximaDeHoy(items: readonly ItemApp[], ahora: Date): string | n
   return candidatas.length > 0 ? candidatas[0].clave : null;
 }
 
-/** «Actualizado el 14 nov, 18:42», en la hora del celular. Sin Intl, como textoCopia. */
-export function textoActualizado(iso: string, _ahora: Date): string {
+/** «actualizado a las 6:42 p. m.» si fue hoy; si no, «actualizado el 14 nov, 6:42 p. m.». En la hora del celular, sin Intl. */
+export function textoActualizado(iso: string, ahora: Date): string {
   const f = new Date(iso);
   if (Number.isNaN(f.getTime())) return '';
-  return 'Actualizado el ' + f.getDate() + ' ' + MESES[f.getMonth()] + ', ' + dos(f.getHours()) + ':' + dos(f.getMinutes());
+  const hora = formatoHora(dos(f.getHours()) + ':' + dos(f.getMinutes()));
+  if (fechaLocal(f) === fechaLocal(ahora)) return 'actualizado a las ' + hora;
+  return 'actualizado el ' + f.getDate() + ' ' + MESES[f.getMonth()] + ', ' + hora;
 }
+
+const DIAS_LARGOS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const MESES_LARGOS = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+
+/** «Domingo 29 de noviembre», de 'AAAA-MM-DD'. */
+export function diaLargo(fecha: string): string {
+  const [a, m, d] = fecha.split('-').map(Number);
+  const f = new Date(a, m - 1, d);
+  return Number.isNaN(f.getTime()) ? '' : `${DIAS_LARGOS[f.getDay()]} ${d} de ${MESES_LARGOS[m - 1]}`;
+}
+
+/** Debajo del título: el día, cuándo se bajó la semana y si no hay internet. */
+export function subtituloElegir(hoy: string, bajadaEn: string | null, hayRed: boolean, ahora: Date): string {
+  return [diaLargo(hoy), bajadaEn ? textoActualizado(bajadaEn, ahora) : '', hayRed ? '' : 'sin internet']
+    .filter((x) => x !== '')
+    .join(' · ');
+}
+
+/** El estado de una transmisión sin el punto de color: el ícono lo pone la pantalla. */
+export const sinPunto = (texto: string): string => texto.replace(/^●\s*/, '');

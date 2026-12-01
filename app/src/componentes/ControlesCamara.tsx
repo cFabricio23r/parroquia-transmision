@@ -1,14 +1,16 @@
 // Zoom y pantalla completa, encima de la vista previa al aire (Tarea 9g).
 // Pellizcar la vista hace zoom; los botones − y + van de a 0,5× y «1×» vuelve al inicio.
-// En pantalla completa también muestra una barra mínima: EN VIVO con el reloj y los fps.
+// En pantalla completa van en una cápsula arriba, con EN VIVO, el reloj, los fps y la batería.
+// Mientras empieza (P-cuenta) queda solo el micrófono: la vista previa está tapada.
 import { memo, useMemo, useRef } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 
 import type { Fase } from '../estado/transmision';
-import { formatoFps, formatoReloj, fpsBajo } from '../estado/formato';
+import { formatoBateria, formatoFps, formatoReloj, fpsBajo } from '../estado/formato';
 import { etiquetaZoom, limitarZoom, zoomPellizco, zoomSiguiente, type RangoZoom } from '../estado/zoom';
-import { IconoMicrofono, IconoPantallaCompleta } from './Iconos';
-import { C, F } from './tema';
+import Icono from './Icono';
+import Pastilla from './Pastilla';
+import { F, SOBRE, TEMAS } from './tema';
 
 interface Props {
   /** null: el celular no informó zoom; no se muestran los botones ni se puede pellizcar. */
@@ -20,6 +22,8 @@ interface Props {
   fase: Fase;
   segundos: number;
   fps: number | null;
+  /** De 0 a 1; null si no se sabe. Se ve en pantalla completa. */
+  bateria?: number | null;
   /** Micrófono silenciado (2026-11-27). */
   silenciado: boolean;
   onSilenciar: (si: boolean) => void;
@@ -67,46 +71,76 @@ function ControlesCamaraBase(p: Props) {
     [],
   );
 
-  const { rango, zoom } = p;
+  const { zoom } = p;
+  const empezando = p.fase === 'iniciando';
+  const rango = empezando ? null : p.rango;
   const reconectando = p.fase === 'reconectando';
   const fps = reconectando ? null : p.fps;
+  const bateria = formatoBateria(p.bateria);
+  const etiquetaEstado = p.fase === 'terminando' ? 'TERMINANDO' : reconectando ? 'RECONECTANDO' : 'EN VIVO';
+
+  const microfono = (
+    <Pressable
+      key="microfono"
+      accessibilityRole="button"
+      accessibilityLabel={p.silenciado ? 'Activar el micrófono' : 'Silenciar el micrófono'}
+      accessibilityState={{ selected: p.silenciado }}
+      onPress={() => p.onSilenciar(!p.silenciado)}
+      style={({ pressed }) => [estilos.boton, p.silenciado && estilos.mudo, pressed && estilos.apretado]}
+    >
+      <Icono nombre="mic" color={p.silenciado ? '#FFFFFF' : SOBRE.texto} />
+      {p.silenciado ? <View style={estilos.tachado} /> : null}
+    </Pressable>
+  );
+  const pantallaCompleta = (
+    <Pressable
+      key="completa"
+      accessibilityRole="button"
+      accessibilityLabel={p.completa ? 'Salir de pantalla completa' : 'Pantalla completa'}
+      onPress={() => p.onCompleta(!p.completa)}
+      style={({ pressed }) => [estilos.boton, pressed && estilos.apretado]}
+    >
+      <Icono nombre={p.completa ? 'x' : 'monitor'} color={SOBRE.texto} />
+    </Pressable>
+  );
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {rango ? <View style={StyleSheet.absoluteFill} {...pellizco.panHandlers} /> : null}
 
       {p.completa ? (
-        <View style={estilos.mini} pointerEvents="none">
-          <View style={[estilos.pastilla, { backgroundColor: reconectando ? C.ambarFondo : C.rojo }]}>
-            <View style={[estilos.punto, { backgroundColor: reconectando ? C.ambar : '#ffffff' }]} />
-            <Text style={estilos.pastillaTexto} accessibilityLiveRegion="polite">
-              {reconectando ? 'RECONECTANDO' : 'EN VIVO'}
-            </Text>
-            <Text style={estilos.pastillaTexto}>{formatoReloj(p.segundos)}</Text>
+        <View style={estilos.filaCapsula} pointerEvents="box-none">
+          <View style={estilos.capsula}>
+            <Pastilla tipo={reconectando ? 'aviso' : 'vivo'} etiqueta={etiquetaEstado} detalle={formatoReloj(p.segundos)} sobreVideo />
+            <View style={estilos.dato} accessible accessibilityLabel={`Video ${formatoFps(fps)}${fpsBajo(fps) ? ', bajo' : ''}`}>
+              <Icono nombre={fpsBajo(fps) ? 'alert' : 'video'} color={fpsBajo(fps) ? SOBRE.avisoTexto : TEMAS.oscuro.texto2} tamano={14} />
+              <Text style={[estilos.datoTexto, fpsBajo(fps) && estilos.datoAviso]} maxFontSizeMultiplier={1.3}>
+                {formatoFps(fps)}
+              </Text>
+            </View>
+            {bateria ? (
+              <View style={estilos.dato} accessible accessibilityLabel={`Batería ${bateria}`}>
+                <Icono nombre="battery" color={TEMAS.oscuro.texto2} tamano={16} />
+                <Text style={estilos.datoTexto} maxFontSizeMultiplier={1.3}>
+                  {bateria}
+                </Text>
+              </View>
+            ) : null}
+            {p.silenciado ? (
+              <Text style={estilos.sinSonido} maxFontSizeMultiplier={1.3}>
+                SIN SONIDO
+              </Text>
+            ) : null}
+            {microfono}
+            {pantallaCompleta}
           </View>
-          <Text style={[estilos.chip, !reconectando && fpsBajo(fps) && { color: C.ambar }]}>{formatoFps(fps)}</Text>
-          {p.silenciado ? <Text style={[estilos.chip, estilos.chipMudo]}>SIN SONIDO</Text> : null}
         </View>
-      ) : null}
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={p.silenciado ? 'Activar el micrófono' : 'Silenciar el micrófono'}
-        accessibilityState={{ selected: p.silenciado }}
-        onPress={() => p.onSilenciar(!p.silenciado)}
-        style={[estilos.boton, estilos.icono, estilos.microfono, p.silenciado && estilos.microfonoMudo]}
-      >
-        <IconoMicrofono tachado={p.silenciado} color={C.texto} />
-      </Pressable>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={p.completa ? 'Salir de pantalla completa' : 'Pantalla completa'}
-        onPress={() => p.onCompleta(!p.completa)}
-        style={[estilos.boton, estilos.icono, estilos.completa]}
-      >
-        <IconoPantallaCompleta salir={p.completa} color={C.texto} />
-      </Pressable>
+      ) : (
+        <View style={estilos.arriba} pointerEvents="box-none">
+          {microfono}
+          {empezando ? null : pantallaCompleta}
+        </View>
+      )}
 
       {rango ? (
         <View style={estilos.zoom}>
@@ -114,25 +148,25 @@ function ControlesCamaraBase(p: Props) {
             accessibilityRole="button"
             accessibilityLabel="Alejar"
             onPress={() => p.onZoom(zoomSiguiente(zoom, rango, -1))}
-            style={[estilos.boton, estilos.cuadrado]}
+            style={({ pressed }) => [estilos.zoomBoton, pressed && estilos.apretado]}
           >
-            <Text style={estilos.signo}>−</Text>
+            <Text style={estilos.signo} maxFontSizeMultiplier={1.3}>−</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Zoom ${etiquetaZoom(zoom)}. Tocar para volver a 1×`}
             onPress={() => p.onZoom(limitarZoom(1, rango))}
-            style={[estilos.boton, estilos.nivel]}
+            style={({ pressed }) => [estilos.zoomBoton, estilos.nivel, pressed && estilos.apretado]}
           >
-            <Text style={estilos.botonTexto}>{etiquetaZoom(zoom)}</Text>
+            <Text style={estilos.nivelTexto} maxFontSizeMultiplier={1.3}>{etiquetaZoom(zoom)}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Acercar"
             onPress={() => p.onZoom(zoomSiguiente(zoom, rango, 1))}
-            style={[estilos.boton, estilos.cuadrado]}
+            style={({ pressed }) => [estilos.zoomBoton, pressed && estilos.apretado]}
           >
-            <Text style={estilos.signo}>+</Text>
+            <Text style={estilos.signo} maxFontSizeMultiplier={1.3}>+</Text>
           </Pressable>
         </View>
       ) : null}
@@ -141,42 +175,64 @@ function ControlesCamaraBase(p: Props) {
 }
 
 const estilos = StyleSheet.create({
-  mini: { position: 'absolute', left: 10, top: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pastilla: { height: 36, borderRadius: 9, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  punto: { width: 9, height: 9, borderRadius: 5 },
-  pastillaTexto: { fontFamily: F.extra, fontSize: 13, letterSpacing: 1, color: C.texto },
-  chip: {
-    height: 36,
-    lineHeight: 36,
-    borderRadius: 9,
-    paddingHorizontal: 10,
-    overflow: 'hidden',
-    backgroundColor: C.sobreVista,
-    fontFamily: F.semi,
-    fontSize: 12,
-    color: C.suave,
-  },
+  // Los controles van pegados al borde derecho, lejos de las esquinas donde va lo que sale al aire.
+  arriba: { position: 'absolute', top: 30, right: 16, flexDirection: 'row', gap: 8 },
   boton: {
-    minHeight: 44,
-    borderRadius: 10,
-    backgroundColor: C.sobreVista,
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: SOBRE.fondo,
     borderWidth: 1,
-    borderColor: C.borde,
+    borderColor: SOBRE.borde,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Botones de ícono: 44×44, el mínimo táctil.
-  icono: { width: 44, height: 44 },
-  completa: { position: 'absolute', right: 10, top: 10 },
-  microfono: { position: 'absolute', left: 10, bottom: 10 },
-  microfonoMudo: { backgroundColor: C.rojo, borderColor: C.rojo },
-  chipMudo: { backgroundColor: C.rojo, color: C.texto },
-  zoom: { position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', gap: 4 },
-  // Zoom un poco más chico (antes 48): 44 es el mínimo táctil.
-  cuadrado: { width: 44, height: 44 },
-  nivel: { minWidth: 48, height: 44, paddingHorizontal: 6 },
-  signo: { fontFamily: F.extra, fontSize: 20, color: C.texto },
-  botonTexto: { fontFamily: F.extra, fontSize: 13, color: C.texto },
+  apretado: { transform: [{ scale: 0.97 }] },
+  mudo: { backgroundColor: TEMAS.oscuro.vivoChip, borderColor: TEMAS.oscuro.vivoChip },
+  // Silenciado se nota también por la forma, no solo por el rojo.
+  tachado: { position: 'absolute', width: 26, height: 2, backgroundColor: '#FFFFFF', transform: [{ rotate: '-45deg' }] },
+  filaCapsula: { position: 'absolute', top: 50, left: 0, right: 0, alignItems: 'center' },
+  capsula: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 6,
+    paddingLeft: 12,
+    paddingRight: 6,
+    borderRadius: 12,
+    backgroundColor: SOBRE.fondoFirme,
+    borderWidth: 1,
+    borderColor: SOBRE.borde,
+  },
+  dato: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  datoTexto: { fontFamily: F.medio, fontSize: 12, color: TEMAS.oscuro.texto2 },
+  datoAviso: { fontFamily: F.semi, color: SOBRE.avisoTexto },
+  sinSonido: {
+    fontFamily: F.negrita,
+    fontSize: 11,
+    lineHeight: 16,
+    letterSpacing: 0.6,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 4,
+    overflow: 'hidden',
+    backgroundColor: TEMAS.oscuro.vivoChip,
+    color: '#FFFFFF',
+  },
+  zoom: {
+    position: 'absolute',
+    right: 16,
+    bottom: 66,
+    flexDirection: 'row',
+    borderRadius: 8,
+    backgroundColor: SOBRE.fondo,
+    borderWidth: 1,
+    borderColor: SOBRE.borde,
+  },
+  zoomBoton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  nivel: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: SOBRE.borde },
+  signo: { fontFamily: F.negrita, fontSize: 18, color: SOBRE.texto },
+  nivelTexto: { fontFamily: F.negrita, fontSize: 14, color: SOBRE.texto },
 });
 
 // Memoizado: solo se redibuja si cambian sus props (el reloj entra solo en pantalla completa).

@@ -82,7 +82,7 @@ export default function Icono({ nombre, color, tamano = 18, grosor = 1.75 }: Pro
   const xml = `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${grosor}" stroke-linecap="round" stroke-linejoin="round">${TRAZOS[nombre]}</svg>`;
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: tamano, height: tamano }}>
-      <SvgXml xml={xml} width={tamano} height={tamano} />
+      <SvgXml xml={xml} color={color} width={tamano} height={tamano} />
     </View>
   );
 }

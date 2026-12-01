@@ -1,7 +1,8 @@
-// Puente entre la app y el panel de la parroquia (`https://<plataforma>/<slug>/panel.html?modo=app`,
+// Puente entre la app y el panel de la parroquia (`https://<plataforma>/<slug>/panel.html?modo=app&diseno=2&tema=…`,
 // en la vista nativa VistaPanel). El panel guarda su estado en localStorage['pev_<slug>_estado_v1'];
 // la app lo lee cada 1000 ms con scriptPanel(slug) y se lo pasa a la capa con actualizarEstado(json).
 // Ese estado nunca lleva la clave: la clave vive solo en Ajustes (expo-secure-store).
+import type { NombreTema } from '../componentes/tema';
 import { ESCENAS_VALIDAS, type Escena } from '../estado/transmision';
 import { guardadasValidas, pendientesValidos } from '../guardadas/nucleo';
 import type { MensajeGuardadas } from '../guardadas/puente';
@@ -13,9 +14,9 @@ export function claveEstado(slug: string): string {
   return 'pev_' + slug + '_estado_v1';
 }
 
-/** El panel de la parroquia en modo app (`?modo=app` pone el modo compacto). */
-export function urlPanel(origen: string, slug: string): string {
-  return urlDePagina(origen, slug, 'panel.html?modo=app');
+/** El panel en modo app con el diseño nuevo. Un panel viejo ignora `diseno` y `tema` y se ve como antes. */
+export function urlPanel(origen: string, slug: string, tema: NombreTema): string {
+  return urlDePagina(origen, slug, `panel.html?modo=app&diseno=2&tema=${tema === 'claro' ? 'claro' : 'oscuro'}`);
 }
 
 /**
@@ -23,8 +24,8 @@ export function urlPanel(origen: string, slug: string): string {
  * Antes, Interceptor.kt no tiene origen y responde 403 vacío: el WebView muestra «Página web no
  * disponible» y no vuelve a intentar, porque la dirección no cambia.
  */
-export function urlPanelSiLista(origen: string, slug: string, lista: boolean): string | null {
-  return lista ? urlPanel(origen, slug) : null;
+export function urlPanelSiLista(origen: string, slug: string, lista: boolean, tema: NombreTema): string | null {
+  return lista ? urlPanel(origen, slug, tema) : null;
 }
 
 /** true si el mensaje viene del origen exacto de la plataforma (nunca de los assets ni de otro). */
@@ -55,13 +56,25 @@ export function scriptPanel(slug: string): string {
 true;`;
 }
 
-/** Al salir al aire, el panel pasa solo a la pestaña En vivo. */
+/** Cambia el modo del panel sin recargarlo. Un panel viejo no tiene la función: no pasa nada. */
+export function SCRIPT_TEMA(tema: NombreTema): string {
+  if (tema !== 'oscuro' && tema !== 'claro') return 'true;';
+  return `window.fijarTemaApp && window.fijarTemaApp('${tema}'); true;`;
+}
+
+/** Al iniciar una transmisión: olvida los rótulos que salieron y pasa a En vivo. En un panel viejo, solo pasa a En vivo. */
+export const SCRIPT_INICIAR_TRANSMISION =
+  "(function () { if (typeof window.iniciarTransmisionApp === 'function') { window.iniciarTransmisionApp(); return; } " +
+  "var b = document.getElementById('tab-vivo'); if (b) b.click(); })(); true;";
+
+/** Tras una recarga al aire, el panel pasa solo a la pestaña En vivo (sin olvidar los rótulos que salieron). */
 export const SCRIPT_IR_A_EN_VIVO =
   "(function () { var b = document.getElementById('tab-vivo'); if (b) b.click(); })(); true;";
 
 /** Al terminar, el panel vuelve a Preparar, listo para la próxima transmisión (spec, pantalla 1). */
 export const SCRIPT_IR_A_PREPARAR =
-  "(function () { var b = document.getElementById('tab-preparar'); if (b) b.click(); })(); true;";
+  "(function () { if (typeof window !== 'undefined' && typeof window.irAPrepararApp === 'function') { window.irAPrepararApp(); return; } " +
+  "var b = document.getElementById('tab-preparar'); if (b) b.click(); })(); true;";
 
 /** Le dice al panel en qué escena está la app: fuera de Cámara bloquea los rótulos (Tarea 2b). */
 export function SCRIPT_ESCENA(escena: Escena): string {
@@ -71,11 +84,13 @@ export function SCRIPT_ESCENA(escena: Escena): string {
 }
 
 /**
- * Lee un mensaje del panel: {tipo:'estado', json: texto} o {tipo:'guardadas', lista, pendientes}
- * (Tarea 6), con `lista` y `pendientes` arreglos; de esos se quedan solo las entradas bien formadas.
- * Da null ante cualquier otra cosa.
+ * Lee un mensaje del panel: {tipo:'estado', json: texto}, {tipo:'escena', escena:'camara'} («Ir a Cámara»; solo esa
+ * escena) o {tipo:'guardadas', lista, pendientes} (Tarea 6), con `lista` y `pendientes` arreglos; de esos se quedan
+ * solo las entradas bien formadas. Da null ante cualquier otra cosa.
  */
-export function leerMensaje(data: string): { tipo: 'estado'; json: string } | MensajeGuardadas | null {
+export function leerMensaje(
+  data: string,
+): { tipo: 'estado'; json: string } | { tipo: 'escena'; escena: 'camara' } | MensajeGuardadas | null {
   let m: unknown;
   try {
     m = JSON.parse(data);
@@ -83,7 +98,14 @@ export function leerMensaje(data: string): { tipo: 'estado'; json: string } | Me
     return null;
   }
   if (typeof m !== 'object' || m === null || Array.isArray(m)) return null;
-  const { tipo, json, lista, pendientes } = m as { tipo?: unknown; json?: unknown; lista?: unknown; pendientes?: unknown };
+  const { tipo, json, escena, lista, pendientes } = m as {
+    tipo?: unknown;
+    json?: unknown;
+    escena?: unknown;
+    lista?: unknown;
+    pendientes?: unknown;
+  };
+  if (tipo === 'escena') return escena === 'camara' ? { tipo: 'escena', escena: 'camara' } : null;
   if (tipo === 'guardadas') {
     if (!Array.isArray(lista) || !Array.isArray(pendientes)) return null;
     return { tipo: 'guardadas', lista: guardadasValidas(lista), pendientes: pendientesValidos(pendientes) };

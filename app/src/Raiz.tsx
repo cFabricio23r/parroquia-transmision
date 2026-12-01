@@ -124,10 +124,10 @@ function Contenido() {
     void controlSesion.cargar();
   }, []);
 
-  // Fuera de `lista` el splash se va cuando están las fuentes; en `lista` lo maneja App (la portada).
+  // Fuera de `lista` el splash se va con las fuentes y la sesión ya leída; en `lista` lo maneja App (la portada).
   useEffect(() => {
-    if (fuentes && !enLista) SplashScreen.hideAsync().catch(() => undefined);
-  }, [fuentes, enLista]);
+    if (fuentes && !enLista && estado.fase !== 'cargando') SplashScreen.hideAsync().catch(() => undefined);
+  }, [fuentes, enLista, estado.fase]);
 
   // Entrar y Elegir son de celular parado (fila E); Sin acceso, acostado (VicAppSinAcceso). Al volver de
   // App puede haber quedado acostado.

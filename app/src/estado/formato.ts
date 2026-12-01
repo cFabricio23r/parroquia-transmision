@@ -37,3 +37,31 @@ export function formatoFps(fps: number | null): string {
 export function fpsBajo(fps: number | null): boolean {
   return fps !== null && Number.isFinite(fps) && fps < FPS_BAJO;
 }
+
+/** «09:00» como «9:00 a. m.»; lo que no es una hora, tal cual. */
+export function formatoHora(hora: string): string {
+  const m = /^(\d{2}):(\d{2})$/.exec(hora);
+  if (!m) return hora;
+  const h = Number(m[1]);
+  return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+}
+
+/** El tipo de red (expo-network) en palabras. Sin Mbps: antes de salir al aire no se miden. */
+export function textoRed(hayRed: boolean, tipo: string | null): string {
+  if (!hayRed) return 'Sin internet';
+  if (tipo === 'WIFI') return 'Wi-Fi';
+  if (tipo === 'CELLULAR') return 'Datos del celular';
+  if (tipo === 'ETHERNET') return 'Cable de red';
+  return 'Conectado';
+}
+
+/** «78 %», o null si no se sabe. `nivel` va de 0 a 1. */
+export function formatoBateria(nivel: number | null | undefined): string | null {
+  return typeof nivel === 'number' && Number.isFinite(nivel) && nivel >= 0 ? `${Math.round(nivel * 100)} %` : null;
+}
+
+/** «78 % · 38 °C». Sin ningún dato, null. */
+export function textoBateria(nivel: number | null | undefined, temperatura: number | null | undefined): string | null {
+  const grados = typeof temperatura === 'number' && Number.isFinite(temperatura) ? `${Math.round(temperatura)} °C` : null;
+  return [formatoBateria(nivel), grados].filter((x) => x !== null).join(' · ') || null;
+}

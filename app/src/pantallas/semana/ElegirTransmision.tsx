@@ -1,14 +1,18 @@
-// «Elegir transmisión» (plan 3b, Tarea 14): una capa sobre Antes de iniciar (vista previa y botón
-// Iniciar). El panel queda a la vista, a la derecha, porque «Editar» lleva a sus campos.
+// «Transmisiones de hoy» (P-elegir-transmision): una tarjeta al centro sobre Antes de iniciar.
 // Vista «hoy»: la próxima destacada con «Usar esta» y «Editar», las demás con «Usar esta».
-// Vista «semana»: de lunes a domingo.
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+// Vista «semana»: de lunes a domingo. «Editar» cierra la tarjeta y lleva a los campos del panel.
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { C, F } from '../../componentes/tema';
+import Boton from '../../componentes/Boton';
+import Hoja from '../../componentes/Hoja';
+import Icono from '../../componentes/Icono';
+import { crearEstilos, useTema } from '../../componentes/temaApp';
+import { F } from '../../componentes/tema';
+import { formatoHora } from '../../estado/formato';
 import { SEMANA, type TipoCampos } from '../../semana/nucleo';
 import type { ItemApp } from '../../semana/pendientes';
-import { proximaDeHoy, TEXTOS_SEMANA as T, textoActualizado } from '../../semana/textos';
+import { proximaDeHoy, sinPunto, subtituloElegir, TEXTOS_SEMANA as T } from '../../semana/textos';
 
 export interface PropsElegir {
   /** Los ítems de la semana de hoy, ya combinados con los pendientes. */
@@ -26,22 +30,7 @@ export interface PropsElegir {
 }
 
 function linea(item: ItemApp, tipo: TipoCampos | null): string {
-  return SEMANA.textoDia(item.fecha) + ', ' + item.hora + ', ' + (tipo ? tipo.nombre : item.tipo);
-}
-
-function Boton(p: { texto: string; etiqueta: string; deshabilitado?: boolean; primario?: boolean; onPress(): void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={p.etiqueta}
-      accessibilityState={{ disabled: !!p.deshabilitado }}
-      disabled={p.deshabilitado}
-      onPress={p.onPress}
-      style={[estilos.boton, p.primario && estilos.botonPrimario, p.deshabilitado && estilos.botonApagado]}
-    >
-      <Text style={estilos.botonTexto}>{p.texto}</Text>
-    </Pressable>
-  );
+  return SEMANA.textoDia(item.fecha) + ', ' + formatoHora(item.hora) + ', ' + (tipo ? tipo.nombre : item.tipo);
 }
 
 function Fila(p: {
@@ -51,154 +40,177 @@ function Fila(p: {
   onUsar(item: ItemApp): void;
   onEditar?(item: ItemApp): void;
 }) {
+  const t = useTema();
+  const e = usarEstilos();
   const tipo = SEMANA.tipoDeClave(p.tipos, p.item.tipo);
   const l = linea(p.item, tipo);
   const faltan = tipo ? SEMANA.contarFaltas(tipo, p.item.datos) : null;
+  const [hora, ...sufijo] = formatoHora(p.item.hora).split(' ');
+  const origen = SEMANA.textoOrigen(p.item);
   return (
-    <View style={[estilos.fila, p.destacada && estilos.filaDestacada]}>
-      <Text style={estilos.filaTitulo}>{l.split(', ').join(' · ')}</Text>
-      <Text style={estilos.filaDetalle}>{SEMANA.textoOrigen(p.item)}</Text>
-      <Text style={estilos.filaDetalle}>{SEMANA.textoEstado(faltan)}</Text>
-      {!tipo ? (
-        <Text style={estilos.aviso} accessibilityLiveRegion="polite">{T.tipoNoDisponible}</Text>
-      ) : null}
-      {p.item.pendiente ? <Text style={estilos.aviso}>{T.pendiente}</Text> : null}
-      {p.item.rechazado ? <Text style={estilos.aviso}>{T.rechazado}</Text> : null}
-      <View style={estilos.botones}>
+    <View style={[e.fila, p.destacada && e.filaDestacada]}>
+      <View style={e.hora} accessible accessibilityLabel={formatoHora(p.item.hora)}>
+        <Text style={e.horaTexto}>{hora}</Text>
+        {sufijo.length > 0 ? <Text style={e.horaSufijo}>{sufijo.join(' ')}</Text> : null}
+      </View>
+      <View style={e.textos}>
+        <Text style={e.titulo}>{tipo ? tipo.nombre : p.item.tipo}</Text>
+        <View style={e.linea}>
+          {p.destacada ? (
+            <View style={e.chip}>
+              <View style={e.punto} />
+              <Text style={e.chipTexto}>{T.proxima}</Text>
+            </View>
+          ) : null}
+          <View style={e.estado}>
+            <Icono nombre={faltan === 0 ? 'check' : 'alert'} color={faltan === 0 ? t.bien : t.aviso} tamano={14} grosor={faltan === 0 ? 3 : 1.75} />
+            <Text style={[e.detalle, faltan !== 0 && e.aviso]}>{sinPunto(SEMANA.textoEstado(faltan))}</Text>
+          </View>
+          {origen ? <Text style={e.detalle}>{origen}</Text> : null}
+        </View>
+        {!tipo ? (
+          <Text style={e.aviso} accessibilityLiveRegion="polite">
+            {T.tipoNoDisponible}
+          </Text>
+        ) : null}
+        {p.item.pendiente ? <Text style={e.aviso}>{T.pendiente}</Text> : null}
+        {p.item.rechazado ? <Text style={e.aviso}>{T.rechazado}</Text> : null}
+      </View>
+      <View style={e.botones}>
+        {p.onEditar ? (
+          <Boton icono="edit" texto={T.editar} etiqueta={T.editar + ': ' + l} desactivado={!tipo} onPress={() => p.onEditar?.(p.item)} />
+        ) : null}
         <Boton
+          variante={p.destacada ? 'primario' : 'secundario'}
           texto={T.usar}
           etiqueta={T.usar + ': ' + l}
-          deshabilitado={!tipo}
-          primario
+          desactivado={!tipo}
           onPress={() => p.onUsar(p.item)}
         />
-        {p.onEditar ? (
-          <Boton
-            texto={T.editar}
-            etiqueta={T.editar + ': ' + l}
-            deshabilitado={!tipo}
-            onPress={() => p.onEditar?.(p.item)}
-          />
-        ) : null}
       </View>
     </View>
   );
 }
 
 export default function ElegirTransmision(p: PropsElegir) {
+  const e = usarEstilos();
   const [vista, setVista] = useState<'hoy' | 'semana'>('hoy');
   const visibles = p.items.filter((i) => !i.saltada);
   const deHoy = visibles.filter((i) => i.fecha === p.hoy);
   const proxima = proximaDeHoy(deHoy, new Date());
+  const enSemana = vista === 'semana' && p.bajadaEn !== null;
 
-  const pie = (
-    <View style={estilos.pie}>
-      <Text style={estilos.pieTexto}>{T.pie}</Text>
-      {!p.hayRed && p.bajadaEn ? <Text style={estilos.pieTexto}>{textoActualizado(p.bajadaEn, new Date())}</Text> : null}
-    </View>
-  );
-  const sinPreparar = <Boton texto={T.sinPreparar} etiqueta={T.sinPreparar} onPress={p.onSinPreparar} />;
-
+  let cuerpo: ReactNode;
+  let izquierda: ReactNode = <View />;
   if (p.bajadaEn === null) {
-    return (
-      <View style={estilos.capa} accessibilityViewIsModal>
-        <Text style={estilos.titulo} accessibilityRole="header">{T.titulo}</Text>
-        <Text style={estilos.texto} accessibilityLiveRegion="polite">{T.sinCache}</Text>
-        <View style={estilos.botones}>{sinPreparar}</View>
-      </View>
+    cuerpo = (
+      <Text style={e.texto} accessibilityLiveRegion="polite">
+        {T.sinCache}
+      </Text>
     );
-  }
-
-  if (vista === 'semana') {
+  } else if (enSemana) {
     const lunes = SEMANA.lunesDe(p.hoy);
-    const dias = Array.from({ length: 7 }, (_, i) => SEMANA.sumarDias(lunes, i));
-    return (
-      <View style={estilos.capa} accessibilityViewIsModal>
-        <View style={estilos.encabezado}>
-          <Text style={estilos.titulo} accessibilityRole="header">{T.semana}</Text>
-          <Boton texto={T.volver} etiqueta="Volver a hoy" onPress={() => setVista('hoy')} />
+    izquierda = <Boton variante="fantasma" icono="arrowl" texto={T.volver} onPress={() => setVista('hoy')} />;
+    cuerpo = Array.from({ length: 7 }, (_, i) => SEMANA.sumarDias(lunes, i)).map((dia) => {
+      const delDia = visibles.filter((i) => i.fecha === dia);
+      return (
+        <View key={dia} style={e.dia}>
+          <Text style={e.diaTitulo} accessibilityRole="header">
+            {SEMANA.textoDia(dia)}
+          </Text>
+          {delDia.length === 0 ? <Text style={e.detalle}>{T.sinTransmisiones}</Text> : null}
+          {delDia.map((i) => (
+            <Fila key={i.clave} item={i} tipos={p.tipos} onUsar={p.onUsar} />
+          ))}
         </View>
-        <ScrollView contentContainerStyle={estilos.lista}>
-          {dias.map((dia) => {
-            const delDia = visibles.filter((i) => i.fecha === dia);
-            return (
-              <View key={dia} style={estilos.dia}>
-                <Text style={estilos.diaTitulo} accessibilityRole="header">{SEMANA.textoDia(dia)}</Text>
-                {delDia.length === 0 ? <Text style={estilos.filaDetalle}>{T.sinTransmisiones}</Text> : null}
-                {delDia.map((i) => (
-                  <Fila key={i.clave} item={i} tipos={p.tipos} onUsar={p.onUsar} />
-                ))}
-              </View>
-            );
-          })}
-          {pie}
-        </ScrollView>
-      </View>
+      );
+    });
+  } else {
+    izquierda = <Boton variante="fantasma" icono="calendar" texto={T.verSemana} onPress={() => setVista('semana')} />;
+    cuerpo = (
+      <>
+        {deHoy.length === 0 ? <Text style={e.texto}>{T.vacioHoy}</Text> : null}
+        {deHoy.map((i) => {
+          const esProxima = i.clave === proxima;
+          return (
+            <Fila
+              key={i.clave}
+              item={i}
+              tipos={p.tipos}
+              destacada={esProxima}
+              onUsar={p.onUsar}
+              onEditar={esProxima ? p.onEditar : undefined}
+            />
+          );
+        })}
+      </>
     );
   }
 
-  const destacada = deHoy.find((i) => i.clave === proxima) ?? null;
-  const demas = deHoy.filter((i) => i.clave !== proxima);
   return (
-    <View style={estilos.capa} accessibilityViewIsModal>
-      <Text style={estilos.titulo} accessibilityRole="header">{T.titulo}</Text>
-      <ScrollView contentContainerStyle={estilos.lista}>
-        {deHoy.length === 0 ? <Text style={estilos.texto}>{T.vacioHoy}</Text> : null}
-        {destacada ? (
-          <Fila item={destacada} tipos={p.tipos} destacada onUsar={p.onUsar} onEditar={p.onEditar} />
-        ) : null}
-        {demas.map((i) => (
-          <Fila key={i.clave} item={i} tipos={p.tipos} onUsar={p.onUsar} />
-        ))}
-        <View style={estilos.botones}>
-          <Boton texto={T.verSemana} etiqueta={T.verSemana} onPress={() => setVista('semana')} />
-          {sinPreparar}
+    <Hoja
+      visible
+      tipo="centro"
+      ancho={620}
+      titulo={enSemana ? T.semana : T.titulo}
+      subtitulo={subtituloElegir(p.hoy, p.bajadaEn, p.hayRed, new Date())}
+      onCerrar={p.onCerrar}
+      pie={
+        <View style={e.pie}>
+          {izquierda}
+          <Boton texto={T.sinPreparar} onPress={p.onSinPreparar} />
         </View>
-        {pie}
-      </ScrollView>
-    </View>
+      }
+    >
+      {cuerpo}
+      {p.bajadaEn !== null ? <Text style={e.nota}>{T.pie}</Text> : null}
+    </Hoja>
   );
 }
 
-const estilos = StyleSheet.create({
-  capa: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: C.fondo,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: C.borde,
-    padding: 12,
-    gap: 8,
-  },
-  encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  titulo: { fontFamily: F.extra, fontSize: 18, color: C.texto },
-  texto: { fontFamily: F.semi, fontSize: 14, color: C.textoClaro },
-  lista: { gap: 8, paddingBottom: 12 },
-  dia: { gap: 6 },
-  diaTitulo: { fontFamily: F.extra, fontSize: 14, color: C.suave },
-  fila: { backgroundColor: C.caja, borderRadius: 10, borderWidth: 1, borderColor: C.borde, padding: 10, gap: 4 },
-  filaDestacada: { borderColor: C.seleccion, backgroundColor: C.seleccionFondo },
-  filaTitulo: { fontFamily: F.extra, fontSize: 15, color: C.texto },
-  filaDetalle: { fontFamily: F.semi, fontSize: 12, color: C.suave },
-  aviso: { fontFamily: F.negrita, fontSize: 12, color: C.ambarTexto },
-  botones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  boton: {
-    minHeight: 44,
-    minWidth: 44,
-    borderRadius: 10,
-    backgroundColor: C.boton,
-    borderWidth: 1,
-    borderColor: C.borde,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-  },
-  botonPrimario: { backgroundColor: C.primario, borderColor: C.seleccion },
-  botonApagado: { opacity: 0.5 },
-  botonTexto: { fontFamily: F.extra, fontSize: 13, color: C.texto },
-  pie: { gap: 4, marginTop: 4 },
-  pieTexto: { fontFamily: F.medio, fontSize: 12, color: C.suave },
-});
+const usarEstilos = crearEstilos((t) =>
+  StyleSheet.create({
+    texto: { fontFamily: F.medio, fontSize: 14, lineHeight: 20, color: t.texto2 },
+    nota: { fontFamily: F.regular, fontSize: 12, lineHeight: 16, color: t.suave },
+    dia: { gap: 6 },
+    diaTitulo: { fontFamily: F.negrita, fontSize: 13, lineHeight: 18, color: t.suave },
+    fila: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      columnGap: 14,
+      rowGap: 8,
+      minHeight: 68,
+      paddingVertical: 10,
+      paddingLeft: 14,
+      paddingRight: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: t.linea,
+    },
+    filaDestacada: { borderWidth: 2, paddingLeft: 13, paddingRight: 11, borderColor: t.primario, backgroundColor: t.primarioSuave },
+    hora: { minWidth: 52 },
+    horaTexto: { fontFamily: F.negrita, fontSize: 20, lineHeight: 24, color: t.tinta, fontVariant: ['tabular-nums'] },
+    horaSufijo: { fontFamily: F.regular, fontSize: 11, lineHeight: 14, color: t.suave },
+    textos: { flexGrow: 1, flexShrink: 1, flexBasis: 180, gap: 2 },
+    titulo: { fontFamily: F.negrita, fontSize: 14, lineHeight: 18, color: t.tinta },
+    linea: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8, rowGap: 2 },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingVertical: 2,
+      paddingHorizontal: 8,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: t.linea2,
+    },
+    punto: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.primario },
+    chipTexto: { fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: t.texto2 },
+    estado: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    detalle: { fontFamily: F.regular, fontSize: 12, lineHeight: 16, color: t.suave, flexShrink: 1 },
+    aviso: { fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: t.aviso },
+    botones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginLeft: 'auto' },
+    pie: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  }),
+);

@@ -17,6 +17,8 @@ interface Props {
   ceja?: string;
   /** Sin onCerrar no hay ✕ ni se cierra con el velo. */
   onCerrar?: () => void;
+  /** Sin ✕ a la vista: otro botón hace lo mismo (Atrás y el velo la siguen cerrando). */
+  sinX?: boolean;
   /** Queda fijo abajo. */
   pie?: ReactNode;
   ancho?: number;
@@ -56,9 +58,9 @@ export default function Hoja(p: Props) {
               </Text>
               {p.subtitulo ? <Text style={e.subtitulo}>{p.subtitulo}</Text> : null}
             </View>
-            {p.onCerrar ? <Boton icono="x" etiqueta="Cerrar" onPress={p.onCerrar} /> : null}
+            {p.onCerrar && !p.sinX ? <Boton icono="x" etiqueta="Cerrar" onPress={p.onCerrar} /> : null}
           </View>
-          <ScrollView style={e.cuerpo} contentContainerStyle={e.cuerpoDentro} keyboardShouldPersistTaps="handled">
+          <ScrollView style={e.cuerpo} contentContainerStyle={[e.cuerpoDentro, lado && e.cuerpoLado]} keyboardShouldPersistTaps="handled">
             {p.children}
           </ScrollView>
           {p.pie ? <View style={[e.pie, lado && e.pieLado]}>{p.pie}</View> : null}
@@ -83,6 +85,7 @@ const usarEstilos = crearEstilos((t) =>
     subtitulo: { fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: t.suave },
     cuerpo: { flexGrow: 0, flexShrink: 1 },
     cuerpoDentro: { paddingHorizontal: 20, paddingVertical: 14, gap: 12 },
+    cuerpoLado: { paddingTop: 2 },
     pie: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingBottom: 18, paddingTop: 4 },
     pieLado: { borderTopWidth: 1, borderTopColor: t.linea, paddingTop: 12, paddingBottom: 14, marginTop: 'auto' },
   }),

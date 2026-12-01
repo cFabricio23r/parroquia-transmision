@@ -10,69 +10,89 @@ export type Lugares = {
   lienzo: Rect;
   barra: Rect;
   vista: Rect;
-  capa: Rect;
+  /** Parado: la línea «Así se verá» de encima de la tira. Acostado no se usa. */
+  etiqueta: Rect;
+  /** Lo que va debajo de la vista previa: la tira de escenas, o los botones de Antes de iniciar. */
   tira: Rect;
+  /** Parado: la franja de abajo, que pasa a horizontal. Acostado no se usa. */
   listo: Rect;
   panel: Rect;
 };
 
-// Medidas de Preparar en vertical (lienzo, artboard 9: 390×844 dp).
-// La tira va en dos filas de 4 (2026-11-27): con 8 escenas en una fila, a 360 dp cada botón quedaba de ~38 dp
-// y «Comunión» o «Producción» se cortaban.
-export const TIRA_VERTICAL = { columnas: 4, hueco: 5, filaAlto: 44 } as const;
+// Preparar, parado (tablero P-preparar: 390×844 dp). La tira va en dos filas de 4 (2026-11-27): con 8 escenas
+// en una fila, a 360 dp cada botón quedaba de ~38 dp y «Comunión» o «Producción» se cortaban.
+export const TIRA_VERTICAL = { columnas: 4, hueco: 6, filaAlto: 44 } as const;
 const V = {
-  borde: 12,
+  barraAlto: 56,
+  lado: 16,
+  arriba: 14,
+  etiquetaAlto: 22,
   tiraAlto: 2 * TIRA_VERTICAL.filaAlto + TIRA_VERTICAL.hueco,
-  listoAlto: 60,
-  abajo: 16,
-  hueco: 8,
-  huecoPanel: 12,
+  listoAlto: 82,
+  listoBajo: 60,
+  abajo: 14,
+  hueco: 12,
 } as const;
+// Con menos alto que esto, la franja de abajo va sin su segunda línea y le deja lugar al panel.
+const ALTO_FRANJA = 700;
 
-// Acostado: lo que separa la vista previa del panel, y lo mínimo que puede quedar el panel.
-const HUECO_PANEL = 12;
+// Acostado (tableros P-envivo y P-antes: 844×390 dp).
+const LADO = 10;
+const BORDE = 8;
 export const PANEL_MINIMO = 300;
+// Si la vista previa se achicó por el alto, el ancho que sobra es del panel.
+export const PANEL_MAXIMO = 460;
+
+const enDieciseisNovenos = (alto: number): number => Math.round((alto * M.vistaAncho) / M.vistaAlto);
 
 /**
- * Dónde va cada cosa, en dp, dentro del lienzo de App. Sale del tamaño real de la ventana y de
- * las zonas seguras (barra de estado, recorte de la cámara, barra de navegación): nada queda
- * debajo de ellas.
+ * Dónde va cada cosa, en dp, dentro del lienzo de App (toda la ventana menos las zonas seguras: barra
+ * de estado, recorte de la cámara y barra de navegación; nada queda debajo de ellas).
  */
 export function armarLugares(anchoVentana: number, altoVentana: number, z: ZonasSeguras): Lugares {
   const ancho = anchoVentana - z.left - z.right;
   const alto = altoVentana - z.top - z.bottom;
+  const lienzo: Rect = { left: z.left, top: z.top, width: ancho, height: alto };
   if (altoVentana > anchoVentana) {
-    const w = ancho - 2 * V.borde;
+    const w = ancho - 2 * V.lado;
     const vistaAlto = Math.round((w * 9) / 16);
-    const barra: Rect = { left: V.borde, top: V.borde, width: w, height: M.barraAlto };
-    const vista: Rect = { left: V.borde, top: barra.top + M.barraAlto + 10, width: w, height: vistaAlto };
-    const tira: Rect = { left: V.borde, top: vista.top + vistaAlto + V.hueco, width: w, height: V.tiraAlto };
-    const listo: Rect = { left: V.borde, top: alto - V.abajo - V.listoAlto, width: w, height: V.listoAlto };
-    const panelArriba = tira.top + V.tiraAlto + V.huecoPanel;
-    const panel: Rect = { left: V.borde, top: panelArriba, width: w, height: Math.max(0, listo.top - V.huecoPanel - panelArriba) };
-    const lienzo: Rect = { left: z.left, top: z.top, width: ancho, height: alto };
-    return { vertical: true, lienzo, barra, vista, capa: vista, tira, listo, panel };
+    const barra: Rect = { left: 0, top: 0, width: ancho, height: V.barraAlto };
+    const vista: Rect = { left: V.lado, top: V.barraAlto + V.arriba, width: w, height: vistaAlto };
+    const etiqueta: Rect = { left: V.lado, top: vista.top + vistaAlto + 10, width: w, height: V.etiquetaAlto };
+    const tira: Rect = { left: V.lado, top: etiqueta.top + V.etiquetaAlto + 4, width: w, height: V.tiraAlto };
+    const listoAlto = alto < ALTO_FRANJA ? V.listoBajo : V.listoAlto;
+    const listo: Rect = { left: V.lado, top: alto - V.abajo - listoAlto, width: w, height: listoAlto };
+    const panelArriba = tira.top + V.tiraAlto + V.hueco;
+    const panel: Rect = { left: V.lado, top: panelArriba, width: w, height: Math.max(0, listo.top - V.hueco - panelArriba) };
+    return { vertical: true, lienzo, barra, vista, etiqueta, tira, listo, panel };
   }
-  // Acostado: vista previa de 448×252 y panel de 360 a la derecha, centrados. Si con el recorte y la
-  // barra de botones no entra (Tarea 9i: 803 dp libres en el SM-S948B contra 820), el panel cede lo
-  // que falta, hasta PANEL_MINIMO; la vista previa no cambia.
-  const falta = Math.max(0, M.vistaAncho + HUECO_PANEL + M.panelAncho - ancho);
-  const panelAncho = Math.max(PANEL_MINIMO, M.panelAncho - falta);
-  const w = M.vistaAncho + HUECO_PANEL + panelAncho;
-  const abajo = M.vistaAlto + M.separacion + M.abajoAlto;
-  const h = M.barraAlto + M.separacion + abajo;
-  const lienzo: Rect = {
-    left: z.left + Math.max(0, (ancho - w) / 2),
-    top: z.top + Math.max(0, (alto - h) / 2),
-    width: w,
-    height: h,
-  };
-  const barra: Rect = { left: 0, top: 0, width: w, height: M.barraAlto };
-  const arriba = M.barraAlto + M.separacion;
-  const vista: Rect = { left: 0, top: arriba, width: M.vistaAncho, height: M.vistaAlto };
-  const capa: Rect = { left: 0, top: arriba, width: M.vistaAncho, height: abajo };
-  const panel: Rect = { left: M.vistaAncho + HUECO_PANEL, top: arriba, width: panelAncho, height: abajo };
-  return { vertical: false, lienzo, barra, vista, capa, tira: capa, listo: capa, panel };
+  // Primero el alto: si no entran los 256 dp de la vista previa, se achica en 16:9. Después el ancho: lo que
+  // falta lo cede el panel hasta PANEL_MINIMO, y recién entonces se achica más la vista previa.
+  const libreAlto = alto - M.barraAlto - 2 * BORDE - M.separacion - M.abajoAlto;
+  const libreAncho = ancho - 2 * LADO - M.separacion;
+  let vistaAlto = Math.max(0, Math.min(M.vistaAlto, libreAlto));
+  let vistaAncho = enDieciseisNovenos(vistaAlto);
+  const panelAncho = Math.max(PANEL_MINIMO, Math.min(PANEL_MAXIMO, libreAncho - vistaAncho));
+  if (vistaAncho + panelAncho > libreAncho) {
+    vistaAncho = Math.max(0, libreAncho - panelAncho);
+    vistaAlto = Math.round((vistaAncho * M.vistaAlto) / M.vistaAncho);
+  }
+  const bloqueAncho = vistaAncho + M.separacion + panelAncho;
+  const bloqueAlto = vistaAlto + M.separacion + M.abajoAlto;
+  const x = Math.max(LADO, (ancho - bloqueAncho) / 2);
+  const y = M.barraAlto + Math.max(BORDE, (alto - M.barraAlto - bloqueAlto) / 2);
+  const barra: Rect = { left: 0, top: 0, width: ancho, height: M.barraAlto };
+  const vista: Rect = { left: x, top: y, width: vistaAncho, height: vistaAlto };
+  const tira: Rect = { left: x, top: y + vistaAlto + M.separacion, width: vistaAncho, height: M.abajoAlto };
+  const panel: Rect = { left: x + vistaAncho + M.separacion, top: y, width: panelAncho, height: bloqueAlto };
+  return { vertical: false, lienzo, barra, vista, etiqueta: tira, tira, listo: tira, panel };
+}
+
+/** Antes de iniciar con los datos a la vista: el panel deja abajo el lugar del botón «Iniciar transmisión». */
+export const INICIAR_ALTO = 60;
+export const INICIAR_HUECO = 8;
+export function panelConBoton(panel: Rect): Rect {
+  return { ...panel, height: Math.max(0, panel.height - INICIAR_ALTO - INICIAR_HUECO) };
 }
 
 /** Los lugares en pantalla completa: la vista en 16:9 y el panel corrido fuera de la pantalla. */
@@ -81,6 +101,7 @@ export function lugaresCompletos(anchoVentana: number, altoVentana: number, z: Z
   const alto = altoVentana - z.top - z.bottom;
   const lienzo: Rect = { left: z.left, top: z.top, width: ancho, height: alto };
   const vista = rectCompleta(ancho, alto);
+  // El panel sigue montado y con el mismo tamaño: solo queda fuera de la pantalla.
   const fuera: Rect = { left: anchoVentana + 100, top: 0, width: normales.panel.width, height: normales.panel.height };
-  return { ...normales, lienzo, vista, capa: vista, tira: vista, listo: vista, panel: fuera, barra: { ...fuera, height: 0 } };
+  return { ...normales, lienzo, vista, etiqueta: vista, tira: vista, listo: vista, panel: fuera, barra: { ...fuera, height: 0 } };
 }

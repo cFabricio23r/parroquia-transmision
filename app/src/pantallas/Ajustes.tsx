@@ -1,9 +1,8 @@
-// Pantalla 4 del diseño: Ajustes de transmisión (celular acostado, ~844x390 dp).
-// Cambio respecto del lienzo (decisión 3): «Probar conexión» muestra el tipo de red,
-// no Mbps, y no se mide el nivel del micrófono (no se halló cómo leerlo).
+// Ajustes (P-ajustes): tres columnas con el celular acostado, una con el celular parado o con letra muy
+// grande. «Probar conexión» muestra el tipo de red, no Mbps; el nivel del micrófono no se mide.
 // La clave nunca se registra en consola ni se muestra en claro.
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Network from 'expo-network';
 import * as Sharing from 'expo-sharing';
@@ -11,26 +10,18 @@ import * as Sharing from 'expo-sharing';
 import { ultimoRegistro } from '../../modules/transmisor';
 import { Calidad, Microfono, EstadoCarga, puedeGuardar, limpiarClave, validar } from '../ajustes/ajustes';
 import { ajustesParroquia } from '../ajustes/ajustesParroquia';
+import type { Apariencia } from '../ajustes/apariencia';
 import { AjustesEfectivos, CampoAjuste, CampoCelular, TEXTOS_AJUSTES, textoOrigen } from '../ajustes/origen';
+import Boton from '../componentes/Boton';
+import Icono, { type NombreIcono } from '../componentes/Icono';
+import { Credito } from '../componentes/Marca';
+import Segmentado from '../componentes/Segmentado';
+import { crearEstilos, useApariencia, useTema } from '../componentes/temaApp';
+import { F } from '../componentes/tema';
 import type { Cuenta, ParroquiaApp } from '../sesion/tipos';
 import { confirmarCerrarSesion } from './acceso/Aviso';
 
-const C = {
-  fondo: '#061224',
-  caja: '#10284a',
-  borde: '#24497a',
-  boton: '#163560',
-  primario: '#1155a4',
-  seleccion: '#3d9be0',
-  seleccionFondo: '#1a3f75',
-  texto: '#eef5fc',
-  suave: '#b4cbe8',
-  verde: '#2fbf7a',
-  ambar: '#f0b429',
-  rojo: '#c8281e',
-};
-
-/** La sección Cuenta (plan 3a, Tarea 16; lienzo VicAppCuenta y VicAppCuentaVertical). */
+/** La sección Cuenta. */
 export interface DatosCuenta {
   cuenta: Cuenta | null;
   parroquia: ParroquiaApp;
@@ -50,127 +41,160 @@ interface Props {
   cuenta?: DatosCuenta;
 }
 
-const ROJO_BORDE = '#8f3b33';
-const ROJO_TEXTO = '#ffb3aa';
+interface Red {
+  texto: string;
+  nivel: 'bien' | 'aviso' | 'peligro';
+}
+
+function textoRed(estado: Network.NetworkState): Red {
+  if (estado.isConnected === false || estado.type === Network.NetworkStateType.NONE) {
+    return { texto: 'Sin internet', nivel: 'peligro' };
+  }
+  if (estado.isInternetReachable === false) {
+    return { texto: 'Conectado, pero sin salida a internet', nivel: 'aviso' };
+  }
+  if (estado.type === Network.NetworkStateType.WIFI) return { texto: 'Wi-Fi', nivel: 'bien' };
+  if (estado.type === Network.NetworkStateType.CELLULAR) return { texto: 'Datos móviles', nivel: 'bien' };
+  return { texto: 'Conectado a internet', nivel: 'bien' };
+}
+
+/** Las iniciales del nombre, hasta dos: «Carlos Ruiz» → «CR». */
+export function iniciales(nombre: string): string {
+  const p = nombre.trim().split(/\s+/).filter(Boolean);
+  const primera = (x: string | undefined) => (x ? Array.from(x)[0].toUpperCase() : '');
+  return primera(p[0]) + (p.length > 1 ? primera(p[p.length - 1]) : '');
+}
+
+/** Si lo guardado alcanza para salir al aire. */
+export function estadoDestino(e: AjustesEfectivos): { texto: string; listo: boolean } {
+  const r = validar(e.ajustes);
+  if (r.ok) return { texto: 'Listo', listo: true };
+  if (r.campo === 'servidor') return { texto: 'Revisa el servidor', listo: false };
+  return { texto: limpiarClave(e.ajustes.clave) === '' ? 'Falta la clave' : 'Revisa la clave', listo: false };
+}
+
+const CALIDADES: readonly { valor: Calidad; texto: string }[] = [
+  { valor: '720p', texto: '720p' },
+  { valor: '1080p', texto: '1080p' },
+];
+const MICROFONOS: readonly { valor: Microfono; texto: string; icono?: NombreIcono }[] = [
+  { valor: 'celular', texto: 'Del celular', icono: 'phone' },
+  { valor: 'externo', texto: 'Externo USB-C', icono: 'mic' },
+];
+const APARIENCIAS: readonly { valor: Apariencia; texto: string; icono?: NombreIcono }[] = [
+  { valor: 'oscuro', texto: 'Oscuro', icono: 'moon' },
+  { valor: 'claro', texto: 'Claro', icono: 'sun' },
+  { valor: 'sistema', texto: 'Sistema' },
+];
+const NOMBRE_CAMPO: Record<CampoCelular, string> = { servidor: 'Servidor', clave: 'Clave', calidad: 'Calidad' };
+
+/** Sin íconos cuando no caben junto al texto. */
+function opciones<T extends { icono?: NombreIcono }>(lista: readonly T[], conIconos: boolean): readonly T[] {
+  return conIconos ? lista : lista.map((o) => ({ ...o, icono: undefined }));
+}
+
+function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const e = usarEstilos();
+  return (
+    <View style={e.tarjeta}>
+      <Text style={e.ceja} accessibilityRole="header">
+        {titulo}
+      </Text>
+      {children}
+    </View>
+  );
+}
 
 function SeccionCuenta({ d }: { d: DatosCuenta }) {
+  const e = usarEstilos();
   const nombre = d.cuenta?.nombre?.trim() || d.cuenta?.correo || '';
   const rol = d.cuenta?.esAdmin ? 'Admin de vicaría' : 'Coordinador';
   const linea = d.cuenta ? `${d.cuenta.correo} · ${rol}` : rol;
   return (
-    <>
-      <Text style={estilos.seccion}>CUENTA</Text>
-      <View style={estilos.caja}>
-        {nombre ? (
-          <View style={{ gap: 2 }}>
-            <Text style={[estilos.cajaTitulo, { fontSize: 15 }]}>{nombre}</Text>
-            <Text style={estilos.etiqueta}>{linea}</Text>
+    <Tarjeta titulo="CUENTA">
+      {nombre ? (
+        <View style={e.fila}>
+          <View style={e.avatar} importantForAccessibility="no-hide-descendants">
+            <Text style={e.avatarTexto} maxFontSizeMultiplier={1.3}>
+              {iniciales(nombre)}
+            </Text>
           </View>
+          <View style={e.crece}>
+            <Text style={e.fuerte}>{nombre}</Text>
+            <Text style={e.ayuda}>{linea}</Text>
+          </View>
+        </View>
+      ) : null}
+      <View style={[e.fila, e.conLinea]}>
+        <View style={e.crece}>
+          <Text style={e.ceja}>TRANSMITES DESDE</Text>
+          <Text style={e.valor}>{d.parroquia.nombre}</Text>
+          <Text style={e.ayuda}>{d.textoCopia}</Text>
+        </View>
+        {d.puedeCambiar && !d.enVivo ? (
+          <Boton variante="fantasma" texto="Cambiar" etiqueta="Cambiar la parroquia" onPress={d.onCambiarParroquia} />
         ) : null}
-        <View style={estilos.desde}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={estilos.etiqueta}>Transmites desde</Text>
-            <Text style={[estilos.cajaTitulo, { fontSize: 14 }]}>{d.parroquia.nombre}</Text>
-          </View>
-          {d.puedeCambiar && !d.enVivo ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cambiar la parroquia"
-              onPress={d.onCambiarParroquia}
-              style={[estilos.boton, estilos.botonFijo]}
-            >
-              <Text style={estilos.botonTexto}>Cambiar</Text>
-            </Pressable>
-          ) : null}
-        </View>
-        <Text style={estilos.nota}>{d.textoCopia}</Text>
-        <View style={[estilos.fila, { alignItems: 'center' }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar sesión"
-            accessibilityState={{ disabled: d.enVivo }}
-            disabled={d.enVivo}
-            onPress={() => confirmarCerrarSesion(d.onCerrarSesion)}
-            style={[estilos.boton, estilos.botonFijo, estilos.cerrarSesion, d.enVivo && { opacity: 0.5 }]}
-          >
-            <Text style={[estilos.botonTexto, { color: ROJO_TEXTO }]}>Cerrar sesión</Text>
-          </Pressable>
-          <Text style={[estilos.nota, { flex: 1, fontSize: 11, lineHeight: 16 }]}>
-            No se puede durante una transmisión. La clave de Facebook se queda en el celular.
-          </Text>
-        </View>
       </View>
-    </>
+      <Boton
+        variante="peligro"
+        icono="logout"
+        texto="Cerrar sesión"
+        desactivado={d.enVivo}
+        onPress={() => confirmarCerrarSesion(d.onCerrarSesion)}
+      />
+      <Text style={e.ayuda}>No se puede durante una transmisión. La clave de Facebook se queda en el celular.</Text>
+    </Tarjeta>
   );
 }
-
-function textoRed(estado: Network.NetworkState): { texto: string; color: string } {
-  if (estado.isConnected === false || estado.type === Network.NetworkStateType.NONE) {
-    return { texto: 'Sin internet', color: C.rojo };
-  }
-  if (estado.isInternetReachable === false) {
-    return { texto: 'Conectado, pero sin salida a internet', color: C.ambar };
-  }
-  if (estado.type === Network.NetworkStateType.WIFI) return { texto: 'Wi-Fi', color: C.verde };
-  if (estado.type === Network.NetworkStateType.CELLULAR) return { texto: 'Datos móviles', color: C.verde };
-  return { texto: 'Conectado a internet', color: C.verde };
-}
-
-function Opcion(props: { etiqueta: string; activa: boolean; alPulsar: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: props.activa }}
-      onPress={props.alPulsar}
-      style={[estilos.opcion, props.activa && estilos.opcionActiva]}
-    >
-      <Text style={estilos.opcionTexto}>{props.etiqueta}</Text>
-    </Pressable>
-  );
-}
-
-const CALIDADES: [Calidad, string][] = [
-  ['720p', '720p · recomendado'],
-  ['1080p', '1080p'],
-];
-const MICROFONOS: [Microfono, string][] = [
-  ['celular', 'Del celular'],
-  ['externo', 'Externo (USB-C)'],
-];
-const NOMBRE_CAMPO: Record<CampoCelular, string> = { servidor: 'Servidor', clave: 'Clave', calidad: 'Calidad' };
 
 /** La línea del origen de un ajuste y, si corresponde, «Volver a la de la parroquia». */
 function LineaOrigen(props: { e: AjustesEfectivos; campo: CampoAjuste; onVolver?: () => void }) {
+  const e = usarEstilos();
   const deParroquia = props.campo === 'estiloFinal' || props.campo === 'microfono' ? false : props.e.deParroquia[props.campo];
   const o = textoOrigen(props.campo, props.e.origen[props.campo], deParroquia);
   const campo = props.campo as CampoCelular;
   return (
-    <View style={[estilos.fila, { alignItems: 'center', flexWrap: 'wrap' }]}>
-      <Text style={[estilos.nota, { flex: 1 }]}>{o.texto}</Text>
+    <View>
+      <Text style={e.ayuda}>{o.texto}</Text>
       {o.volver && props.onVolver ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={TEXTOS_AJUSTES.volver + ': ' + NOMBRE_CAMPO[campo]}
+        <Boton
+          variante="fantasma"
+          icono="refresh"
+          texto={TEXTOS_AJUSTES.volver}
+          etiqueta={TEXTOS_AJUSTES.volver + ': ' + NOMBRE_CAMPO[campo]}
           onPress={props.onVolver}
-          style={[estilos.boton, estilos.botonFijo]}
-        >
-          <Text style={estilos.botonTexto}>{TEXTOS_AJUSTES.volver}</Text>
-        </Pressable>
+          estilo={e.volverParroquia}
+        />
       ) : null}
     </View>
   );
 }
 
+function TextoError({ texto }: { texto: string }) {
+  const t = useTema();
+  const e = usarEstilos();
+  return (
+    <View style={e.red} accessibilityLiveRegion="polite">
+      <Icono nombre="alert" color={t.peligro} tamano={14} />
+      <Text style={[e.error, e.encoge]}>{texto}</Text>
+    </View>
+  );
+}
+
 export default function Ajustes({ slug, onVolver, cuenta }: Props) {
-  // En vertical (Preparar, Tarea 9c) las dos columnas van una debajo de la otra.
-  const { width, height } = useWindowDimensions();
-  const vertical = height > width;
+  const t = useTema();
+  const st = usarEstilos();
+  const { apariencia, fijarApariencia } = useApariencia();
+  // Tres columnas solo si caben: parado o con letra muy grande van una debajo de la otra.
+  const { width, height, fontScale } = useWindowDimensions();
+  const columnas = width > height && width / fontScale >= 700;
+  const conIconos = !columnas || fontScale <= 1.05;
   const [e, setE] = useState<AjustesEfectivos | null>(null);
-  // Lo que se ve en los campos mientras se escribe. La clave de la parroquia nunca entra acá.
+  // Lo que se ve en los campos mientras se escribe. La clave de la parroquia nunca entra aquí.
   const [textoServidor, setTextoServidor] = useState('');
   const [textoClave, setTextoClave] = useState('');
   const [error, setError] = useState<{ campo: 'servidor' | 'clave'; mensaje: string } | null>(null);
-  const [red, setRed] = useState<{ texto: string; color: string } | null>(null);
+  const [red, setRed] = useState<Red | null>(null);
   const [probando, setProbando] = useState(false);
   const [carga, setCarga] = useState<EstadoCarga>('cargando');
   const [fallaGuardar, setFallaGuardar] = useState(false);
@@ -236,11 +260,11 @@ export default function Ajustes({ slug, onVolver, cuenta }: Props) {
     else setError({ campo: r.campo, mensaje: r.mensaje });
   }
 
-  function cambiarTexto(campo: 'servidor' | 'clave', t: string) {
-    if (campo === 'servidor') setTextoServidor(t);
-    else setTextoClave(t);
+  function cambiarTexto(campo: 'servidor' | 'clave', texto: string) {
+    if (campo === 'servidor') setTextoServidor(texto);
+    else setTextoClave(texto);
     setError(null);
-    aplicar(() => ajustesParroquia.cambiarEnCelular(slug, campo, t));
+    aplicar(() => ajustesParroquia.cambiarEnCelular(slug, campo, texto));
   }
 
   function volver(campo: CampoCelular) {
@@ -283,252 +307,341 @@ export default function Ajustes({ slug, onVolver, cuenta }: Props) {
     try {
       setRed(textoRed(await Network.getNetworkStateAsync()));
     } catch {
-      setRed({ texto: 'No se pudo revisar la red', color: C.ambar });
+      setRed({ texto: 'No se pudo revisar la red', nivel: 'aviso' });
     } finally {
       setProbando(false);
     }
   }
 
+  const destino = e ? estadoDestino(e) : null;
+  const ayudaCabecera = 'Solo se abre fuera del aire · ' + TEXTOS_AJUSTES.cabecera;
+  const compartir = (
+    <Boton
+      variante="fantasma"
+      icono="upload"
+      texto="Compartir registro técnico"
+      ayuda="Abre la hoja de compartir con la temperatura, la batería y la señal de la última transmisión"
+      desactivado={compartiendo}
+      onPress={compartirRegistro}
+      estilo={columnas ? null : st.alInicio}
+    />
+  );
+  // Va junto al botón: arriba con tres columnas, al final con una.
+  const notaRegistro = (
+    <View accessibilityLiveRegion="polite">
+      {avisoRegistro ? (
+        <View style={st.nota}>
+          <Icono nombre="info" color={t.aviso} tamano={18} />
+          <Text style={[st.notaTexto, st.crece]}>{avisoRegistro}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+
   return (
-    <View style={estilos.raiz}>
-      <View style={estilos.cabecera}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={onVolver} style={estilos.volver}>
-          <Text style={estilos.volverTexto}>‹</Text>
-        </Pressable>
-        <Text accessibilityRole="header" style={estilos.titulo}>
-          Ajustes de transmisión
+    <View style={st.raiz}>
+      <View style={st.barra}>
+        <Boton variante="fantasma" icono="arrowl" texto="Volver" onPress={onVolver} />
+        <View style={st.vr} />
+        <Text accessibilityRole="header" style={st.titulo}>
+          Ajustes
         </Text>
-        <Text style={estilos.nota}>{TEXTOS_AJUSTES.cabecera}</Text>
+        {columnas ? (
+          <>
+            <Text style={[st.ayuda, st.crece]}>{ayudaCabecera}</Text>
+            {compartir}
+          </>
+        ) : null}
       </View>
 
-      {carga === 'cargando' && <Text style={estilos.aviso}>Cargando…</Text>}
-      {carga === 'error' && (
-        <View style={estilos.fila}>
-          <Text style={estilos.error}>No se pudieron leer los ajustes guardados.</Text>
-          <Pressable accessibilityRole="button" onPress={() => setIntento(intento + 1)} style={estilos.boton}>
-            <Text style={estilos.botonTexto}>Reintentar</Text>
-          </Pressable>
+      {carga === 'cargando' ? (
+        <Text style={[st.ayuda, st.aviso]} accessibilityLiveRegion="polite">
+          Cargando…
+        </Text>
+      ) : null}
+      {carga === 'error' ? (
+        <View style={[st.nota, st.aviso]} accessibilityLiveRegion="polite">
+          <Icono nombre="alert" color={t.aviso} tamano={18} />
+          <Text style={[st.notaTexto, st.crece]}>No se pudieron leer los ajustes guardados.</Text>
+          <Boton texto="Reintentar" onPress={() => setIntento(intento + 1)} />
         </View>
-      )}
-      {fallaGuardar && <Text style={estilos.error}>No se pudo guardar. Intente de nuevo.</Text>}
-      <ScrollView contentContainerStyle={[estilos.cuerpo, vertical && estilos.cuerpoVertical]}>
-        <View style={[estilos.columna, vertical && estilos.columnaVertical]}>
-          {cuenta ? <SeccionCuenta d={cuenta} /> : null}
-          <Text style={estilos.seccion}>DESTINO</Text>
-          <View style={estilos.caja}>
-            <Text style={estilos.cajaTitulo}>Facebook Live</Text>
-            <Text style={estilos.etiqueta}>Clave de transmisión de la página</Text>
-            <View style={estilos.fila}>
+      ) : null}
+      {fallaGuardar ? (
+        <View style={[st.nota, st.aviso]} accessibilityLiveRegion="polite">
+          <Icono nombre="alert" color={t.aviso} tamano={18} />
+          <Text style={[st.notaTexto, st.crece]}>No se pudo guardar. Intenta de nuevo.</Text>
+        </View>
+      ) : null}
+
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[st.cuerpo, columnas && !avisoRegistro && st.sinHueco]}>
+        {columnas ? notaRegistro : <Text style={st.ayuda}>{ayudaCabecera}</Text>}
+
+        <View style={columnas ? st.columnas : st.unaColumna}>
+          <View style={[st.columna, columnas && st.tercio]}>
+            {cuenta ? <SeccionCuenta d={cuenta} /> : null}
+            {columnas ? (
+              <View style={st.credito}>
+                <Credito partido />
+              </View>
+            ) : null}
+          </View>
+
+          <View style={[st.columna, columnas && st.tercio]}>
+            <Tarjeta titulo="DESTINO">
+              <View style={st.fila}>
+                <Icono nombre="facebook" color={t.primarioTexto} tamano={18} />
+                <Text style={[st.fuerte, st.crece]}>Facebook Live</Text>
+                {destino ? (
+                  <View style={st.chip} accessible accessibilityLabel={'Destino: ' + destino.texto}>
+                    <Icono
+                      nombre={destino.listo ? 'check' : 'alert'}
+                      color={destino.listo ? t.bien : t.aviso}
+                      tamano={12}
+                      grosor={destino.listo ? 3 : 1.75}
+                    />
+                    <Text style={st.chipTexto}>{destino.texto}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={st.etiqueta}>Clave de transmisión de la página</Text>
+              <View style={[st.campo, st.campoClave, error?.campo === 'clave' && st.campoMal]}>
+                <TextInput
+                  accessibilityLabel="Clave de transmisión de la página"
+                  secureTextEntry
+                  editable={editable}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder={e?.origen.clave === 'parroquia' ? TEXTOS_AJUSTES.placeholderClave : undefined}
+                  placeholderTextColor={t.suave}
+                  cursorColor={t.foco}
+                  value={textoClave}
+                  onChangeText={(x) => cambiarTexto('clave', x)}
+                  onBlur={() =>
+                    aplicar(
+                      () => ajustesParroquia.leerEfectivos(slug),
+                      (x) => {
+                        if (x.origen.clave !== 'celular') setTextoClave('');
+                        revisar(x);
+                      },
+                    )
+                  }
+                  style={st.claveTexto}
+                />
+                <Boton variante="fantasma" texto="Pegar" etiqueta="Pegar la clave" desactivado={!editable} onPress={pegar} />
+              </View>
+              {error?.campo === 'clave' ? <TextoError texto={error.mensaje} /> : null}
+              {e ? <LineaOrigen e={e} campo="clave" onVolver={() => volver('clave')} /> : null}
+              {e?.claveNueva ? (
+                <View style={st.claveNueva} accessibilityLiveRegion="polite">
+                  <View style={st.fila}>
+                    <Icono nombre="alert" color={t.aviso} tamano={16} />
+                    <Text style={[st.notaTexto, st.crece]}>{TEXTOS_AJUSTES.claveNueva}</Text>
+                  </View>
+                  <Boton variante="primario" texto={TEXTOS_AJUSTES.usarParroquia} onPress={() => volver('clave')} />
+                  <Boton
+                    texto={TEXTOS_AJUSTES.seguirCelular}
+                    onPress={() => aplicar(() => ajustesParroquia.seguirConLaDelCelular(slug))}
+                  />
+                </View>
+              ) : null}
+              <Text style={st.etiqueta}>Servidor (lo muestra Facebook)</Text>
               <TextInput
-                accessibilityLabel="Clave de transmisión de la página"
-                secureTextEntry
+                accessibilityLabel="Servidor"
                 editable={editable}
+                placeholder="rtmps://…"
+                placeholderTextColor={t.suave}
+                cursorColor={t.foco}
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholder={e?.origen.clave === 'parroquia' ? TEXTOS_AJUSTES.placeholderClave : undefined}
-                placeholderTextColor={C.suave}
-                value={textoClave}
-                onChangeText={(t) => cambiarTexto('clave', t)}
+                value={textoServidor}
+                onChangeText={(x) => cambiarTexto('servidor', x)}
                 onBlur={() =>
                   aplicar(
                     () => ajustesParroquia.leerEfectivos(slug),
                     (x) => {
-                      if (x.origen.clave !== 'celular') setTextoClave('');
+                      setTextoServidor(x.ajustes.servidor);
                       revisar(x);
                     },
                   )
                 }
-                style={[estilos.campo, estilos.campoAchicable]}
+                style={[st.campo, st.servidor, error?.campo === 'servidor' && st.campoMal]}
               />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Pegar la clave"
-                disabled={!editable}
-                onPress={pegar}
-                style={[estilos.boton, estilos.botonFijo]}
-              >
-                <Text style={estilos.botonTexto}>Pegar</Text>
-              </Pressable>
-            </View>
-            {error?.campo === 'clave' && <Text style={estilos.error}>{error.mensaje}</Text>}
-            {e ? <LineaOrigen e={e} campo="clave" onVolver={() => volver('clave')} /> : null}
-            {e?.claveNueva ? (
-              <View style={estilos.claveNueva} accessibilityLiveRegion="polite">
-                <Text style={[estilos.cajaTitulo, { fontSize: 14, color: C.ambar }]}>{TEXTOS_AJUSTES.claveNueva}</Text>
-                <View style={[estilos.fila, { flexWrap: 'wrap' }]}>
-                  <Pressable accessibilityRole="button" onPress={() => volver('clave')} style={[estilos.boton, estilos.primario]}>
-                    <Text style={estilos.botonTexto}>{TEXTOS_AJUSTES.usarParroquia}</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => aplicar(() => ajustesParroquia.seguirConLaDelCelular(slug))}
-                    style={estilos.boton}
-                  >
-                    <Text style={estilos.botonTexto}>{TEXTOS_AJUSTES.seguirCelular}</Text>
-                  </Pressable>
+              {error?.campo === 'servidor' ? <TextoError texto={error.mensaje} /> : null}
+              {e ? <LineaOrigen e={e} campo="servidor" onVolver={() => volver('servidor')} /> : null}
+              <View style={[st.fila, st.conLinea]}>
+                <View style={st.crece}>
+                  <Text style={st.ceja}>PROBAR CONEXIÓN</Text>
+                  <View accessibilityLiveRegion="polite">
+                    {red ? (
+                      <View style={st.red}>
+                        <Icono
+                          nombre={red.nivel === 'bien' ? 'check' : 'alert'}
+                          color={t[red.nivel]}
+                          tamano={14}
+                          grosor={red.nivel === 'bien' ? 3 : 1.75}
+                        />
+                        <Text style={[st.redTexto, st.encoge]}>{red.texto}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text style={st.ayuda}>Solo revisa la red; no sale al aire.</Text>
                 </View>
+                <Boton texto="Probar" etiqueta="Probar conexión" desactivado={probando} onPress={probar} />
               </View>
-            ) : null}
-            <Text style={estilos.etiqueta}>Servidor (lo muestra Facebook)</Text>
-            <TextInput
-              accessibilityLabel="Servidor"
-              editable={editable}
-              placeholder="rtmps://…"
-              placeholderTextColor={C.suave}
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={textoServidor}
-              onChangeText={(t) => cambiarTexto('servidor', t)}
-              onBlur={() =>
-                aplicar(
-                  () => ajustesParroquia.leerEfectivos(slug),
-                  (x) => {
-                    setTextoServidor(x.ajustes.servidor);
-                    revisar(x);
-                  },
-                )
-              }
-              style={estilos.campo}
-            />
-            {error?.campo === 'servidor' && <Text style={estilos.error}>{error.mensaje}</Text>}
-            {e ? <LineaOrigen e={e} campo="servidor" onVolver={() => volver('servidor')} /> : null}
+            </Tarjeta>
           </View>
-          <View style={estilos.youtube}>
-            <Text style={estilos.youtubeTitulo}>YouTube Live</Text>
-            <Text style={estilos.etiqueta}>En una etapa siguiente</Text>
-          </View>
-        </View>
 
-        <View style={[estilos.columna, vertical && estilos.columnaVertical]}>
-          <Text style={estilos.seccion}>VIDEO Y AUDIO</Text>
-          <View style={estilos.caja}>
-            <Text style={estilos.etiqueta}>Calidad</Text>
-            <View accessibilityRole="radiogroup" accessibilityLabel="Calidad" style={estilos.fila}>
-              {CALIDADES.map(([v, t]) => (
-                <Opcion
-                  key={v}
-                  etiqueta={t}
-                  activa={e?.ajustes.calidad === v}
-                  alPulsar={() => aplicar(() => ajustesParroquia.cambiarEnCelular(slug, 'calidad', v))}
-                />
-              ))}
-            </View>
-            {e ? <LineaOrigen e={e} campo="calidad" onVolver={() => volver('calidad')} /> : null}
-            <Text style={estilos.etiqueta}>Micrófono</Text>
-            <View accessibilityRole="radiogroup" accessibilityLabel="Micrófono" style={estilos.fila}>
-              {MICROFONOS.map(([v, t]) => (
-                <Opcion
-                  key={v}
-                  etiqueta={t}
-                  activa={e?.ajustes.microfono === v}
-                  alPulsar={() => aplicar(() => ajustesParroquia.cambiarMicrofono(slug, v))}
-                />
-              ))}
-            </View>
-            {e ? <LineaOrigen e={e} campo="microfono" /> : null}
-            {/* La pantalla final la elige la parroquia: acá se muestra, no se elige (plan 3c, Decisión 12). */}
-            <Text style={[estilos.cajaTitulo, { fontSize: 14 }]}>
-              Pantalla final: {e?.ajustes.estiloFinal === 'claro' ? 'Claro' : 'Azul'}
-            </Text>
-            {e ? <LineaOrigen e={e} campo="estiloFinal" /> : null}
+          <View style={[st.columna, columnas && st.tercio]}>
+            <Tarjeta titulo="VIDEO Y AUDIO">
+              <Text style={st.etiqueta}>Calidad</Text>
+              <Segmentado<Calidad | ''>
+                etiqueta="Calidad"
+                opciones={CALIDADES}
+                valor={e?.ajustes.calidad ?? ''}
+                desactivado={!editable}
+                onCambiar={(v) => aplicar(() => ajustesParroquia.cambiarEnCelular(slug, 'calidad', v))}
+              />
+              <Text style={st.ayuda}>720p es la recomendada.</Text>
+              {e ? <LineaOrigen e={e} campo="calidad" onVolver={() => volver('calidad')} /> : null}
+              <Text style={st.etiqueta}>Micrófono</Text>
+              <Segmentado<Microfono | ''>
+                etiqueta="Micrófono"
+                opciones={opciones(MICROFONOS, conIconos)}
+                valor={e?.ajustes.microfono ?? ''}
+                desactivado={!editable}
+                onCambiar={(v) => {
+                  if (v !== '') aplicar(() => ajustesParroquia.cambiarMicrofono(slug, v));
+                }}
+              />
+              {e ? <LineaOrigen e={e} campo="microfono" /> : null}
+              {/* La pantalla final la elige la parroquia: aquí se muestra, no se elige. */}
+              {e ? (
+                <View style={st.conLinea}>
+                  <Text style={st.valor}>Pantalla final: {e.ajustes.estiloFinal === 'claro' ? 'Claro' : 'Azul'}</Text>
+                  <LineaOrigen e={e} campo="estiloFinal" />
+                </View>
+              ) : null}
+            </Tarjeta>
+            <Tarjeta titulo="APARIENCIA">
+              <Segmentado
+                etiqueta="Apariencia"
+                opciones={opciones(APARIENCIAS, conIconos)}
+                valor={apariencia}
+                onCambiar={fijarApariencia}
+              />
+            </Tarjeta>
           </View>
-          <View style={[estilos.caja, estilos.fila, { alignItems: 'center' }]}>
-            <Pressable
-              accessibilityRole="button"
-              disabled={probando}
-              onPress={probar}
-              style={[estilos.boton, estilos.primario]}
-            >
-              <Text style={estilos.botonTexto}>Probar conexión</Text>
-            </Pressable>
-            <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
-              {red && <Text style={[estilos.cajaTitulo, { fontSize: 14, color: red.color }]}>{red.texto}</Text>}
-              <Text style={estilos.nota}>Solo revisa la red; no sale al aire.</Text>
+
+          {columnas ? null : (
+            <View style={st.columna}>
+              <View>
+                {compartir}
+                <Text style={st.ayuda}>Temperatura, batería y señal de la última transmisión.</Text>
+              </View>
+              {notaRegistro}
+              <Credito />
             </View>
-          </View>
-          <View style={[estilos.caja, estilos.fila, { alignItems: 'center' }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Compartir registro"
-              accessibilityHint="Abre la hoja de compartir con el registro de la última transmisión"
-              disabled={compartiendo}
-              onPress={compartirRegistro}
-              style={estilos.boton}
-            >
-              <Text style={estilos.botonTexto}>Compartir registro</Text>
-            </Pressable>
-            <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
-              {avisoRegistro && <Text style={estilos.error}>{avisoRegistro}</Text>}
-              <Text style={estilos.nota}>Temperatura, batería y señal de la última transmisión.</Text>
-            </View>
-          </View>
+          )}
         </View>
       </ScrollView>
     </View>
   );
 }
 
-const estilos = StyleSheet.create({
-  raiz: { flex: 1, backgroundColor: C.fondo },
-  cabecera: {
-    height: 60,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: C.borde,
-  },
-  volver: { width: 44, height: 44, borderRadius: 10, backgroundColor: C.boton, alignItems: 'center', justifyContent: 'center' },
-  volverTexto: { color: C.texto, fontSize: 28, fontWeight: '700', lineHeight: 32 },
-  titulo: { color: C.texto, fontSize: 20, fontWeight: '800', flex: 1 },
-  nota: { color: C.suave, fontSize: 12, fontWeight: '600' },
-  cuerpo: { flexDirection: 'row', gap: 12, padding: 12, alignItems: 'flex-start' },
-  cuerpoVertical: { flexDirection: 'column', alignItems: 'stretch' },
-  columna: { flex: 1, gap: 10 },
-  // Dentro del ScrollView, en columna, flex: 1 no tiene alto del que crecer: tamaño propio.
-  columnaVertical: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
-  seccion: { color: C.suave, fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
-  caja: { backgroundColor: C.caja, borderWidth: 1, borderColor: C.borde, borderRadius: 12, padding: 12, gap: 8 },
-  cajaTitulo: { color: C.texto, fontSize: 16, fontWeight: '800' },
-  etiqueta: { color: C.suave, fontSize: 12, fontWeight: '700' },
-  fila: { flexDirection: 'row', gap: 8 },
-  campo: {
-    color: C.texto,
-    backgroundColor: C.fondo,
-    borderWidth: 1,
-    borderColor: C.borde,
-    borderRadius: 10,
-    minHeight: 44,
-    paddingHorizontal: 10,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  // Campo + botón en una fila: el campo se achica y el botón «Pegar» queda entero, sin salirse
-  // del recuadro, en vertical y en horizontal (Tarea 9c).
-  campoAchicable: { flex: 1, minWidth: 0 },
-  botonFijo: { flexShrink: 0, minWidth: 44 },
-  boton: { backgroundColor: C.boton, borderRadius: 10, minHeight: 44, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  primario: { backgroundColor: C.primario, minHeight: 48, paddingHorizontal: 16 },
-  botonTexto: { color: C.texto, fontSize: 13, fontWeight: '800' },
-  opcion: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 2, borderColor: 'transparent', backgroundColor: C.boton, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  opcionActiva: { borderColor: C.seleccion, backgroundColor: C.seleccionFondo },
-  opcionTexto: { color: C.texto, fontSize: 13, fontWeight: '800', textAlign: 'center' },
-  aviso: { color: C.suave, fontSize: 12, fontWeight: '700', paddingHorizontal: 12, paddingTop: 6 },
-  error: { color: C.ambar, fontSize: 12, fontWeight: '700' },
-  youtube: {
-    backgroundColor: '#0a1a30',
-    borderWidth: 1,
-    borderColor: C.borde,
-    borderStyle: 'dashed',
-    borderRadius: 12,
-    padding: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  youtubeTitulo: { color: C.suave, fontSize: 14, fontWeight: '800' },
-  desde: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.fondo, borderRadius: 10, paddingVertical: 8, paddingLeft: 12, paddingRight: 8 },
-  claveNueva: { borderWidth: 1, borderColor: C.ambar, borderRadius: 10, padding: 10, gap: 8 },
-  cerrarSesion: { backgroundColor: 'transparent', borderWidth: 1, borderColor: ROJO_BORDE },
-});
+const usarEstilos = crearEstilos((t) =>
+  StyleSheet.create({
+    raiz: { flex: 1, backgroundColor: t.fondo },
+    barra: {
+      minHeight: 52,
+      paddingHorizontal: 8,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      backgroundColor: t.superficie,
+      borderBottomWidth: 1,
+      borderBottomColor: t.linea,
+    },
+    vr: { width: 1, height: 28, backgroundColor: t.linea2 },
+    titulo: { fontFamily: F.negrita, fontSize: 16, lineHeight: 21, color: t.tinta },
+    aviso: { marginTop: 10, marginHorizontal: 10 },
+    cuerpo: { padding: 10, gap: 10 },
+    // La nota vacía (anuncia el registro) no deja un hueco arriba.
+    sinHueco: { gap: 0 },
+    columnas: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+    unaColumna: { gap: 10 },
+    columna: { gap: 10 },
+    tercio: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
+    tarjeta: {
+      gap: 8,
+      paddingTop: 12,
+      paddingHorizontal: 14,
+      paddingBottom: 14,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: t.linea,
+      backgroundColor: t.superficie,
+    },
+    ceja: { fontFamily: F.negrita, fontSize: 11, lineHeight: 16, letterSpacing: 0.9, color: t.suave },
+    etiqueta: { fontFamily: F.semi, fontSize: 13, lineHeight: 18, color: t.texto2, paddingTop: 2 },
+    fuerte: { fontFamily: F.negrita, fontSize: 14, lineHeight: 18, color: t.tinta },
+    valor: { fontFamily: F.semi, fontSize: 13, lineHeight: 18, color: t.tinta },
+    ayuda: { fontFamily: F.regular, fontSize: 12, lineHeight: 16, color: t.suave },
+    fila: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    conLinea: { borderTopWidth: 1, borderTopColor: t.linea, paddingTop: 8 },
+    crece: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
+    encoge: { flexShrink: 1 },
+    alInicio: { alignSelf: 'flex-start' },
+    avatar: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: t.superficie2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarTexto: { fontFamily: F.negrita, fontSize: 13, color: t.texto2 },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      flexShrink: 1,
+      paddingVertical: 2,
+      paddingHorizontal: 8,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: t.linea2,
+    },
+    chipTexto: { fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: t.texto2, flexShrink: 1 },
+    campo: {
+      minHeight: 44,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: t.linea2,
+      backgroundColor: t.fondo,
+      color: t.tinta,
+      fontFamily: F.regular,
+    },
+    campoMal: { borderColor: t.peligro },
+    campoClave: { flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
+    claveTexto: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 12, color: t.tinta, fontFamily: F.regular, fontSize: 14 },
+    servidor: { paddingHorizontal: 12, fontSize: 13 },
+    volverParroquia: { alignSelf: 'flex-start', marginLeft: -8 },
+    error: { fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: t.peligro },
+    red: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    redTexto: { fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: t.texto2 },
+    nota: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: t.avisoLinea,
+      backgroundColor: t.avisoSuave,
+    },
+    notaTexto: { fontFamily: F.semi, fontSize: 13, lineHeight: 18, color: t.aviso },
+    claveNueva: { gap: 8, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: t.avisoLinea, backgroundColor: t.avisoSuave },
+    credito: { paddingHorizontal: 2, paddingTop: 4 },
+  }),
+);

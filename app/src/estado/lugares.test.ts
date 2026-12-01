@@ -1,5 +1,5 @@
 import { ESCENAS_PREPARAR } from '../componentes/TiraEscenas';
-import { armarLugares, TIRA_VERTICAL } from './lugares';
+import { armarLugares, lugaresCompletos, panelConBoton, TIRA_VERTICAL } from './lugares';
 
 // Samsung SM-S948B acostado, medido el 2026-11-16 por adb: 2340×1080 px a densidad 420 (891×411 dp),
 // barra de botones de 126 px (48 dp) a la derecha y el recorte de la cámara a la izquierda (~40 dp).
@@ -7,6 +7,8 @@ const ANCHO = 891;
 const ALTO = 411;
 const ZONAS = { top: 0, bottom: 0, left: 40, right: 48 };
 
+const SIN = { top: 0, bottom: 0, left: 0, right: 0 };
+const abajo = (r: { top: number; height: number }) => r.top + r.height;
 const derecha = (r: { left: number; width: number }) => r.left + r.width;
 
 describe('armarLugares acostado (Tarea 9i)', () => {
@@ -18,26 +20,73 @@ describe('armarLugares acostado (Tarea 9i)', () => {
     expect(l.lienzo.left + derecha(l.barra)).toBeLessThanOrEqual(ANCHO - ZONAS.right);
   });
 
-  it('el espacio que falta lo cede el panel; la vista previa queda de 448×252', () => {
+  it('a 844×390 son las medidas del tablero', () => {
+    const l = armarLugares(844, 390, SIN);
+    expect(l.barra).toEqual({ left: 0, top: 0, width: 844, height: 52 });
+    expect(l.vista).toEqual({ left: 10, top: 60, width: 456, height: 256 });
+    expect(l.tira).toEqual({ left: 10, top: 326, width: 456, height: 56 });
+    expect(l.panel).toEqual({ left: 476, top: 60, width: 358, height: 322 });
+  });
+
+  it('el ancho que falta lo cede el panel; la vista previa queda de 456×256', () => {
     const l = armarLugares(ANCHO, ALTO, ZONAS);
-    expect(l.vista.width).toBe(448);
-    expect(l.vista.height).toBe(252);
-    expect(l.panel.width).toBe(ANCHO - ZONAS.left - ZONAS.right - 448 - 12);
+    expect(l.vista.width).toBe(456);
+    expect(l.vista.height).toBe(256);
+    expect(l.panel.width).toBe(ANCHO - ZONAS.left - ZONAS.right - 456 - 10 - 20);
   });
 
-  it('si entra de sobra, el panel sigue de 360 y el lienzo va centrado', () => {
-    const l = armarLugares(ANCHO, ALTO, { top: 0, bottom: 0, left: 0, right: 0 });
-    expect(l.panel.width).toBe(360);
-    expect(l.lienzo.left).toBeCloseTo((ANCHO - 820) / 2);
+  it('el ancho que sobra es del panel, hasta 460; después el bloque va centrado', () => {
+    const l = armarLugares(ANCHO, ALTO, SIN);
+    expect(l.panel.width).toBe(ANCHO - 20 - 10 - 456);
+    expect(l.vista.left).toBe(10);
+    const ancha = armarLugares(1100, ALTO, SIN);
+    expect(ancha.panel.width).toBe(460);
+    expect(ancha.vista.left).toBeCloseTo((1100 - 926) / 2);
+    expect(l.barra.width).toBe(ANCHO);
   });
 
-  it('el panel no baja de 300', () => {
+  it('el panel no baja de 300: entonces cede la vista previa, en 16:9', () => {
     const l = armarLugares(700, ALTO, ZONAS);
     expect(l.panel.width).toBe(300);
+    expect(l.vista.width / l.vista.height).toBeCloseTo(16 / 9, 1);
+    expect(derecha(l.panel)).toBeLessThanOrEqual(l.lienzo.width - 10);
+  });
+
+  it('a 800×360 no se corta nada: la vista previa se achica en 16:9', () => {
+    const l = armarLugares(800, 360, SIN);
+    expect(l.vista.height).toBe(226);
+    expect(l.vista.width).toBe(403);
+    expect(l.panel.width).toBeGreaterThanOrEqual(300);
+    expect(derecha(l.panel)).toBeLessThanOrEqual(790);
+    expect(abajo(l.tira)).toBeLessThanOrEqual(352);
+    expect(abajo(l.panel)).toBe(abajo(l.tira));
+  });
+
+  it('con los datos a la vista, el panel deja el lugar del botón de iniciar', () => {
+    const l = armarLugares(844, 390, SIN);
+    expect(panelConBoton(l.panel)).toEqual({ ...l.panel, height: 254 });
+  });
+});
+
+describe('lugaresCompletos', () => {
+  it('el panel queda fuera de la pantalla con el mismo tamaño, y la vista en 16:9', () => {
+    const n = armarLugares(844, 390, SIN);
+    const l = lugaresCompletos(844, 390, SIN, n);
+    expect(l.panel.left).toBeGreaterThan(844);
+    expect([l.panel.width, l.panel.height]).toEqual([n.panel.width, n.panel.height]);
+    expect(l.vista.width / l.vista.height).toBeCloseTo(16 / 9, 1);
   });
 });
 
 describe('armarLugares parado', () => {
+  it('a 390×844 son las medidas del tablero', () => {
+    const l = armarLugares(390, 844, { top: 28, bottom: 0, left: 0, right: 0 });
+    expect(l.barra).toEqual({ left: 0, top: 0, width: 390, height: 56 });
+    expect(l.vista).toEqual({ left: 16, top: 70, width: 358, height: 201 });
+    expect(l.tira).toEqual({ left: 16, top: 307, width: 358, height: 94 });
+    expect(l.listo).toEqual({ left: 16, top: 720, width: 358, height: 82 });
+  });
+
   it('el botón Listo queda arriba de la barra de abajo', () => {
     const l = armarLugares(411, 891, { top: 32, bottom: 48, left: 0, right: 0 });
     expect(l.vertical).toBe(true);

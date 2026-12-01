@@ -16,9 +16,9 @@ import type { Escena, EstadoTransmision } from './transmision';
 /** Si terminar() no responde en este tiempo, se da la transmisión por terminada igual (review M7). */
 export const ESPERA_TERMINAR_MS = 10_000;
 
-export const MENSAJE_AJUSTES_ILEGIBLES = 'No se pudieron leer los Ajustes. Ábralos y vuelva a guardar.';
+export const MENSAJE_AJUSTES_ILEGIBLES = 'No se pudieron leer los Ajustes. Ábrelos y vuelve a guardar.';
 export const MENSAJE_TERMINAR_LENTO =
-  'El celular tardó en cerrar la transmisión. Revise en Facebook que haya terminado.';
+  'El celular tardó en cerrar la transmisión. Revisa en Facebook que haya terminado.';
 
 export const MENSAJE_FACEBOOK_RESPALDO = 'Facebook no respondió: se usa la clave de transmisión de la parroquia.';
 

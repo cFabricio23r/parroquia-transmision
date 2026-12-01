@@ -20,7 +20,7 @@ describe('avisosActivos', () => {
         id: 'senal',
         nivel: 'ambar',
         titulo: 'Señal débil: reconectando…',
-        detalle: 'No cierre la app. La transmisión sigue en cuanto vuelva la señal.',
+        detalle: 'No cierres la app. La transmisión sigue en cuanto vuelva la señal.',
       },
     ]);
   });
@@ -31,7 +31,7 @@ describe('avisosActivos', () => {
 
   it('bateria <= 0,15 da bateria ámbar con el porcentaje', () => {
     expect(avisosActivos({ ...BIEN, bateria: 0.15 })).toEqual([
-      { id: 'bateria', nivel: 'ambar', titulo: 'Batería 15 %', detalle: 'Conecte el cargador.' },
+      { id: 'bateria', nivel: 'ambar', titulo: 'Batería 15 %', detalle: 'Conecta el cargador.' },
     ]);
     expect(avisosActivos({ ...BIEN, bateria: 0.07 })[0].titulo).toBe('Batería 7 %');
   });
@@ -111,7 +111,7 @@ describe('avisosActivos', () => {
 
   it('sin red da sin_red rojo', () => {
     expect(avisosActivos({ ...BIEN, hayRed: false })).toEqual([
-      { id: 'sin_red', nivel: 'rojo', titulo: 'Sin internet', detalle: 'Revise el wifi o los datos.' },
+      { id: 'sin_red', nivel: 'rojo', titulo: 'Sin internet', detalle: 'Revisa el wifi o los datos.' },
     ]);
   });
 

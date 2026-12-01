@@ -112,7 +112,7 @@ describe('tiempo máximo de inicio', () => {
     expect(cb).toHaveBeenCalledWith({
       conexion: 'cortado',
       mbps: null,
-      mensaje: 'Facebook no respondió. Revise internet y vuelva a transmitir.',
+      mensaje: 'Facebook no respondió. Revisa internet y vuelve a transmitir.',
       motivo: 'sin_respuesta',
     });
   });
@@ -294,7 +294,7 @@ describe('servicio en primer plano (review M4)', () => {
     const cb = jest.fn();
     api.addServicioListener(cb);
     emitirServicio({ ok: false });
-    expect(cb).toHaveBeenCalledWith('No se pudo mantener la transmisión en segundo plano. No salga de la app.');
+    expect(cb).toHaveBeenCalledWith('No se pudo mantener la transmisión en segundo plano. No salgas de la app.');
   });
 
   it('si arrancó bien no avisa nada', () => {

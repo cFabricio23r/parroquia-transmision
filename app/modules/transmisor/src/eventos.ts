@@ -23,17 +23,17 @@ export type EventoNativo = {
 
 export const MENSAJES = {
   reconectando: 'Se cortó la señal. Reconectando…',
-  clave: 'Facebook no aceptó la clave. Revísela en Ajustes.',
-  agotado: 'No se pudo recuperar la conexión. Revise internet y vuelva a transmitir.',
-  inicio: 'No se pudo conectar con Facebook. Revise internet y, en Ajustes, el servidor y la clave.',
-  servidor: 'El servidor no es válido. Revíselo en Ajustes.',
-  preparar: 'No se pudo volver a preparar la cámara. Cierre la app y ábrala de nuevo.',
-  sinRespuesta: 'Facebook no respondió. Revise internet y vuelva a transmitir.',
+  clave: 'Facebook no aceptó la clave. Revísala en Ajustes.',
+  agotado: 'No se pudo recuperar la conexión. Revisa internet y vuelve a transmitir.',
+  inicio: 'No se pudo conectar con Facebook. Revisa internet y, en Ajustes, el servidor y la clave.',
+  servidor: 'El servidor no es válido. Revísalo en Ajustes.',
+  preparar: 'No se pudo volver a preparar la cámara. Cierra la app y ábrela de nuevo.',
+  sinRespuesta: 'Facebook no respondió. Revisa internet y vuelve a transmitir.',
   inseguro: 'No se puede transmitir de forma segura en este celular.',
-  ocupado: 'La transmisión anterior todavía se está cerrando. Espere unos segundos y vuelva a intentar.',
+  ocupado: 'La transmisión anterior todavía se está cerrando. Espera unos segundos y vuelve a intentar.',
   noInicia: 'No se pudo iniciar la transmisión.',
-  desconocido: 'Se cortó la transmisión. Vuelva a transmitir.',
-  servicio: 'No se pudo mantener la transmisión en segundo plano. No salga de la app.',
+  desconocido: 'Se cortó la transmisión. Vuelve a transmitir.',
+  servicio: 'No se pudo mantener la transmisión en segundo plano. No salgas de la app.',
 } as const;
 
 const POR_MOTIVO: Record<string, string> = {

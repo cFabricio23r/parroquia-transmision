@@ -6,7 +6,7 @@ import { createRoot, type TestInstance } from 'test-renderer';
 
 import ControlesCamara from './ControlesCamara';
 
-async function montar(silenciado: boolean, completa = false, conZoom = false) {
+async function montar(silenciado: boolean, completa = false, conZoom = false, fase: 'en_vivo' | 'iniciando' | 'reconectando' = 'en_vivo') {
   const onSilenciar = jest.fn();
   const onCompleta = jest.fn();
   const raiz = createRoot();
@@ -18,9 +18,10 @@ async function montar(silenciado: boolean, completa = false, conZoom = false) {
         onZoom={jest.fn()}
         completa={completa}
         onCompleta={onCompleta}
-        fase="en_vivo"
+        fase={fase}
         segundos={0}
         fps={30}
+        bateria={0.78}
         silenciado={silenciado}
         onSilenciar={onSilenciar}
       />,
@@ -99,5 +100,29 @@ describe('ControlesCamara: íconos y tamaños', () => {
     const { acercar, nivel } = await montar(false, false, true);
     expect(medidas(acercar)).toMatchObject({ width: 44, height: 44 });
     expect(medidas(nivel).height).toBe(44);
+  });
+});
+
+describe('ControlesCamara: pantalla completa y mientras empieza', () => {
+  it('en pantalla completa se ven el estado, el reloj, los fps y la batería', async () => {
+    const { texto } = await montar(false, true);
+    expect(texto).toContain('EN VIVO');
+    expect(texto).toContain('00:00:00');
+    expect(texto).toContain('30 fps');
+    expect(texto).toContain('78 %');
+    expect((await montar(false, true, false, 'reconectando')).texto).toContain('RECONECTANDO');
+  });
+
+  it('silenciar y el zoom siguen en pantalla completa', async () => {
+    const { microfono, acercar } = await montar(false, true, true);
+    expect(microfono).toBeDefined();
+    expect(acercar).toBeDefined();
+  });
+
+  it('mientras empieza queda el micrófono, sin zoom ni pantalla completa (taparía «Cancelar»)', async () => {
+    const { microfono, completa, acercar } = await montar(false, false, true, 'iniciando');
+    expect(microfono).toBeDefined();
+    expect(completa).toBeUndefined();
+    expect(acercar).toBeUndefined();
   });
 });

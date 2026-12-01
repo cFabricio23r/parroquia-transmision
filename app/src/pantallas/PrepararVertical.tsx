@@ -1,18 +1,22 @@
-// Pantalla 9 del lienzo: «Preparar en vertical» (Tarea 9c).
-// Arriba la vista previa 16:9 de la escena que se elija, debajo la tira de escenas, después el
-// panel en Preparar y al final «Listo · girar para transmitir».
-// La vista previa y el panel los pone App (no se recargan al girar); esta pantalla solo pone lo
-// que va encima de la vista previa, la tira y el botón. La tira solo cambia la escena de la capa
-// para ver cómo queda: no transmite nada.
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+// «Preparar», con el celular parado (tablero P-preparar). Arriba la vista previa 16:9 de la escena que se elija,
+// debajo la tira de escenas, después el panel en Preparar (con todos los datos) y al final la franja que pasa
+// a horizontal. La vista previa y el panel los pone App (no se recargan al girar). La tira solo cambia la
+// escena de la capa para ver cómo queda: no transmite nada.
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 
+import { CajaSobreVideo } from '../componentes/Avisos';
+import Boton from '../componentes/Boton';
+import EsquinasVisor from '../componentes/EsquinasVisor';
 import TiraEscenas, { ESCENAS_PREPARAR } from '../componentes/TiraEscenas';
-import { C, F } from '../componentes/tema';
+import { F } from '../componentes/tema';
+import { crearEstilos, useTema } from '../componentes/temaApp';
+import type { Rect } from '../estado/lugares';
 import type { Escena } from '../estado/transmision';
 import type { EstadoVista } from './AntesDeIniciar';
 
-/** Un rectángulo en dp, relativo al lienzo de App. */
-export type Rect = { left: number; top: number; width: number; height: number };
+const GIRAR =
+  '<rect x="13" y="4" width="14" height="24" rx="3"/><path d="M8 30c2 4 6 6 12 6s10-2 12-6"/><path d="m29 33 3-3 3 3"/>';
 
 interface Props {
   vista: EstadoVista;
@@ -22,41 +26,44 @@ interface Props {
   onEscena: (escena: Escena) => void;
   onListo: () => void;
   onPrepararOtraVez: () => void;
-  /** Dónde está la vista previa, la tira y el botón (los calcula App). */
+  /** Dónde está cada cosa (los calcula App). */
   zonaVista: Rect;
+  zonaEtiqueta: Rect;
   zonaTira: Rect;
   zonaListo: Rect;
 }
 
 export default function PrepararVertical(p: Props) {
+  const t = useTema();
+  const e = usarEstilos();
   const sinCamara = p.vista === 'sin_permiso' || p.vista === 'error';
+  const conDetalle = p.zonaListo.height > 70;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <View style={[estilos.sobreVista, p.zonaVista as ViewStyle]} pointerEvents="box-none">
-        <Text style={estilos.etiqueta}>VISTA PREVIA · NADIE LO VE TODAVÍA</Text>
-        <View style={estilos.avisos} pointerEvents="box-none">
-          {p.vista === 'preparando' ? <Text style={[estilos.aviso, estilos.avisoOscuro]}>Preparando la cámara…</Text> : null}
-          {p.mensaje ? (
-            <Text style={[estilos.aviso, estilos.avisoAmbar]} accessibilityLiveRegion="polite">
-              {p.mensaje}
-            </Text>
-          ) : null}
+      <View style={[e.sobreVista, p.zonaVista]} pointerEvents="box-none">
+        <EsquinasVisor alAire={false} />
+        <View style={e.avisos} pointerEvents="box-none">
+          {p.vista === 'preparando' ? <CajaSobreVideo nivel="neutro" icono="video" texto="Preparando la cámara…" /> : null}
+          {p.mensaje ? <CajaSobreVideo nivel="ambar" icono="alert" texto={p.mensaje} /> : null}
           {sinCamara ? (
-            <View style={[estilos.aviso, estilos.avisoAmbar, estilos.avisoConBoton]}>
-              <Text style={estilos.avisoAmbarTexto}>
-                {p.vista === 'sin_permiso' ? 'Falta permiso de cámara y micrófono' : 'La cámara no está lista'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Preparar la cámara otra vez"
-                onPress={p.onPrepararOtraVez}
-                style={estilos.avisoBoton}
-              >
-                <Text style={estilos.avisoBotonTexto}>Reintentar</Text>
-              </Pressable>
-            </View>
+            <CajaSobreVideo
+              nivel="ambar"
+              icono="video"
+              texto={p.vista === 'sin_permiso' ? 'Falta permiso de cámara y micrófono' : 'La cámara no está lista'}
+            >
+              <Boton texto="Reintentar" etiqueta="Reintentar: preparar la cámara otra vez" variante="primario" onPress={p.onPrepararOtraVez} />
+            </CajaSobreVideo>
           ) : null}
         </View>
+      </View>
+
+      <View style={[e.etiquetas, p.zonaEtiqueta]}>
+        <Text style={e.ceja} numberOfLines={1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>
+          ASÍ SE VERÁ · AÚN NO TRANSMITES
+        </Text>
+        <Text style={e.ayuda} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+          Toca una para verla
+        </Text>
       </View>
 
       <TiraEscenas
@@ -67,51 +74,56 @@ export default function PrepararVertical(p: Props) {
         // Sin cámara lista la capa no puede cambiar de escena.
         desactivada={p.vista !== 'lista'}
         onElegir={p.onEscena}
-        estilo={[estilos.tira, p.zonaTira as ViewStyle]}
+        estilo={[e.tira, p.zonaTira]}
       />
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Listo, girar para transmitir"
+        accessibilityLabel="Gira el celular para transmitir"
         accessibilityHint="Pasa la pantalla a horizontal, donde está Iniciar transmisión"
         onPress={p.onListo}
-        style={[estilos.listo, p.zonaListo as ViewStyle]}
+        style={({ pressed }) => [e.listo, p.zonaListo, pressed && e.apretado]}
       >
-        <Text style={estilos.listoTexto}>Listo · girar para transmitir</Text>
+        <SvgXml
+          xml={`<svg viewBox="0 0 40 40" fill="none" stroke="${t.primarioTexto}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GIRAR}</svg>`}
+          width={40}
+          height={40}
+        />
+        <View style={e.listoTextos}>
+          <Text style={e.listoTitulo} numberOfLines={1} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.75}>
+            Gira el celular para transmitir
+          </Text>
+          {conDetalle ? (
+            <Text style={e.listoDetalle} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+              Lo que falta también lo puedes completar en horizontal.
+            </Text>
+          ) : null}
+        </View>
       </Pressable>
     </View>
   );
 }
 
-const estilos = StyleSheet.create({
-  sobreVista: { position: 'absolute', padding: 8, justifyContent: 'space-between' },
-  etiqueta: {
-    alignSelf: 'flex-start',
-    backgroundColor: C.sobreVista,
-    borderRadius: 8,
-    paddingVertical: 5,
-    paddingHorizontal: 9,
-    fontFamily: F.extra,
-    fontSize: 10,
-    letterSpacing: 1.2,
-    color: C.texto,
-    overflow: 'hidden',
-  },
-  avisos: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
-  aviso: { borderRadius: 8, paddingVertical: 5, paddingHorizontal: 9, fontFamily: F.negrita, fontSize: 12, overflow: 'hidden' },
-  avisoOscuro: { backgroundColor: C.sobreVista, color: C.texto },
-  avisoAmbar: { backgroundColor: C.ambarFondo, borderWidth: 1, borderColor: C.ambar, color: C.ambarTexto },
-  avisoConBoton: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2, paddingRight: 4 },
-  avisoAmbarTexto: { fontFamily: F.negrita, fontSize: 12, color: C.ambarTexto },
-  avisoBoton: { minHeight: 44, borderRadius: 6, backgroundColor: C.ambar, paddingHorizontal: 10, justifyContent: 'center' },
-  avisoBotonTexto: { fontFamily: F.extra, fontSize: 12, color: '#2a1d00' },
-  tira: { position: 'absolute', gap: 5 },
-  listo: {
-    position: 'absolute',
-    borderRadius: 14,
-    backgroundColor: C.primario,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  listoTexto: { fontFamily: F.extra, fontSize: 17, color: '#ffffff' },
-});
+const usarEstilos = crearEstilos((t) =>
+  StyleSheet.create({
+    sobreVista: { position: 'absolute', justifyContent: 'flex-end' },
+    avisos: { margin: 16, gap: 6, alignItems: 'flex-start' },
+    etiquetas: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    ceja: { flexShrink: 1, fontFamily: F.negrita, fontSize: 11, letterSpacing: 0.9, color: t.suave },
+    ayuda: { fontFamily: F.regular, fontSize: 12, color: t.suave },
+    tira: { position: 'absolute' },
+    listo: {
+      position: 'absolute',
+      borderRadius: 12,
+      backgroundColor: t.primarioSuave,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      paddingHorizontal: 16,
+    },
+    apretado: { transform: [{ scale: 0.98 }] },
+    listoTextos: { flex: 1 },
+    listoTitulo: { fontFamily: F.negrita, fontSize: 15, lineHeight: 20, color: t.tinta },
+    listoDetalle: { fontFamily: F.regular, fontSize: 13, lineHeight: 17, color: t.texto2 },
+  }),
+);

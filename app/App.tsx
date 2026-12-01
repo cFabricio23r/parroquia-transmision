@@ -45,7 +45,8 @@ import {
 import BarraSuperior from './src/componentes/BarraSuperior';
 import ColumnaPanel, { type PanelRef } from './src/componentes/ColumnaPanel';
 import ControlesCamara from './src/componentes/ControlesCamara';
-import { C, FUENTES } from './src/componentes/tema';
+import { FUENTES } from './src/componentes/tema';
+import { useApariencia } from './src/componentes/temaApp';
 import { validar, type Calidad } from './src/ajustes/ajustes';
 import { BAJO, SISTEMA, crearAtenuador } from './src/estado/brillo';
 import { KBPS, escalonPedido, siguienteEscalon, type Escalon } from './src/estado/termico';
@@ -55,7 +56,8 @@ import { controlSesion } from './src/sesion/control';
 import { avisosActivos, conexionParaAvisos } from './src/avisos/avisos';
 import { alCambiarPaginas, textoCopia } from './src/copias/copias';
 import { useZonas } from './src/componentes/useZonas';
-import { armarLugares, lugaresCompletos } from './src/estado/lugares';
+import { armarLugares, lugaresCompletos, panelConBoton } from './src/estado/lugares';
+import { leerEnPanel, lineaTransmision, mismaEnPanel, sigueElegida, textoFaltan, type Elegida, type EnPanel } from './src/estado/elegida';
 import { leerBateria } from './src/estado/bateria';
 import { aHayRed } from './src/estado/red';
 import {
@@ -88,7 +90,7 @@ import { fechaLocal } from './src/semana/sincronizar';
 import { crearSeguimiento, scriptEditar, scriptUsar } from './src/semana/usar';
 import PrepararVertical from './src/pantallas/PrepararVertical';
 import { ESPERA_MAXIMA_MS, fasePortada } from './src/portada/portada';
-import { SCRIPT_ESCENA, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
+import { SCRIPT_ESCENA, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
 import { guardiaEnVivo } from './src/sesion/guardia';
 import type { Cuenta, ParroquiaApp } from './src/sesion/tipos';
 import { limpiezas, type Momento } from './src/sincronizar/sincronizar';
@@ -96,7 +98,7 @@ import { limpiezas, type Momento } from './src/sincronizar/sincronizar';
 // El splash del sistema lo retiene src/Raiz.tsx (plan 3a, Tarea 16); acá se oculta al pasar a la portada.
 
 const AVISO_ESCENA = 'No se pudo cambiar la escena.';
-const AVISO_CAMARA_LISTA = 'La cámara se volvió a preparar. Ya puede transmitir.';
+const AVISO_CAMARA_LISTA = 'La cámara se volvió a preparar. Ya puedes transmitir.';
 const AVISO_PARROQUIA = 'No se pudo preparar la parroquia.';
 
 const enAire = (e: EstadoTransmision): boolean =>
@@ -189,6 +191,7 @@ export default function App(p: {
   onCerrarSesion(): Promise<{ error?: 'en-vivo' }>;
 }) {
   const slug = p.parroquia.slug;
+  const { tema, colores } = useApariencia();
   const [fuentesListas, errorFuentes] = useFonts(FUENTES);
   const listo = fuentesListas || errorFuentes !== null;
   const estado = useSyncExternalStore(tienda.suscribir, tienda.obtener);
@@ -242,6 +245,7 @@ export default function App(p: {
   const [silenciado, setSilenciado] = useState(false);
   const [completa, setCompleta] = useState(false);
   const [hayRed, setHayRed] = useState(true);
+  const [tipoRed, setTipoRed] = useState<string | null>(null);
   const [noMolestar, setNoMolestar] = useState<boolean | null>(null);
   const [calidad, setCalidad] = useState<Calidad | undefined>(undefined);
   // Si el servicio en primer plano no arrancó (review M4): se muestra hasta el próximo arranque.
@@ -369,6 +373,28 @@ export default function App(p: {
     setGuardadoFb({ titulo: '', descripcion: '' });
     setTextosEditados(null);
   }, [slug]);
+  // La transmisión puesta en el panel (la barra y Antes de iniciar): sale de su estado, no de lo que se eligió.
+  const [elegida, setElegida] = useState<Elegida | null>(null);
+  const [enPanel, setEnPanel] = useState<EnPanel | null>(null);
+  const jsonPanel = useRef<string | null>(null);
+  const tiposRef = useRef(semana.tipos);
+  tiposRef.current = semana.tipos;
+  const leerPanel = useCallback(() => {
+    if (jsonPanel.current === null) return;
+    const nuevo = leerEnPanel(jsonPanel.current, tiposRef.current);
+    setEnPanel((v) => (mismaEnPanel(v, nuevo) ? v : nuevo));
+  }, []);
+  useEffect(leerPanel, [semana.tipos, leerPanel]);
+  useEffect(() => {
+    jsonPanel.current = null;
+    setElegida(null);
+    setEnPanel(null);
+  }, [slug]);
+  // En Antes de iniciar, el panel (los datos) a la vista en vez de la lista que lo tapa.
+  const [datosALaVista, setDatosALaVista] = useState(false);
+  useEffect(() => {
+    if (!enAntes) setDatosALaVista(false);
+  }, [enAntes]);
   const releerSemana = useCallback(async () => {
     const hoy = fechaLocal(new Date());
     try {
@@ -400,8 +426,10 @@ export default function App(p: {
     (json: string) => {
       actualizarEstado(json);
       seguimiento.alEstado(json);
+      jsonPanel.current = json;
+      leerPanel();
     },
-    [seguimiento],
+    [seguimiento, leerPanel],
   );
   const usarTransmision = useCallback(
     (item: ItemApp, editar: boolean) => {
@@ -411,6 +439,9 @@ export default function App(p: {
       panelRef.current?.inyectar(editar ? scriptEditar(slug, parche) : scriptUsar(slug, parche));
       seguimiento.usar(item, tipo);
       setTipoElegido(tipo.nombre);
+      setElegida({ tipo: tipo.clave, hora: item.hora, fecha: item.fecha });
+      // «Editar» lleva a los campos del panel: la lista que lo tapa se quita.
+      setDatosALaVista(editar);
       setGuardadoFb(leerFacebook(item.datos));
       setTextosEditados(null);
       setEleccion('hecha');
@@ -422,13 +453,19 @@ export default function App(p: {
 
   // Pantalla completa (Tarea 9g): solo al aire y acostado. La vista previa ocupa la pantalla en
   // 16:9; el panel queda montado pero fuera de la pantalla, así no se recarga.
-  const enCompleta = completa && visible === 'aire' && !lugaresNormales.vertical;
+  const enCompleta = completa && visible === 'aire' && estado.fase !== 'iniciando' && !lugaresNormales.vertical;
+  // «Empezando…»: es la pantalla Antes de iniciar, apagada, con «Cancelar».
+  const empezando = visible === 'aire' && estado.fase === 'iniciando';
+  const conDatos = visible === 'antes' && datosALaVista;
   const lugares = useMemo(
     () => (enCompleta ? lugaresCompletos(ventana.width, ventana.height, zonas, lugaresNormales) : lugaresNormales),
     [enCompleta, ventana.width, ventana.height, zonas, lugaresNormales],
   );
-  // Estilo de la columna del panel: estable entre tics (un arreglo nuevo cada vez rompería el React.memo).
-  const estiloPanel = useMemo(() => [estilos.zona, lugares.panel], [lugares.panel]);
+  const zonaPanel = useMemo(() => (conDatos ? panelConBoton(lugares.panel) : lugares.panel), [conDatos, lugares.panel]);
+  // Estilo de la columna del panel: estable entre tics (un objeto nuevo cada vez rompería el React.memo).
+  const estiloPanel = useMemo(() => ({ width: zonaPanel.width, height: zonaPanel.height }), [zonaPanel]);
+  // Tapado por la lista, o fuera de la pantalla: TalkBack no tiene que llegar.
+  const panelOculto = (visible === 'antes' && !conDatos) || empezando || enCompleta;
 
   // Al dejar el aire: el zoom vuelve a 1× (el nativo también lo hace) y se sale de pantalla completa.
   // Al terminar un vivo, lo editado en la hoja se olvida: valía solo para esa transmisión.
@@ -593,7 +630,7 @@ export default function App(p: {
   }, [prepararParroquia]);
 
   // Corte de tipo «preparar» (review N3 de la Tarea 6, M6 de la Tarea 8): se vuelve a preparar
-  // la cámara sola y, si sale bien, el «Cierre la app…» se cambia por un aviso de que ya está lista.
+  // la cámara sola y, si sale bien, el «Cierra la app…» se cambia por un aviso de que ya está lista.
   // Si la parroquia no quedó fijada, primero se vuelve a fijar; al quedar lista, el efecto de
   // preparar corre solo.
   const volverAPreparar = useCallback(() => {
@@ -617,7 +654,8 @@ export default function App(p: {
     setMbps(null);
     setErrorSuperado(null);
     setAvisoServicio(null);
-    panelRef.current?.inyectar(SCRIPT_IR_A_EN_VIVO);
+    // Vacía los «ya salió» y pasa a los rótulos.
+    panelRef.current?.inyectar(SCRIPT_INICIAR_TRANSMISION);
   };
   pantalla.abrirAjustes = () => {
     setClaveLista(false);
@@ -647,8 +685,12 @@ export default function App(p: {
 
   // Red (expo-network). Si no se sabe, se supone que hay: el aviso es solo para «sin internet» seguro.
   useEffect(() => {
-    Network.getNetworkStateAsync().then((s) => setHayRed(aHayRed(s)), () => undefined);
-    const r = Network.addNetworkStateListener((s) => setHayRed(aHayRed(s)));
+    const poner = (s: Network.NetworkState) => {
+      setHayRed(aHayRed(s));
+      setTipoRed(s.type ?? null);
+    };
+    Network.getNetworkStateAsync().then(poner, () => undefined);
+    const r = Network.addNetworkStateListener(poner);
     return () => r.remove();
   }, []);
 
@@ -817,6 +859,12 @@ export default function App(p: {
     if (enAire(tienda.obtener())) panelRef.current?.inyectar(SCRIPT_IR_A_EN_VIVO);
   }, []);
 
+  // «Ir a Cámara», del panel: solo al aire (el reducer también lo ignora fuera del aire).
+  const irACamara = useCallback(() => {
+    const { fase: f } = tienda.obtener();
+    if (f === 'en_vivo' || f === 'reconectando') tienda.despachar({ tipo: 'escena', escena: 'camara' });
+  }, []);
+
   // Al reconectar, el aviso «Señal débil» (avisosActivos) ocupa el lugar del mensaje de la conexión.
   const mensajeVivo = avisoServicio ?? avisoEscena ?? aviso;
   const avisos = avisosActivos({
@@ -844,15 +892,22 @@ export default function App(p: {
     if (mensajeVivo) atenuador.despertar();
   }, [mensajeVivo, atenuador]);
 
-  if (!listo) return <View style={estilos.raiz} />;
+  if (!listo) return <View style={[estilos.raiz, { backgroundColor: colores.fondo }]} />;
 
   const resumenFb = destinosFb ? resumenTira(destinosFb, eleccionesFb) : null;
   const errorVisible = estado.error !== null && estado.error !== errorSuperado ? estado.error : null;
   const mensajeAntes = errorVisible ?? aviso ?? avisoEscena;
+  const hoy = fechaLocal(new Date());
+  const textoDatos = enPanel ? textoFaltan(enPanel.faltan) : null;
+  const deLaSemana = enPanel !== null && sigueElegida(enPanel, elegida);
+  const transmision = {
+    nombre: lineaTransmision(enPanel, elegida) ?? 'Elegir transmisión',
+    detalle: [deLaSemana ? 'Transmisión elegida' : 'Sin elegir de la semana', textoDatos].filter((x) => x !== null).join(' · '),
+  };
 
   return (
     <View
-      style={estilos.raiz}
+      style={[estilos.raiz, { backgroundColor: colores.fondo }]}
       onTouchStart={() => {
         atenuador.tocar();
       }}
@@ -860,16 +915,26 @@ export default function App(p: {
       {/* El orden de estos hijos no cambia nunca: la vista previa y el panel siguen montados al girar. */}
       <View style={[estilos.lienzo, lugares.lienzo]}>
         <VistaTransmisor style={[estilos.vista, lugares.vista]} />
-        <ColumnaPanel
-          key={`${slug}-${recargas}`}
-          panelRef={panelRef}
-          origen={p.origen}
-          slug={slug}
-          lista={parroquiaLista}
-          onEstado={alEstadoPanel}
-          onCargado={alCargarPanel}
-          estilo={estiloPanel}
-        />
+        {/* collapsable={false}: la vista nativa existe siempre, así ocultarla a TalkBack no mueve el panel de lugar. */}
+        <View
+          collapsable={false}
+          style={[estilos.zona, zonaPanel]}
+          accessibilityElementsHidden={panelOculto}
+          importantForAccessibility={panelOculto ? 'no-hide-descendants' : 'auto'}
+        >
+          <ColumnaPanel
+            key={`${slug}-${recargas}`}
+            panelRef={panelRef}
+            origen={p.origen}
+            slug={slug}
+            lista={parroquiaLista}
+            tema={tema}
+            onIrACamara={irACamara}
+            onEstado={alEstadoPanel}
+            onCargado={alCargarPanel}
+            estilo={estiloPanel}
+          />
+        </View>
         <View style={[estilos.zona, lugares.barra]}>
           {enCompleta ? null : (
             <BarraSuperior
@@ -880,6 +945,12 @@ export default function App(p: {
               bateria={bateria}
               temperatura={temperatura}
               fps={fpsVideo}
+              hayRed={hayRed}
+              tipoRed={tipoRed}
+              parroquia={p.parroquia.nombre}
+              linea={lineaTransmision(enPanel, elegida, lugares.vertical ? hoy : undefined)}
+              vertical={lugares.vertical}
+              zonas={zonas}
               ajustesDisponible={!alAire}
               onAjustes={() => setEnAjustes(true)}
               onTerminar={() => setConfirmar(true)}
@@ -896,12 +967,13 @@ export default function App(p: {
             onListo={() => setListoParaIniciar(true)}
             onPrepararOtraVez={volverAPreparar}
             zonaVista={lugares.vista}
+            zonaEtiqueta={lugares.etiqueta}
             zonaTira={lugares.tira}
             zonaListo={lugares.listo}
           />
         ) : (
-          <View style={[estilos.zona, lugares.capa]} pointerEvents="box-none">
-            {visible === 'aire' ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            {visible === 'aire' && !empezando ? (
               <EnVivo
                 fase={estado.fase}
                 escena={estado.escena}
@@ -909,22 +981,34 @@ export default function App(p: {
                 avisos={avisos}
                 facebook={chipsFacebook(vivoFb)}
                 onEscena={(escena) => tienda.despachar({ tipo: 'escena', escena })}
-                completa={enCompleta ? { ancho: lugares.vista.width, alto: lugares.vista.height } : null}
+                zonaVista={lugares.vista}
+                zonaTira={lugares.tira}
+                completa={enCompleta}
               />
             ) : (
               <AntesDeIniciar
                 vista={vista}
                 claveLista={claveLista}
                 claveNueva={claveNueva}
-                mensaje={mensajeAntes}
+                mensaje={empezando ? mensajeVivo : mensajeAntes}
                 terminada={estado.fase === 'terminado'}
                 avisos={avisos}
+                hayRed={hayRed}
+                tipoRed={tipoRed}
+                bateria={bateria}
+                cargando={cargando}
                 noMolestar={noMolestar}
                 onActivarNoMolestar={() => void abrirNoMolestar().catch(() => undefined)}
                 onIniciar={() => void orq.iniciar()}
                 tira={
-                  resumenFb
-                    ? { principal: resumenFb.principal, extras: resumenFb.extras, titulo: textosActuales.titulo, onCambiar: () => setPaginasAbiertas(true) }
+                  resumenFb && destinosFb
+                    ? {
+                        principal: resumenFb.principal,
+                        extras: resumenFb.extras,
+                        paginas: 1 + extrasElegidos(destinosFb, eleccionesFb).length,
+                        titulo: textosActuales.titulo,
+                        onCambiar: () => setPaginasAbiertas(true),
+                      }
                     : null
                 }
                 onAjustes={() => setEnAjustes(true)}
@@ -934,9 +1018,20 @@ export default function App(p: {
                   setEleccion('pendiente');
                   void releerSemana();
                 }}
+                transmision={transmision}
+                datos={textoDatos === null ? null : textoDatos[0].toUpperCase() + textoDatos.slice(1)}
+                faltanDatos={(enPanel?.faltan ?? 0) > 0}
+                datosALaVista={conDatos}
+                onDatos={setDatosALaVista}
+                empezando={empezando}
+                onCancelar={orq.cancelar}
+                zonaVista={lugares.vista}
+                zonaAbajo={lugares.tira}
+                zonaPanel={lugares.panel}
               />
             )}
-            {visible === 'antes' && eleccion === 'pendiente' ? (
+            {/* Es un Modal: no tiene que tapar la portada, Ajustes ni el aviso de Facebook. */}
+            {visible === 'antes' && eleccion === 'pendiente' && fase === 'app' && !enAjustes && !cerroFb ? (
               <ElegirTransmision
                 items={semana.items}
                 hoy={semana.hoy}
@@ -947,6 +1042,7 @@ export default function App(p: {
                 onEditar={(item) => usarTransmision(item, true)}
                 onSinPreparar={() => {
                   seguimiento.soltar();
+                  setElegida(null);
                   setEleccion('hecha');
                 }}
                 onCerrar={() => setEleccion('hecha')}
@@ -966,6 +1062,7 @@ export default function App(p: {
               // El reloj solo se ve en pantalla completa; fuera de ella el valor fijo evita redibujar cada segundo.
               segundos={enCompleta ? estado.segundos : 0}
               fps={fpsVideo}
+              bateria={bateria}
               silenciado={silenciado}
               onSilenciar={cambiarSilencio}
             />
@@ -977,7 +1074,7 @@ export default function App(p: {
         <View
           style={[
             StyleSheet.absoluteFill,
-            estilos.ajustes,
+            { backgroundColor: colores.fondo },
             { paddingTop: zonas.top, paddingBottom: zonas.bottom, paddingLeft: zonas.left, paddingRight: zonas.right },
           ]}
         >
@@ -1067,9 +1164,8 @@ export default function App(p: {
 const estilos = StyleSheet.create({
   // Absorbe el toque que despierta la pantalla atenuada; sin fondo, el brillo bajo ya la oscurece.
   cortina: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, elevation: 1000 },
-  raiz: { flex: 1, backgroundColor: C.fondo },
+  raiz: { flex: 1 },
   lienzo: { position: 'absolute' },
   zona: { position: 'absolute' },
   vista: { position: 'absolute', backgroundColor: '#000' },
-  ajustes: { backgroundColor: C.fondo },
 });

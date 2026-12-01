@@ -38,7 +38,7 @@ export function validar(
   // Se evalúan los valores ya recortados, igual que como se guardan.
   const clave = limpiarClave(a.clave);
   if (clave === '') {
-    return { ok: false, campo: 'clave', mensaje: 'Pegue la clave de transmisión de Facebook.' };
+    return { ok: false, campo: 'clave', mensaje: 'Pega la clave de transmisión de Facebook.' };
   }
   if (/\s/.test(clave)) {
     return { ok: false, campo: 'clave', mensaje: 'La clave no puede tener espacios.' };

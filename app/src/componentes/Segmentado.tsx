@@ -32,7 +32,7 @@ export default function Segmentado<T extends string>(p: Props<T>) {
             onPress={() => p.onCambiar(o.valor)}
             style={[e.opcion, on && e.elegida, p.desactivado && e.apagada]}
           >
-            {o.icono ? <Icono nombre={o.icono} color={on ? t.tinta : t.texto2} tamano={16} /> : null}
+            {o.icono ? <Icono nombre={o.icono} color={on ? t.tinta : t.texto2} tamano={14} /> : null}
             <Text style={[e.texto, on && e.textoElegido]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
               {o.texto}
             </Text>
@@ -55,12 +55,12 @@ const usarEstilos = crearEstilos((t) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 6,
-      paddingHorizontal: 6,
+      gap: 5,
+      paddingHorizontal: 4,
     },
     elegida: { backgroundColor: t.superficie, borderColor: t.linea2 },
     apagada: { opacity: 0.45 },
-    texto: { fontFamily: F.semi, fontSize: 13, color: t.texto2 },
+    texto: { fontFamily: F.semi, fontSize: 13, color: t.texto2, flexShrink: 1 },
     textoElegido: { color: t.tinta },
   }),
 );

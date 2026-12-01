@@ -1,7 +1,9 @@
 import {
   SCRIPT_IR_A_EN_VIVO,
   SCRIPT_ESCENA,
+  SCRIPT_INICIAR_TRANSMISION,
   SCRIPT_IR_A_PREPARAR,
+  SCRIPT_TEMA,
   claveEstado,
   esMensajeDelPanel,
   leerMensaje,
@@ -36,6 +38,52 @@ describe('leerMensaje', () => {
 
   it('no deja pasar campos de más', () => {
     expect(leerMensaje('{"tipo":"estado","json":"{}","extra":1}')).toEqual({ tipo: 'estado', json: '{}' });
+  });
+});
+
+describe('leerMensaje · Ir a Cámara', () => {
+  it('acepta solo la escena Cámara', () => {
+    expect(leerMensaje('{"tipo":"escena","escena":"camara","extra":1}')).toEqual({ tipo: 'escena', escena: 'camara' });
+    for (const e of ['"inicio"', '"Camara"', '""', '["camara"]', 'null', '1']) {
+      expect(leerMensaje(`{"tipo":"escena","escena":${e}}`)).toBeNull();
+    }
+    expect(leerMensaje('{"tipo":"escena"}')).toBeNull();
+  });
+});
+
+describe('el modo y el inicio de la transmisión', () => {
+  const correr = (script: string, ventana: object, documento: object = {}) =>
+    new Function('window', 'document', script)(ventana, documento);
+
+  it('SCRIPT_TEMA llama a fijarTemaApp y no falla con un panel viejo', () => {
+    const fijarTemaApp = jest.fn();
+    correr(SCRIPT_TEMA('claro'), { fijarTemaApp });
+    expect(fijarTemaApp).toHaveBeenCalledWith('claro');
+    expect(() => correr(SCRIPT_TEMA('oscuro'), {})).not.toThrow();
+    expect(SCRIPT_TEMA("x'); alert(1); ('" as never)).toBe('true;');
+  });
+
+  it('SCRIPT_INICIAR_TRANSMISION usa la función del panel nuevo, sin tocar la pestaña', () => {
+    const iniciarTransmisionApp = jest.fn();
+    const getElementById = jest.fn();
+    correr(SCRIPT_INICIAR_TRANSMISION, { iniciarTransmisionApp }, { getElementById });
+    expect(iniciarTransmisionApp).toHaveBeenCalledTimes(1);
+    expect(getElementById).not.toHaveBeenCalled();
+  });
+
+  it('con un panel viejo, SCRIPT_INICIAR_TRANSMISION toca tab-vivo; sin la pestaña no falla', () => {
+    const click = jest.fn();
+    correr(SCRIPT_INICIAR_TRANSMISION, {}, { getElementById: (id: string) => (id === 'tab-vivo' ? { click } : null) });
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(() => correr(SCRIPT_INICIAR_TRANSMISION, {}, { getElementById: () => null })).not.toThrow();
+  });
+
+  it('SCRIPT_IR_A_PREPARAR usa la función del panel nuevo si está', () => {
+    const irAPrepararApp = jest.fn();
+    const getElementById = jest.fn();
+    correr(SCRIPT_IR_A_PREPARAR, { irAPrepararApp }, { getElementById });
+    expect(irAPrepararApp).toHaveBeenCalledTimes(1);
+    expect(getElementById).not.toHaveBeenCalled();
   });
 });
 
@@ -141,8 +189,10 @@ describe('claveEstado', () => {
 });
 
 describe('urlPanel', () => {
-  it('es el panel de la parroquia en modo app', () => {
-    expect(urlPanel('https://p.app', 'ciudad-arce')).toBe('https://p.app/ciudad-arce/panel.html?modo=app');
+  it('es el panel de la parroquia en modo app, con el diseño nuevo y el modo', () => {
+    expect(urlPanel('https://p.app', 'ciudad-arce', 'oscuro')).toBe('https://p.app/ciudad-arce/panel.html?modo=app&diseno=2&tema=oscuro');
+    expect(urlPanel('https://p.app', 'ciudad-arce', 'claro')).toBe('https://p.app/ciudad-arce/panel.html?modo=app&diseno=2&tema=claro');
+    expect(urlPanel('https://p.app', 'ciudad-arce', 'x&y' as never)).toBe('https://p.app/ciudad-arce/panel.html?modo=app&diseno=2&tema=oscuro');
   });
 });
 
@@ -150,10 +200,12 @@ describe('urlPanelSiLista', () => {
   // El panel no se carga hasta que lo nativo sabe la parroquia (Copias.fijar): antes, Interceptor.kt
   // responde 403 vacío y el WebView muestra «Página web no disponible» sin volver a intentar.
   it('no da dirección mientras la parroquia no quedó fijada en lo nativo', () => {
-    expect(urlPanelSiLista('https://p.app', 'ciudad-arce', false)).toBeNull();
+    expect(urlPanelSiLista('https://p.app', 'ciudad-arce', false, 'claro')).toBeNull();
   });
   it('da la dirección del panel cuando ya quedó fijada', () => {
-    expect(urlPanelSiLista('https://p.app', 'ciudad-arce', true)).toBe('https://p.app/ciudad-arce/panel.html?modo=app');
+    expect(urlPanelSiLista('https://p.app', 'ciudad-arce', true, 'claro')).toBe(
+      'https://p.app/ciudad-arce/panel.html?modo=app&diseno=2&tema=claro',
+    );
   });
 });
 

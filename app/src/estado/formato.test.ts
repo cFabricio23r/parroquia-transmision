@@ -1,4 +1,4 @@
-import { formatoDuracion, formatoFps, formatoMbps, formatoReloj, fpsBajo } from './formato';
+import { formatoBateria, formatoDuracion, formatoFps, formatoHora, formatoMbps, formatoReloj, fpsBajo, textoBateria, textoRed } from './formato';
 
 describe('formatoReloj', () => {
   it('da hh:mm:ss con ceros', () => {
@@ -60,4 +60,27 @@ describe('formatoFps y fpsBajo (prueba del 2026-11-07: hacía falta ver los fps)
     expect(fpsBajo(null)).toBe(false);
     expect(fpsBajo(Number.NaN)).toBe(false);
   });
+});
+
+test('formatoHora: de 24 a 12 horas', () => {
+  expect(formatoHora('09:00')).toBe('9:00 a. m.');
+  expect(formatoHora('00:30')).toBe('12:30 a. m.');
+  expect(formatoHora('12:00')).toBe('12:00 p. m.');
+  expect(formatoHora('18:05')).toBe('6:05 p. m.');
+  expect(formatoHora('x')).toBe('x');
+});
+
+test('textoRed no inventa: sin dato del tipo dice «Conectado»', () => {
+  expect(textoRed(true, 'WIFI')).toBe('Wi-Fi');
+  expect(textoRed(true, 'CELLULAR')).toBe('Datos del celular');
+  expect(textoRed(true, null)).toBe('Conectado');
+  expect(textoRed(false, 'WIFI')).toBe('Sin internet');
+});
+
+test('batería y temperatura', () => {
+  expect(textoBateria(0.78, 38.2)).toBe('78 % · 38 °C');
+  expect(textoBateria(null, 38)).toBe('38 °C');
+  expect(textoBateria(0.5, null)).toBe('50 %');
+  expect(textoBateria(-1, null)).toBeNull();
+  expect(formatoBateria(Number.NaN)).toBeNull();
 });

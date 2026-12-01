@@ -3,6 +3,8 @@ import { createRoot, type TestInstance } from 'test-renderer';
 
 import FacebookCerro from './FacebookCerro';
 
+jest.mock('../componentes/useZonas', () => ({ useZonas: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+
 async function mostrar(puedeIniciar = true) {
   const raiz = createRoot();
   const onTerminar = jest.fn();
@@ -26,7 +28,9 @@ describe('FacebookCerro', () => {
     ir(raiz.container);
     const texto = t.join(' | ');
     expect(texto).toContain('Facebook cerró la transmisión');
-    expect(texto).toContain('La señal estuvo caída mucho tiempo. Si sigues, sale una publicación nueva en la página.');
+    expect(texto).toContain('Después de un corte largo');
+    expect(texto).not.toContain('reporte');
+    expect(texto).toContain('La señal estuvo cortada mucho tiempo. Si sigues, sale una publicación nueva en la página.');
     expect(texto).toContain('Terminar');
     expect(texto).toContain('Iniciar una nueva');
     expect(texto).toContain('Nunca se crea una transmisión nueva sin este toque.');
@@ -48,6 +52,7 @@ describe('FacebookCerro', () => {
   it('con la cámara sin preparar «Iniciar una nueva» queda apagado y dice por qué', async () => {
     const { raiz, boton } = await mostrar(false);
     expect(boton('Iniciar una nueva').props.accessibilityState).toEqual({ disabled: true });
+    expect(boton('Cerrar')).toBeUndefined();
     expect(boton('Terminar').props.accessibilityState?.disabled).toBeFalsy();
     const t: string[] = [];
     const ir = (n: unknown) => {

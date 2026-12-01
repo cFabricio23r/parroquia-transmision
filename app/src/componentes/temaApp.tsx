@@ -40,6 +40,13 @@ export function TemaProvider({ children }: { children: ReactNode }) {
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 
+/** Un modo fijo para lo que está adentro: la portada es siempre oscura. */
+export function TemaFijo({ tema, children }: { tema: NombreTema; children: ReactNode }) {
+  const padre = useContext(Contexto);
+  const valor = useMemo(() => ({ ...padre, tema, colores: TEMAS[tema] }), [padre, tema]);
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}
+
 export const useApariencia = (): Valor => useContext(Contexto);
 export const useTema = (): Colores => useContext(Contexto).colores;
 

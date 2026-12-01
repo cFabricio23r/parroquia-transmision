@@ -1,6 +1,8 @@
 import { act } from 'react';
 import { createRoot, type TestInstance } from 'test-renderer';
 
+jest.mock('../componentes/useZonas', () => ({ useZonas: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+
 import ElegirPaginas, { alternar } from './ElegirPaginas';
 
 const EXTRAS = [
@@ -16,6 +18,7 @@ async function mostrar(
     onListo?: () => void;
     textos?: { titulo: string; descripcion: string };
     onCambiarTextos?: (t: { titulo: string; descripcion: string }) => void;
+    onCerrar?: () => void;
   } = {},
 ) {
   const raiz = createRoot();
@@ -33,7 +36,7 @@ async function mostrar(
         onListo={onListo}
         textos={o.textos ?? { titulo: 'Misa dominical · Inmaculada', descripcion: '' }}
         onCambiarTextos={onCambiarTextos}
-        onCerrar={jest.fn()}
+        onCerrar={o.onCerrar ?? jest.fn()}
       />,
     );
   });
@@ -47,7 +50,14 @@ async function mostrar(
     ir(raiz.container);
     return t.join(' | ');
   };
-  return { raiz, casillas, textos, onCambiar, onListo, onCambiarTextos };
+  const porEtiqueta = (l: string) => raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === l)[0];
+  const campo = (l: string) =>
+    raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === l && typeof i.props.onChangeText === 'function')[0];
+  const tocar = (l: string) =>
+    act(async () => {
+      porEtiqueta(l).props.onClick({});
+    });
+  return { raiz, casillas, textos, porEtiqueta, campo, tocar };
 }
 
 describe('alternar', () => {
@@ -66,7 +76,7 @@ describe('ElegirPaginas', () => {
     expect(t).toContain('Dónde sale en Facebook');
     expect(t).toContain('PÁGINA PRINCIPAL');
     expect(t).toContain('Parroquia Ciudad Arce');
-    expect(t).toContain('La elige el coordinador de la parroquia en la plataforma.');
+    expect(t).toContain('Se cambia en el editor web, en «App y transmisión».');
     expect(t).toContain('TAMBIÉN MOSTRAR EN');
     expect(t).toContain('Listo');
     // Una casilla por extra, ninguna para la principal.
@@ -109,82 +119,82 @@ describe('ElegirPaginas', () => {
     expect(con.textos()).toContain('Alborada Sector 8');
     expect(con.textos()).toContain('DESCRIPCIÓN');
     expect(con.textos()).toContain('Mañanitas y rosario');
-    expect(con.textos()).toContain('Lo que cambies aquí vale solo para esta transmisión.');
+    expect(con.textos()).toContain('Los cambios valen solo para esta transmisión.');
     const sin = await mostrar();
     expect(sin.textos()).toContain('Sin descripción');
   });
 
-  it('«Cambiar» abre los campos con sus topes y «Listo» los devuelve tal cual', async () => {
+  it('cada «Cambiar» abre su campo con su tope y «Listo» lo devuelve tal cual', async () => {
     const onCambiarTextos = jest.fn();
-    const { raiz } = await mostrar({ textos: { titulo: 'Misa', descripcion: 'Hola' }, onCambiarTextos });
-    const cambiar = raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === 'Cambiar el título y la descripción')[0];
-    await act(async () => {
-      cambiar.props.onClick({});
-    });
-    const campo = (l: string) => raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === l && typeof i.props.onChangeText === 'function')[0];
+    const { porEtiqueta, campo, tocar } = await mostrar({ textos: { titulo: 'Misa', descripcion: 'Hola' }, onCambiarTextos });
+    await tocar('Cambiar el título');
     expect(campo('Título').props.value).toBe('Misa');
     expect(campo('Título').props.maxLength).toBe(254);
-    expect(campo('Descripción').props.value).toBe('Hola');
-    expect(campo('Descripción').props.maxLength).toBe(1000);
+    expect(campo('Descripción')).toBeUndefined();
     await act(async () => {
       campo('Título').props.onChangeText(' Misa nueva ');
     });
+    await tocar('Listo con el título');
+    expect(onCambiarTextos).toHaveBeenLastCalledWith({ titulo: ' Misa nueva ', descripcion: 'Hola' });
+    expect(porEtiqueta('Cambiar el título')).toBeDefined();
+
+    await tocar('Cambiar la descripción');
+    expect(campo('Descripción').props.value).toBe('Hola');
+    expect(campo('Descripción').props.maxLength).toBe(1000);
     await act(async () => {
       campo('Descripción').props.onChangeText('');
     });
-    const listo = raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === 'Listo con el título y la descripción')[0];
+    await tocar('Listo con la descripción');
+    expect(onCambiarTextos).toHaveBeenLastCalledWith({ titulo: 'Misa', descripcion: '' });
+  });
+
+  it('pasar de un campo al otro guarda el primero; abrir y cerrar sin escribir no cambia nada', async () => {
+    const onCambiarTextos = jest.fn();
+    const { campo, tocar } = await mostrar({ textos: { titulo: 'Misa', descripcion: 'Hola' }, onCambiarTextos });
+    await tocar('Cambiar la descripción');
+    await tocar('Listo con la descripción');
+    expect(onCambiarTextos).not.toHaveBeenCalled();
+    await tocar('Cambiar el título');
     await act(async () => {
-      listo.props.onClick({});
+      campo('Título').props.onChangeText('Rosario');
     });
-    expect(onCambiarTextos).toHaveBeenCalledWith({ titulo: ' Misa nueva ', descripcion: '' });
+    await tocar('Cambiar la descripción');
+    expect(onCambiarTextos).toHaveBeenCalledWith({ titulo: 'Rosario', descripcion: 'Hola' });
+    expect(campo('Descripción').props.value).toBe('Hola');
   });
 
-  it('dos columnas que se desplazan solas: páginas a la izquierda, textos a la derecha (2026-11-27)', async () => {
-    // En horizontal, con todo en una columna, los campos empujaban la lista de páginas y «Listo» fuera de la hoja.
-    const { raiz } = await mostrar();
-    const porId = (id: string) => raiz.container.queryAll((i: TestInstance) => i.props.testID === id)[0];
-    const paginas = porId('columna-paginas');
-    const textos = porId('columna-textos');
-    expect(paginas).toBeDefined();
-    expect(textos).toBeDefined();
-    expect(paginas.queryAll((i: TestInstance) => i.props.accessibilityRole === 'checkbox')).toHaveLength(EXTRAS.length);
-    expect(
-      textos.queryAll((i: TestInstance) => i.props.accessibilityLabel === 'Cambiar el título y la descripción'),
-    ).not.toHaveLength(0);
-    // «Listo» queda fuera de las columnas, siempre a la vista.
-    const listo = raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === 'Listo')[0];
-    expect(paginas.queryAll((i: TestInstance) => i === listo)).toHaveLength(0);
-    expect(textos.queryAll((i: TestInstance) => i === listo)).toHaveLength(0);
+  it('las páginas y los textos se desplazan; «Listo» queda fuera, siempre a la vista', async () => {
+    const { raiz, porEtiqueta } = await mostrar();
+    const listas = raiz.container.queryAll((i: TestInstance) => /ScrollView/.test(String(i.type)));
+    expect(listas).toHaveLength(1);
+    expect(listas[0].queryAll((i: TestInstance) => i.props.accessibilityRole === 'checkbox')).toHaveLength(EXTRAS.length);
+    expect(listas[0].queryAll((i: TestInstance) => i.props.accessibilityLabel === 'Cambiar el título')).not.toHaveLength(0);
+    expect(porEtiqueta('Listo')).toBeDefined();
+    expect(listas[0].queryAll((i: TestInstance) => i.props.accessibilityLabel === 'Listo')).toHaveLength(0);
   });
 
-  it('«Listo» de la hoja guarda el título y la descripción que se estaban editando', async () => {
+  it.each(['Listo', 'Cerrar'])('«%s» de la hoja guarda lo que se estaba editando', async (boton) => {
     const onCambiarTextos = jest.fn();
     const onListo = jest.fn();
-    const { raiz } = await mostrar({ textos: { titulo: 'Misa', descripcion: '' }, onCambiarTextos, onListo });
-    const porEtiqueta = (l: string) => raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === l)[0];
+    const onCerrar = jest.fn();
+    const { campo, tocar } = await mostrar({ textos: { titulo: 'Misa', descripcion: '' }, onCambiarTextos, onListo, onCerrar });
+    await tocar('Cambiar el título');
     await act(async () => {
-      porEtiqueta('Cambiar el título y la descripción').props.onClick({});
+      campo('Título').props.onChangeText('Misa patronal');
     });
-    const titulo = raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === 'Título' && typeof i.props.onChangeText === 'function')[0];
-    await act(async () => {
-      titulo.props.onChangeText('Misa patronal');
-    });
-    await act(async () => {
-      porEtiqueta('Listo').props.onClick({});
-    });
+    await tocar(boton);
     expect(onCambiarTextos).toHaveBeenCalledWith({ titulo: 'Misa patronal', descripcion: '' });
-    expect(onListo).toHaveBeenCalledTimes(1);
+    expect(onListo).toHaveBeenCalledTimes(boton === 'Listo' ? 1 : 0);
+    expect(onCerrar).toHaveBeenCalledTimes(boton === 'Cerrar' ? 1 : 0);
   });
 
   it('las zonas para tocar miden 44 px o más', async () => {
-    const { raiz, casillas } = await mostrar();
-    const listo = raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === 'Listo')[0];
-    const cambiar = raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === 'Cambiar el título y la descripción')[0];
-    expect(cambiar).toBeDefined();
+    const { casillas, porEtiqueta } = await mostrar();
     const alto = (i: TestInstance) => {
       const e = ([] as unknown[]).concat(i.props.style).flat(Infinity).filter(Boolean) as { minHeight?: number }[];
       return Math.max(...e.map((s) => s.minHeight ?? 0));
     };
-    for (const c of [...casillas(), listo, cambiar]) expect(alto(c)).toBeGreaterThanOrEqual(44);
+    const botones = ['Listo', 'Cerrar', 'Cambiar el título', 'Cambiar la descripción'].map(porEtiqueta);
+    for (const c of [...casillas(), ...botones]) expect(alto(c)).toBeGreaterThanOrEqual(44);
   });
 });

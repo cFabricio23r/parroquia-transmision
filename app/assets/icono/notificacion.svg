@@ -1,10 +1,8 @@
-<!-- Ícono chico de la notificación (24 dp), ícono 2.0 opción 1 (Tarea 9f): blanco sobre transparente,
-     como pide Android para la barra de estado. La silueta del logo y el punto en vivo, sin el aro.
-     El conjunto (147,4 × 122 en el cuadro de 220 del ícono común) se achica a 0,1459: ocupa
-     21,5 × 17,8 dp, centrado, con más de 1 dp de aire alrededor. -->
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
-  <g transform="translate(12 12) scale(0.1459) translate(-115.5 -91.78)">
-    <image href="../portada/logo-blanco.png" xlink:href="../portada/logo-blanco.png" x="41.8" y="67.26" width="136.4" height="85.48"/>
-    <circle cx="174.9" cy="45.1" r="14.3" fill="#ffffff"/>
+<!-- Ícono de la notificación (24 dp): el Visor grueso, blanco, con 1 dp de aire o más. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <g transform="translate(12 12) scale(0.2) translate(-60 -60)">
+    <path d="M14 38 V22 Q14 14 22 14 H38 M82 14 H98 Q106 14 106 22 V38 M106 82 V98 Q106 106 98 106 H82 M38 106 H22 Q14 106 14 98 V82" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+    <g fill="#FFFFFF"><rect x="51" y="30" width="18" height="60" rx="3"/><rect x="34" y="44" width="52" height="18" rx="3"/></g>
+    <circle cx="89" cy="31" r="9" fill="#FFFFFF"/>
   </g>
 </svg>

@@ -82,7 +82,7 @@ describe('aEventoEstado', () => {
     expect(e).toEqual({
       conexion: 'cortado',
       mbps: null,
-      mensaje: 'Facebook no aceptó la clave. Revísela en Ajustes.',
+      mensaje: 'Facebook no aceptó la clave. Revísala en Ajustes.',
       motivo: 'clave',
       termico: null,
     });

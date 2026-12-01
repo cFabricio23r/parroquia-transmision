@@ -8,6 +8,7 @@ const path = require('path');
 const { SALIDAS, renderizar, generar } = require('./generar-iconos');
 
 const raizApp = path.resolve(__dirname, '..');
+const splash = path.join(raizApp, 'assets', 'portada', 'visor.svg');
 const svg = (nombre) => path.join(raizApp, 'assets', 'icono', nombre);
 
 // Ancho y alto de un PNG, leídos del encabezado IHDR.
@@ -51,34 +52,54 @@ describe('íconos', () => {
     return Array.from(img.pixeles.slice(i, i + 4));
   }
 
-  test('el ícono común (opción 1) lleva el logo incrustado, el punto rojo y el degradado azul', () => {
+  // Los píxeles opacos de un color exacto.
+  function cuantos(img, [R, G, B]) {
+    let n = 0;
+    cadaPixel(img, (_x, _y, r, g, b, a) => {
+      if (a === 255 && r === R && g === G && b === B) n++;
+    });
+    return n;
+  }
+  const CELESTE = [0x61, 0xc2, 0xe6];
+  const BLANCO = [0xf1, 0xf6, 0xfb];
+  const ROJO = [0xff, 0x54, 0x49];
+  const FONDO = [0x06, 0x12, 0x24, 255];
+
+  test('el ícono común lleva el Visor sobre el fondo oscuro', () => {
     const img = renderizar(svg('icono.svg'), 1024);
-    // La línea central del logo: tiene blanco opaco (el logo se cargó).
-    let blancos = 0;
-    for (let y = 70; y < 150; y++) {
-      const [r, g, b, a] = pixel(img, 220, 110, y);
-      if (a === 255 && r > 250 && g > 250 && b > 250) blancos++;
-    }
-    expect(blancos).toBeGreaterThan(10);
-    // El centro del punto en vivo: #dd0300.
-    expect(pixel(img, 220, 174.9, 45.1)).toEqual([0xdd, 0x03, 0x00, 255]);
-    // El degradado: abajo a la izquierda, lejos del logo y del brillo, es azul.
-    const [r, g, b, a] = pixel(img, 220, 30, 190);
-    expect(a).toBe(255);
-    expect(b).toBeGreaterThan(r + 60);
-    expect(b).toBeGreaterThan(g);
+    // El centro de la cruz, el punto rojo y un lugar vacío.
+    expect(pixel(img, 220, 110, 110)).toEqual([...BLANCO, 255]);
+    expect(pixel(img, 220, 110 + 29 * 1.2083, 110 - 29 * 1.2083)).toEqual([...ROJO, 255]);
+    expect(pixel(img, 220, 20, 110)).toEqual(FONDO);
+    expect(cuantos(img, CELESTE)).toBeGreaterThan(1000);
+    // Las esquinas del cuadro quedan redondeadas.
+    expect(pixel(img, 220, 1, 1)[3]).toBe(0);
   });
 
-  test('el primer plano lleva el logo blanco y el punto rojo', () => {
-    const img = renderizar(svg('frente.svg'), 1024);
-    let blancos = 0;
-    let rojos = 0;
-    cadaPixel(img, (_x, _y, r, g, b, a) => {
-      if (a === 255 && r > 250 && g > 250 && b > 250) blancos++;
-      if (a === 255 && r === 0xdd && g === 0x03 && b === 0) rojos++;
+  test.each(['frente.svg', 'splash'])('%s lleva las esquinas, la cruz y el punto rojo sobre transparente', (nombre) => {
+    const img = renderizar(nombre === 'splash' ? splash : svg(nombre), 600);
+    expect(cuantos(img, CELESTE)).toBeGreaterThan(500);
+    expect(cuantos(img, BLANCO)).toBeGreaterThan(500);
+    expect(cuantos(img, ROJO)).toBeGreaterThan(50);
+    expect(pixel(img, 108, 1, 1)[3]).toBe(0);
+  });
+
+  test('el Visor del splash es el mismo de la portada y entra en el círculo de Android 12 (192 dp de 288)', () => {
+    const img = renderizar(splash, 600);
+    let maximo = 0;
+    cadaPixel(img, (x, y, _r, _g, _b, a) => {
+      if (a > 0) maximo = Math.max(maximo, Math.hypot(x + 0.5 - 300, y + 0.5 - 300));
     });
-    expect(blancos).toBeGreaterThan(1000);
-    expect(rojos).toBeGreaterThan(100);
+    // 600 px = 150 dp.
+    expect((maximo / 600) * 150).toBeLessThanOrEqual(96);
+    const texto = fs.readFileSync(splash, 'utf8');
+    const marca = fs.readFileSync(path.join(raizApp, 'src', 'componentes', 'Marca.tsx'), 'utf8');
+    const trazo = /d="([^"]+)"/.exec(texto)[1];
+    expect(marca).toContain(trazo);
+    const app = JSON.parse(fs.readFileSync(path.join(raizApp, 'app.json'), 'utf8')).expo;
+    const [, conf] = app.plugins.find((p) => Array.isArray(p) && p[0] === 'expo-splash-screen');
+    expect(conf).toEqual({ backgroundColor: '#061224', image: './assets/portada/visor.png', imageWidth: 150 });
+    expect(app.android.adaptiveIcon.backgroundColor).toBe('#061224');
   });
 
   test('el fondo del ícono adaptativo es opaco en todo el cuadro', () => {
@@ -146,6 +167,7 @@ describe('íconos', () => {
           'assets/icono/fondo.png',
           'assets/icono/frente.png',
           'assets/icono/monocromo.png',
+          'assets/portada/visor.png',
         ]),
       );
       const notif = SALIDAS.filter((s) => s.destino.endsWith('ic_notificacion.png'));

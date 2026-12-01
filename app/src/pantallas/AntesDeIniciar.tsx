@@ -1,13 +1,18 @@
-// Pantalla 1 del lienzo: «Antes de iniciar». Va encima de la vista previa y debajo de ella;
-// la vista previa y el panel los pone App, para que no se recarguen al cambiar de pantalla.
-// Avisos de la Tarea 9: red, batería y calor (avisosActivos) y No molestar con «Activar».
-// Tarea 9c: se llega con «Listo» desde Preparar (vertical); «‹ Volver a preparar» vuelve a vertical.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+// «Antes de iniciar» y «Empezando…» (tableros P-antes, P-antes-bateria y P-cuenta). La vista previa y el panel
+// los pone App, para que no se recarguen al cambiar de pantalla. La lista «Antes de salir al aire» tapa el panel,
+// que sigue montado; con «Ver» se quita para revisar o completar los datos sin volver a vertical.
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TEXTOS_AJUSTES } from '../ajustes/origen';
 import type { Aviso } from '../avisos/avisos';
-import Avisos from '../componentes/Avisos';
-import { C, F, M } from '../componentes/tema';
+import Avisos, { CajaSobreVideo } from '../componentes/Avisos';
+import Boton from '../componentes/Boton';
+import EsquinasVisor from '../componentes/EsquinasVisor';
+import Icono, { type NombreIcono } from '../componentes/Icono';
+import { F, M, SOBRE } from '../componentes/tema';
+import { crearEstilos, useTema } from '../componentes/temaApp';
+import { formatoBateria, textoRed } from '../estado/formato';
+import { INICIAR_ALTO, INICIAR_HUECO, type Rect } from '../estado/lugares';
 
 export type EstadoVista = 'sin_permiso' | 'preparando' | 'lista' | 'error';
 
@@ -22,7 +27,14 @@ interface Props {
   terminada: boolean;
   /** Red, batería y calor. */
   avisos: Aviso[];
-  /** false: No molestar está apagado y se muestra el aviso con «Activar». null o true: no se muestra. */
+  hayRed: boolean;
+  /** El tipo de red de expo-network; null si no se sabe. */
+  tipoRed: string | null;
+  /** De 0 a 1; null si no se sabe. */
+  bateria: number | null;
+  /** true cargando, false desenchufado, null si no se sabe. */
+  cargando: boolean | null;
+  /** false: No molestar está apagado y la fila lleva «Activar». null: no se sabe. */
   noMolestar: boolean | null;
   onActivarNoMolestar: () => void;
   onIniciar: () => void;
@@ -30,13 +42,79 @@ interface Props {
   onPrepararOtraVez: () => void;
   /** Vuelve a Preparar, en vertical (Tarea 9c). */
   onVolverAPreparar: () => void;
-  /** Vuelve a mostrar «Elegir transmisión» (plan 3b). */
-  onVerSemana?: () => void;
-  /** Facebook directo (Tarea 10): con principal, la tira «SALE EN FACEBOOK» reemplaza a «clave guardada». */
-  tira?: { principal: string; extras: string | null; titulo?: string; onCambiar: () => void } | null;
+  /** Abre «Elegir transmisión» (plan 3b). */
+  onVerSemana: () => void;
+  /** Lo que dice el selector: la transmisión puesta y, si se sabe, cómo está. */
+  transmision: { nombre: string; detalle: string };
+  /** Cómo están los datos («falta 1 dato»); null si no se sabe. */
+  datos: string | null;
+  faltanDatos: boolean;
+  /** Los datos (el panel) a la vista en vez de la lista. */
+  datosALaVista: boolean;
+  onDatos: (aLaVista: boolean) => void;
+  /** Facebook directo (Tarea 10): con principal, la fila dice dónde sale en vez de «clave guardada». */
+  tira?: { principal: string; extras: string | null; paginas: number; titulo?: string; onCambiar: () => void } | null;
+  /** Ya se tocó Iniciar y todavía no sale: lo demás se apaga y queda «Cancelar». */
+  empezando?: boolean;
+  onCancelar: () => void;
+  zonaVista: Rect;
+  zonaAbajo: Rect;
+  zonaPanel: Rect;
+}
+
+// Debajo de esto, sin cargador, la fila avisa (tablero P-antes-bateria). El aviso al aire sigue en 15 %.
+const BATERIA_JUSTA = 0.2;
+
+// `falta` es una recomendación; `aviso` va en ámbar; `sin_dato` no cuenta en «n de m listos».
+type EstadoFila = 'bien' | 'falta' | 'aviso' | 'sin_dato';
+
+function Fila(p: {
+  icono: NombreIcono;
+  titulo: string;
+  detalle: string;
+  extra?: string;
+  estado: EstadoFila;
+  boton?: { texto: string; etiqueta: string; fantasma?: boolean; desactivado?: boolean; onPress: () => void };
+  primera?: boolean;
+}) {
+  const t = useTema();
+  const e = usarEstilos();
+  const aviso = p.estado === 'aviso';
+  const dicho = p.estado === 'bien' ? ', listo' : p.estado === 'sin_dato' ? '' : ', falta';
+  return (
+    <View style={[e.fila, p.boton && e.filaConBoton, !p.primera && e.filaRaya]}>
+      <Icono nombre={p.icono} color={aviso ? t.aviso : t.suave} />
+      <View style={e.filaTextos} accessible accessibilityLabel={`${p.titulo}${dicho}. ${p.detalle}${p.extra ? `. ${p.extra}` : ''}`}>
+        <Text style={e.filaTitulo}>{p.titulo}</Text>
+        <Text style={[e.filaDetalle, aviso && e.filaAviso]} numberOfLines={p.extra ? 1 : undefined}>
+          {p.detalle}
+        </Text>
+        {p.extra ? (
+          <Text style={e.filaDetalle} numberOfLines={1}>
+            {p.extra}
+          </Text>
+        ) : null}
+      </View>
+      {p.estado === 'bien' ? <Icono nombre="check" color={t.bien} tamano={16} grosor={3} /> : null}
+      {aviso ? <Icono nombre="alert" color={t.aviso} /> : null}
+      {p.boton ? (
+        <Boton
+          texto={p.boton.texto}
+          etiqueta={p.boton.etiqueta}
+          variante={p.boton.fantasma ? 'fantasma' : 'secundario'}
+          desactivado={p.boton.desactivado}
+          onPress={p.boton.onPress}
+          estilo={p.boton.fantasma ? undefined : e.filaBoton}
+        />
+      ) : null}
+    </View>
+  );
 }
 
 export default function AntesDeIniciar(p: Props) {
+  const t = useTema();
+  const e = usarEstilos();
+  const empezando = p.empezando === true;
   const puede = p.vista === 'lista' && p.claveLista === true;
   const motivo =
     p.vista === 'sin_permiso'
@@ -46,233 +124,295 @@ export default function AntesDeIniciar(p: Props) {
         : p.vista === 'error'
           ? 'la cámara no está lista'
           : p.claveLista === false
-            ? 'primero complete Ajustes'
-            : 'empieza con Inicio';
+            ? 'primero completa Ajustes'
+            : 'leyendo los ajustes…';
+  const listaALaVista = !p.datosALaVista || empezando;
+
+  const filas: Parameters<typeof Fila>[0][] = [];
+  filas.push({
+    icono: p.hayRed ? 'wifi' : 'wifioff',
+    titulo: 'Conexión',
+    detalle: p.hayRed ? textoRed(true, p.tipoRed) : 'Sin internet · revisa el wifi o los datos',
+    estado: p.hayRed ? 'bien' : 'aviso',
+  });
+  const nivel = formatoBateria(p.bateria);
+  const bateriaBaja =
+    p.avisos.some((a) => a.id === 'bateria') || (nivel !== null && (p.bateria ?? 1) <= BATERIA_JUSTA && p.cargando !== true);
+  filas.push({
+    icono: 'battery',
+    titulo: 'Batería',
+    detalle:
+      nivel === null
+        ? 'No se sabe cuánta queda'
+        : `${nivel} · ${bateriaBaja && p.cargando !== true ? 'conecta el cargador antes de empezar' : p.cargando === true ? 'cargando' : p.cargando === false ? 'sin cargador' : 'conectada, sin cargar'}`,
+    estado: nivel === null ? 'sin_dato' : bateriaBaja ? 'aviso' : 'bien',
+  });
+  filas.push(
+    p.noMolestar === true
+      ? { icono: 'phone', titulo: 'No molestar', detalle: 'Activado: una llamada no corta la transmisión', estado: 'bien' }
+      : p.noMolestar === false
+        ? {
+            icono: 'phone',
+            titulo: 'No molestar',
+            detalle: 'Una llamada corta la transmisión',
+            estado: 'falta',
+            boton: { texto: 'Activar', etiqueta: 'Activar No molestar: abre los ajustes del celular', desactivado: empezando, onPress: p.onActivarNoMolestar },
+          }
+        : { icono: 'phone', titulo: 'No molestar', detalle: 'No se sabe si está activado', estado: 'sin_dato' },
+  );
+  const abrirAjustes = { texto: 'Ajustes', etiqueta: 'Abrir Ajustes', desactivado: empezando, onPress: p.onAjustes };
+  if (p.tira) {
+    filas.push({
+      icono: 'facebook',
+      titulo: p.tira.paginas === 1 ? 'Facebook · 1 página' : `Facebook · ${p.tira.paginas} páginas`,
+      detalle: p.tira.extras ? `${p.tira.principal} · y en ${p.tira.extras}` : p.tira.principal,
+      extra: p.tira.titulo,
+      estado: 'bien',
+      boton: { texto: 'Cambiar', etiqueta: 'Cambiar dónde sale en Facebook', fantasma: true, desactivado: empezando, onPress: p.tira.onCambiar },
+    });
+  }
+  if (p.claveLista === false) {
+    filas.push({ icono: 'lock', titulo: 'Clave de Facebook', detalle: 'Falta la clave de Facebook', estado: 'aviso', boton: abrirAjustes });
+  } else if (!p.tira) {
+    filas.push({
+      icono: 'facebook',
+      titulo: 'Facebook',
+      detalle: p.claveLista === true ? 'Clave guardada' : 'Leyendo los ajustes…',
+      estado: p.claveLista === true ? 'bien' : 'sin_dato',
+    });
+  }
+  if (p.claveNueva) {
+    filas.push({ icono: 'lock', titulo: TEXTOS_AJUSTES.claveNuevaCorta, detalle: 'Elige cuál usar en Ajustes', estado: 'aviso', boton: abrirAjustes });
+  }
+  const contadas = filas.filter((f) => f.estado !== 'sin_dato');
+  const listas = contadas.filter((f) => f.estado === 'bien').length;
+  const hayAviso = filas.some((f) => f.estado === 'aviso');
+  const faltan = contadas.length - listas;
+  const resumen = hayAviso ? `${faltan === 1 ? 'Falta' : 'Faltan'} ${faltan} de ${contadas.length}` : `${listas} de ${contadas.length} listos`;
+
+  // Con la lista a la vista, la red y la batería ya están en sus filas.
+  const sobreVideo = listaALaVista ? p.avisos.filter((a) => a.id !== 'sin_red' && a.id !== 'bateria') : p.avisos;
 
   return (
-    <View style={estilos.capa} pointerEvents="box-none">
-      <View style={estilos.sobreVista} pointerEvents="box-none">
-        <View style={estilos.arriba} pointerEvents="box-none">
-          <View style={estilos.filaArriba} pointerEvents="box-none">
-            <Text style={estilos.etiqueta}>VISTA PREVIA · NADIE LO VE TODAVÍA</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Volver a preparar"
-              accessibilityHint="Pasa la pantalla a vertical, con el panel y la tira de escenas"
-              onPress={p.onVolverAPreparar}
-              style={estilos.volver}
-            >
-              <Text style={estilos.volverTexto}>‹ Volver a preparar</Text>
-            </Pressable>
-          </View>
-          <Avisos
-            avisos={p.avisos}
-            conBoton={
-              p.noMolestar === false
-                ? {
-                    titulo: 'Active No molestar',
-                    detalle: 'Así una llamada no corta la transmisión. También: deslice desde arriba y toque «No molestar».',
-                    boton: 'Activar',
-                    etiquetaBoton: 'Abrir los ajustes de No molestar',
-                    onBoton: p.onActivarNoMolestar,
-                  }
-                : null
-            }
-          />
-        </View>
-        <View style={estilos.avisos} pointerEvents="box-none">
-          {p.onVerSemana ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Transmisiones de la semana"
-              onPress={p.onVerSemana}
-              style={estilos.volver}
-            >
-              <Text style={estilos.volverTexto}>Transmisiones de la semana</Text>
-            </Pressable>
-          ) : null}
-          {p.terminada ? <Text style={[estilos.aviso, estilos.avisoBien]}>La transmisión terminó.</Text> : null}
-          {p.mensaje ? (
-            <Text style={[estilos.aviso, estilos.avisoAmbar]} accessibilityLiveRegion="polite">
-              {p.mensaje}
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <View style={[e.sobreVista, p.zonaVista]} pointerEvents="box-none">
+        {empezando ? (
+          <View style={e.velo} accessibilityLiveRegion="polite" accessible accessibilityLabel="Empezando. Facebook puede tardar hasta un minuto.">
+            <Text style={e.veloTitulo} maxFontSizeMultiplier={1.3}>
+              Empezando…
             </Text>
-          ) : null}
-          {p.claveLista === true && !p.tira ? (
-            <Text style={[estilos.aviso, estilos.avisoBien]}>✓ Facebook: clave guardada</Text>
-          ) : null}
-          {p.claveLista === false ? (
-            <View style={[estilos.aviso, estilos.avisoAmbar, estilos.avisoConBoton]}>
-              <Text style={estilos.avisoAmbarTexto}>Falta la clave de Facebook</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Abrir Ajustes" onPress={p.onAjustes} style={estilos.avisoBoton}>
-                <Text style={estilos.avisoBotonTexto}>Abrir Ajustes</Text>
-              </Pressable>
-            </View>
-          ) : null}
-          {p.claveNueva ? (
-            <View style={[estilos.aviso, estilos.avisoAmbar, estilos.avisoConBoton]}>
-              <Text style={estilos.avisoAmbarTexto}>{TEXTOS_AJUSTES.claveNuevaCorta}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Abrir Ajustes" onPress={p.onAjustes} style={estilos.avisoBoton}>
-                <Text style={estilos.avisoBotonTexto}>Abrir Ajustes</Text>
-              </Pressable>
-            </View>
-          ) : null}
+            <Text style={e.veloTexto} maxFontSizeMultiplier={1.3}>
+              {'Facebook está preparando la transmisión.\nPuede tardar hasta un minuto.'}
+            </Text>
+          </View>
+        ) : (
+          <Text style={e.etiqueta} maxFontSizeMultiplier={1.3}>
+            VISTA PREVIA · NADIE LA VE TODAVÍA
+          </Text>
+        )}
+        <EsquinasVisor alAire={false} />
+        <View style={e.avisos} pointerEvents="box-none">
+          <Avisos avisos={sobreVideo} />
+          {p.terminada ? <CajaSobreVideo nivel="bien" icono="check" texto="La transmisión terminó." /> : null}
+          {p.mensaje ? <CajaSobreVideo nivel="ambar" icono="alert" texto={p.mensaje} /> : null}
           {p.vista === 'sin_permiso' || p.vista === 'error' ? (
-            <View style={[estilos.aviso, estilos.avisoAmbar, estilos.avisoConBoton]}>
-              <Text style={estilos.avisoAmbarTexto}>
-                {p.vista === 'sin_permiso' ? 'Hace falta permiso de cámara y micrófono' : 'La cámara no está lista'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Preparar la cámara otra vez"
-                onPress={p.onPrepararOtraVez}
-                style={estilos.avisoBoton}
-              >
-                <Text style={estilos.avisoBotonTexto}>Reintentar</Text>
-              </Pressable>
-            </View>
+            <CajaSobreVideo
+              nivel="ambar"
+              icono="video"
+              texto={p.vista === 'sin_permiso' ? 'Hace falta permiso de cámara y micrófono' : 'La cámara no está lista'}
+            >
+              <Boton texto="Reintentar" etiqueta="Reintentar: preparar la cámara otra vez" variante="primario" onPress={p.onPrepararOtraVez} />
+            </CajaSobreVideo>
           ) : null}
         </View>
-        {p.tira ? (
-          <View style={estilos.tira} pointerEvents="box-none">
-            <View style={estilos.tiraTextos}>
-              <Text style={estilos.tiraEtiqueta}>SALE EN FACEBOOK</Text>
-              <Text style={estilos.tiraPrincipal} numberOfLines={2}>
-                {p.tira.principal}
-                {p.tira.extras ? <Text style={estilos.tiraExtras}>{` · y en ${p.tira.extras}`}</Text> : null}
-              </Text>
-              {p.tira.titulo ? (
-                <Text style={estilos.tiraTitulo} numberOfLines={1}>
-                  {p.tira.titulo}
-                </Text>
-              ) : null}
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cambiar dónde sale en Facebook"
-              onPress={p.tira.onCambiar}
-              style={estilos.tiraBoton}
-            >
-              <Text style={estilos.volverTexto}>Cambiar</Text>
-            </Pressable>
-          </View>
-        ) : null}
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Iniciar transmisión"
-        accessibilityHint={puede ? 'Empieza con la escena Inicio' : motivo}
-        accessibilityState={{ disabled: !puede }}
-        disabled={!puede}
-        onPress={p.onIniciar}
-        style={[estilos.iniciar, !puede && estilos.iniciarApagado]}
-      >
-        <View style={estilos.circulo} />
-        <Text style={estilos.iniciarTexto}>Iniciar transmisión</Text>
-        <Text style={estilos.iniciarSub}>{motivo}</Text>
-      </Pressable>
+      <View style={[e.abajo, p.zonaAbajo]}>
+        <Boton
+          texto="Volver a preparar"
+          icono="arrowl"
+          variante="fantasma"
+          ayuda="Pasa la pantalla a vertical, con el panel y la tira de escenas"
+          desactivado={empezando}
+          onPress={p.onVolverAPreparar}
+          estilo={e.volver}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Transmisiones de la semana. ${p.transmision.detalle}: ${p.transmision.nombre}`}
+          accessibilityHint="Abre la lista para elegir otra"
+          accessibilityState={{ disabled: empezando }}
+          disabled={empezando}
+          onPress={p.onVerSemana}
+          style={({ pressed }) => [e.selector, pressed && e.apretado, empezando && e.apagado]}
+        >
+          <Icono nombre="calendar" color={t.tinta} />
+          <View style={e.selectorTextos}>
+            <Text style={e.selectorDetalle} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+              {p.transmision.detalle}
+            </Text>
+            <Text style={e.selectorNombre} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+              {p.transmision.nombre}
+            </Text>
+          </View>
+          <Icono nombre="chev" color={t.tinta} tamano={16} />
+        </Pressable>
+      </View>
+
+      <View style={[e.columna, p.zonaPanel]} pointerEvents="box-none">
+        {listaALaVista ? (
+          // Opaca y con todo el alto del panel: lo de atrás no se ve ni se puede tocar.
+          <View style={e.tapa}>
+            <View style={[e.tarjeta, empezando && e.tenue]}>
+              <View style={e.cabeza}>
+                <Text style={e.ceja} accessibilityRole="header">
+                  ANTES DE SALIR AL AIRE
+                </Text>
+                <Text style={[e.resumen, hayAviso && e.filaAviso]} accessibilityLiveRegion="polite">
+                  {resumen}
+                </Text>
+              </View>
+              <ScrollView>
+                {filas.map((f, i) => (
+                  <Fila key={f.titulo} {...f} primera={i === 0} />
+                ))}
+                <Fila
+                  icono="caption"
+                  titulo="Datos y rótulos"
+                  detalle={p.datos ?? 'Revísalos o complétalos aquí'}
+                  estado={p.faltanDatos ? 'aviso' : 'sin_dato'}
+                  boton={{ texto: 'Ver', etiqueta: 'Ver los datos y los rótulos', fantasma: true, desactivado: empezando, onPress: () => p.onDatos(true) }}
+                />
+              </ScrollView>
+            </View>
+          </View>
+        ) : (
+          <View style={e.hueco} pointerEvents="none" />
+        )}
+        <View style={e.pie}>
+          {listaALaVista ? null : <Boton texto="Ver la lista" icono="arrowl" grande onPress={() => p.onDatos(false)} estilo={e.verLista} />}
+          {empezando ? (
+            <Boton texto="Cancelar" etiqueta="Cancelar el inicio" icono="x" grande onPress={p.onCancelar} estilo={e.accion} />
+          ) : (
+            <Boton
+              variante="vivo"
+              grande
+              etiqueta="Iniciar transmisión"
+              ayuda={puede ? 'Empieza con la escena Inicio' : motivo}
+              desactivado={!puede}
+              onPress={p.onIniciar}
+              estilo={e.accion}
+            >
+              <View style={e.iniciar}>
+                <View style={e.punto} />
+                <View style={e.encoge}>
+                  <Text style={e.iniciarTexto} maxFontSizeMultiplier={1.3}>
+                    Iniciar transmisión
+                  </Text>
+                  {puede ? null : (
+                    <Text style={e.iniciarMotivo} maxFontSizeMultiplier={1.3}>
+                      {motivo}
+                    </Text>
+                  )}
+                </View>
+              </View>
+            </Boton>
+          )}
+        </View>
+      </View>
     </View>
   );
 }
 
-const estilos = StyleSheet.create({
-  capa: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 },
-  sobreVista: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: M.vistaAncho,
-    height: M.vistaAlto,
-    padding: 10,
-    justifyContent: 'space-between',
-  },
-  arriba: { gap: 6 },
-  // «SALE EN FACEBOOK», abajo de la vista previa, en on-media.
-  tira: {
-    marginTop: 6,
-    paddingVertical: 6,
-    paddingLeft: 10,
-    paddingRight: 6,
-    borderRadius: 10,
-    backgroundColor: C.sobreVista,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  tiraTextos: { flex: 1, minWidth: 0 },
-  tiraEtiqueta: { fontFamily: F.extra, fontSize: 11, letterSpacing: 1.5, color: C.suave },
-  tiraPrincipal: { fontFamily: F.negrita, fontSize: 13, color: '#ffffff' },
-  tiraExtras: { fontFamily: F.semi, color: C.suave },
-  tiraTitulo: { fontFamily: F.semi, fontSize: 12, color: C.suave },
-  tiraBoton: {
-    minHeight: 44,
-    minWidth: 44,
-    borderRadius: 10,
-    backgroundColor: C.boton,
-    borderWidth: 1,
-    borderColor: C.borde,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-  },
-  filaArriba: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
-  volver: {
-    minHeight: 44,
-    borderRadius: 10,
-    backgroundColor: C.sobreVista,
-    borderWidth: 1,
-    borderColor: C.borde,
-    paddingHorizontal: 12,
-    justifyContent: 'center',
-  },
-  volverTexto: { fontFamily: F.extra, fontSize: 13, color: C.texto },
-  etiqueta: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(6, 18, 36, 0.82)',
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    fontFamily: F.extra,
-    fontSize: 11,
-    letterSpacing: 1.5,
-    color: C.texto,
-    overflow: 'hidden',
-  },
-  avisos: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
-  aviso: {
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    fontFamily: F.negrita,
-    fontSize: 12,
-    overflow: 'hidden',
-  },
-  avisoBien: { backgroundColor: C.sobreVista, color: C.texto },
-  avisoAmbar: { backgroundColor: C.ambarFondo, borderWidth: 1, borderColor: C.ambar, color: C.ambarTexto },
-  avisoConBoton: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2, paddingRight: 4 },
-  avisoAmbarTexto: { fontFamily: F.negrita, fontSize: 12, color: C.ambarTexto },
-  avisoBoton: {
-    minHeight: 44,
-    borderRadius: 6,
-    backgroundColor: C.ambar,
-    paddingHorizontal: 10,
-    justifyContent: 'center',
-  },
-  avisoBotonTexto: { fontFamily: F.extra, fontSize: 12, color: '#2a1d00' },
-  iniciar: {
-    position: 'absolute',
-    left: 0,
-    bottom: 0,
-    width: M.vistaAncho,
-    height: M.abajoAlto,
-    borderRadius: 14,
-    backgroundColor: C.rojo,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  iniciarApagado: { backgroundColor: C.boton, opacity: 0.6 },
-  circulo: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#ffffff' },
-  iniciarTexto: { fontFamily: F.extra, fontSize: 18, color: '#ffffff' },
-  iniciarSub: { fontFamily: F.semi, fontSize: 12, color: C.rojoSuave },
-});
+const usarEstilos = crearEstilos((t) =>
+  StyleSheet.create({
+    sobreVista: { position: 'absolute' },
+    etiqueta: {
+      position: 'absolute',
+      top: 16,
+      right: 16,
+      maxWidth: '90%',
+      fontFamily: F.negrita,
+      fontSize: 11,
+      lineHeight: 16,
+      letterSpacing: 0.9,
+      paddingVertical: 4,
+      paddingHorizontal: 9,
+      borderRadius: 4,
+      overflow: 'hidden',
+      backgroundColor: SOBRE.fondoFirme,
+      color: SOBRE.texto,
+    },
+    velo: {
+      position: 'absolute',
+      left: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+      backgroundColor: SOBRE.fondoFirme,
+    },
+    veloTitulo: { fontFamily: F.negrita, fontSize: 32, lineHeight: 40, color: SOBRE.texto },
+    veloTexto: { fontFamily: F.regular, fontSize: 12, lineHeight: 17, color: SOBRE.texto, textAlign: 'center' },
+    avisos: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 6, alignItems: 'flex-start' },
+
+    abajo: { position: 'absolute', flexDirection: 'row', gap: 8, minHeight: M.abajoAlto },
+    volver: { paddingLeft: 4, paddingRight: 8, flexShrink: 1, maxWidth: '44%' },
+    selector: {
+      flex: 1.5,
+      minWidth: 0,
+      minHeight: 44,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: t.linea2,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingHorizontal: 11,
+    },
+    apretado: { transform: [{ scale: 0.97 }] },
+    apagado: { opacity: 0.45 },
+    selectorTextos: { flex: 1 },
+    selectorDetalle: { fontFamily: F.semi, fontSize: 11, lineHeight: 14, color: t.suave },
+    selectorNombre: { fontFamily: F.semi, fontSize: 15, lineHeight: 19, color: t.tinta },
+
+    columna: { position: 'absolute', gap: INICIAR_HUECO },
+    // Tapa también el hueco de encima del botón.
+    tapa: { flex: 1, backgroundColor: t.fondo, marginBottom: -INICIAR_HUECO, paddingBottom: INICIAR_HUECO },
+    hueco: { flex: 1 },
+    tarjeta: {
+      flex: 1,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: t.linea,
+      backgroundColor: t.superficie,
+      paddingTop: 10,
+      paddingBottom: 2,
+      paddingLeft: 14,
+      paddingRight: 12,
+    },
+    tenue: { opacity: 0.6 },
+    cabeza: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: 4 },
+    ceja: { flexShrink: 1, fontFamily: F.negrita, fontSize: 11, lineHeight: 16, letterSpacing: 0.9, color: t.suave },
+    resumen: { fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: t.suave },
+    fila: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingVertical: 3 },
+    filaConBoton: { paddingVertical: 1 },
+    filaRaya: { borderTopWidth: 1, borderTopColor: t.linea },
+    filaTextos: { flex: 1 },
+    filaTitulo: { fontFamily: F.semi, fontSize: 13, lineHeight: 17, color: t.tinta },
+    filaDetalle: { fontFamily: F.regular, fontSize: 12, lineHeight: 15, color: t.suave },
+    filaAviso: { fontFamily: F.semi, color: t.aviso },
+    filaBoton: { paddingHorizontal: 14 },
+
+    pie: { flexDirection: 'row', gap: 8, minHeight: INICIAR_ALTO, backgroundColor: t.fondo },
+    accion: { flex: 1, minHeight: INICIAR_ALTO },
+    verLista: { minHeight: INICIAR_ALTO, paddingHorizontal: 12 },
+    iniciar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    encoge: { flexShrink: 1 },
+    punto: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF' },
+    iniciarTexto: { fontFamily: F.negrita, fontSize: 17, lineHeight: 22, color: '#FFFFFF' },
+    iniciarMotivo: { fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: '#FFFFFF' },
+  }),
+);
