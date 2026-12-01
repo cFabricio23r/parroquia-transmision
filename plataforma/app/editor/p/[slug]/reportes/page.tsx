@@ -1,23 +1,39 @@
 // «Reportes» (tablero W-reportes): las transmisiones de un mes.
-import { listarReportes } from '../../../../../lib/reportes';
-import { leerMes, type FilaReporte } from '../../../../../lib/reportes-reglas';
+import type { Metadata } from 'next';
+import { cache } from 'react';
+import { listarReportes, topeDeMes } from '../../../../../lib/reportes';
+import { enFrase, leerMes, textoMes, type FilaReporte } from '../../../../../lib/reportes-reglas';
 import { clienteServidor } from '../../../../../lib/supabase/servidor';
 import { ListaReportes } from './ListaReportes';
 
-export const metadata = { title: 'Reportes · Parroquia en Vivo' };
 export const dynamic = 'force-dynamic';
 
-export default async function Pagina({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ mes?: string | string[] }> }) {
-  const { slug } = await params;
-  const ahora = new Date();
-  const mes = leerMes((await searchParams).mes, ahora);
+interface Props {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ mes?: string | string[] }>;
+}
+
+// Una sola consulta por pedido: la usan generateMetadata y la página.
+const tope = cache(async (slug: string) => topeDeMes(await clienteServidor(), slug, leerMes(null, new Date())));
+
+async function mesPedido({ params, searchParams }: Props): Promise<string> {
+  return leerMes((await searchParams).mes, new Date(), await tope((await params).slug));
+}
+
+export async function generateMetadata(p: Props): Promise<Metadata> {
+  return { title: `Reportes de ${enFrase(textoMes(await mesPedido(p)))} · Parroquia en Vivo` };
+}
+
+export default async function Pagina(p: Props) {
+  const { slug } = await p.params;
+  const mes = await mesPedido(p);
   const r = await listarReportes(await clienteServidor(), slug, mes);
   const bien = r.estado === 200;
   return (
     <ListaReportes
       slug={slug}
       mes={mes}
-      mesActual={leerMes(null, ahora)}
+      tope={await tope(slug)}
       filas={bien ? (r.cuerpo as FilaReporte[]) : []}
       error={bien ? null : (r.cuerpo as { error: string }).error}
     />

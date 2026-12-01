@@ -31,6 +31,12 @@ describe('mes', () => {
     expect(leerMes('2026-10', AHORA)).toBe('2026-10');
     for (const malo of ['2026-13', '2026-00', 'x', '', null, undefined, ['2026-10'], '2026-12', '2027-01', '2026-1']) expect(leerMes(malo, AHORA)).toBe('2026-11');
   });
+  it('con un reporte de fecha futura (hora mala en el celular) se llega hasta su mes', () => {
+    expect(leerMes('2027-03', AHORA, '2027-03')).toBe('2027-03');
+    expect(leerMes('2027-04', AHORA, '2027-03')).toBe('2026-11');
+    expect(leerMes(null, AHORA, '2027-03')).toBe('2026-11');
+    expect(leerMes('2026-11', AHORA, '2026-01')).toBe('2026-11');
+  });
   it('límites en UTC-6', () => {
     expect(limitesDeMes('2026-11')).toEqual({ desde: '2026-11-01T06:00:00.000Z', hasta: '2026-12-01T06:00:00.000Z' });
     expect(limitesDeMes('2026-12')).toEqual({ desde: '2026-12-01T06:00:00.000Z', hasta: '2027-01-01T06:00:00.000Z' });

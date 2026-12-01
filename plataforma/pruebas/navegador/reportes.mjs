@@ -66,13 +66,23 @@ try {
   await pagina.goto(base);
   igual(await pagina.locator('h1').innerText(), 'Reportes', 'el h1');
   revisar(await esperar(() => pagina.getByText('No hay reportes este mes. Cada transmisión hecha con la app deja uno al terminar.').isVisible()), 'el texto de mes vacío');
-  revisar(await pagina.getByRole('button', { name: 'Mes siguiente' }).isDisabled(), '«Mes siguiente» apagada');
+  igual(await pagina.getByRole('link', { name: 'Mes siguiente' }).getAttribute('aria-disabled'), 'true', '«Mes siguiente» apagada');
   igual(await pagina.locator('.pv-chip-borrador').count(), 0, 'sin el chip del borrador');
   revisar((await pagina.locator('.pv-menu-item[aria-current="page"]').innerText()).trim() === 'Reportes', 'el menú marca «Reportes»');
 
   console.log('Mes anterior, con tres');
-  await pagina.getByRole('link', { name: 'Mes anterior' }).click();
+  const enfocado = () => pagina.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await pagina.getByRole('link', { name: 'Mes anterior' }).focus();
+  await pagina.keyboard.press('Enter');
   revisar(await esperar(() => pagina.getByRole('table').isVisible()), 'la tabla');
+  revisar(await esperar(async () => (await enfocado()) === 'Mes anterior'), 'el foco sigue en «Mes anterior»');
+  const nombreMes = await pagina.locator('#rep-mes').innerText();
+  revisar(await esperar(async () => (await pagina.title()) === `Reportes de ${nombreMes.toLowerCase()} · Parroquia en Vivo`), 'el mes va en el título');
+  await pagina.getByRole('link', { name: 'Mes siguiente' }).focus();
+  await pagina.keyboard.press('Enter');
+  revisar(await esperar(async () => (await pagina.locator('#rep-mes').innerText()) !== nombreMes && (await enfocado()) === 'Mes siguiente'), 'al llegar al último mes el foco no se pierde');
+  await pagina.getByRole('link', { name: 'Mes anterior' }).click();
+  revisar(await esperar(() => pagina.getByRole('table').isVisible()), 'y vuelve');
   revisar(pagina.url().endsWith(`?mes=${MES}`), 'el mes va en la dirección');
   igual(await pagina.getByRole('row').count(), 4, 'cabeza y tres filas');
   igual(await pagina.getByRole('columnheader').count(), 5, 'cinco columnas con título');

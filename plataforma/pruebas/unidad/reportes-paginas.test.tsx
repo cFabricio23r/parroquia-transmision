@@ -21,7 +21,7 @@ const fila = (id: string, extra: object = {}, resumen: object = {}): FilaReporte
   ...extra,
 });
 const lista = (p: { mes?: string; filas?: FilaReporte[]; error?: string | null }) =>
-  renderToStaticMarkup(<ListaReportes slug="sa" mes={p.mes ?? '2026-11'} mesActual="2026-12" filas={p.filas ?? []} error={p.error ?? null} />);
+  renderToStaticMarkup(<ListaReportes slug="sa" mes={p.mes ?? '2026-11'} tope="2026-12" filas={p.filas ?? []} error={p.error ?? null} />);
 
 describe('lista del mes', () => {
   it('vacía', () => {
@@ -46,12 +46,15 @@ describe('lista del mes', () => {
     for (const t of ['Transmisiones', 'Horas en vivo', '3 h 38 min', 'Promedio', 'Con cortes']) expect(h).toContain(t);
   });
 
-  it('flechas: la siguiente se apaga en el mes actual', () => {
+  it('flechas: la siguiente se apaga en el último mes, sin dejar de recibir el foco', () => {
     const h = lista({});
     expect(h).toMatch(/<a(?=[^>]*href="\/editor\/p\/sa\/reportes\?mes=2026-10")(?=[^>]*aria-label="Mes anterior")/);
     expect(h).toMatch(/<a(?=[^>]*href="\/editor\/p\/sa\/reportes\?mes=2026-12")(?=[^>]*aria-label="Mes siguiente")/);
     const actual = lista({ mes: '2026-12' });
-    expect(actual).toMatch(/<button(?=[^>]*disabled)(?=[^>]*aria-label="Mes siguiente")/);
+    expect(actual).toMatch(/<a(?=[^>]*role="link")(?=[^>]*aria-disabled="true")(?=[^>]*tabindex="0")(?=[^>]*aria-label="Mes siguiente")/);
+    expect(actual).not.toMatch(/<a(?=[^>]*href=)(?=[^>]*aria-label="Mes siguiente")/);
+    expect(h.match(/aria-describedby="rep-mes"/g)).toHaveLength(2);
+    expect(h).toMatch(/<h2(?=[^>]*id="rep-mes")[^>]*>Noviembre de 2026</);
   });
 
   it('si no se pudo leer, lo dice y no parece un mes vacío', () => {

@@ -2,7 +2,7 @@
 // contra el Supabase LOCAL con sesiones reales.
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { borrarReporte, listarReportes, unReporte } from '../../lib/reportes';
+import { borrarReporte, listarReportes, topeDeMes, unReporte } from '../../lib/reportes';
 import { clienteAnonimo, clienteServicio, crearParroquia, crearUsuario, hacerAdmin, hacerMiembro, sufijo, type UsuarioPrueba } from './ayudas';
 
 const servicio = clienteServicio();
@@ -196,6 +196,17 @@ describe('reportes: lo que lee el editor', () => {
     expect((r.cuerpo as { id: string }[]).map((x) => x.id)).toEqual([dos.id, uno.id]);
     expect((await listarReportes(b.cliente, C.slug, '2026-11')).estado).toBe(403);
     expect((await listarReportes(clienteAnonimo(), C.slug, '2026-11')).estado).toBe(401);
+  });
+
+  it('el último mes al que se llega es el de su reporte más nuevo, si es futuro', async () => {
+    const C = await crearParroquia('rep-t');
+    await hacerMiembro(C.id, a.id);
+    expect(await topeDeMes(a.cliente, C.slug, '2026-12')).toBe('2026-12');
+    await a.cliente.from('reportes').insert(fila({ parroquia_id: C.id }));
+    expect(await topeDeMes(a.cliente, C.slug, '2026-12')).toBe('2026-12');
+    expect((await a.cliente.from('reportes').insert(fila({ parroquia_id: C.id, empezo: '2027-04-01T05:00:00Z', termino: '2027-04-01T05:30:00Z' }))).error).toBeNull();
+    expect(await topeDeMes(a.cliente, C.slug, '2026-12')).toBe('2027-03');
+    expect(await topeDeMes(b.cliente, C.slug, '2026-12')).toBe('2026-12');
   });
 
   it('los subidos hace más de 12 meses no salen, aunque nadie los haya borrado', async () => {

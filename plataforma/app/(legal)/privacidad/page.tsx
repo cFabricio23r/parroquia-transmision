@@ -30,8 +30,8 @@ export default function Privacidad() {
         </li>
         <li>
           <strong>Reportes de transmisión</strong>: quién transmitió, cuándo empezó y terminó, las escenas,
-          rótulos y títulos que se usaron, los cortes de señal, y la batería y la temperatura del teléfono. No
-          guardan el video, el sonido ni los comentarios.
+          rótulos y títulos que se usaron, los cortes de señal, si se silenció el micrófono, la velocidad del
+          internet, y la batería y la temperatura del teléfono. No guardan el video, el sonido ni los comentarios.
         </li>
       </ul>
 

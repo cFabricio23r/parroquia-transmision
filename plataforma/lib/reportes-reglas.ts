@@ -110,10 +110,13 @@ export const grupoDe = (tipo: TipoSucesoWeb): GrupoSuceso => GRUPO_DE_TIPO[tipo]
 const RE_MES = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
 /** 'AAAA-MM' de El Salvador; lo que no es un mes, o uno que no llegó, es el actual. */
-export function leerMes(v: unknown, ahora: Date): string {
+export function leerMes(v: unknown, ahora: Date, tope?: string): string {
   const actual = hoyIso(ahora).slice(0, 7);
-  return typeof v === 'string' && RE_MES.test(v) && v <= actual ? v : actual;
+  return typeof v === 'string' && RE_MES.test(v) && (v <= actual || (tope !== undefined && v <= tope)) ? v : actual;
 }
+
+/** «Noviembre de 2026» → «noviembre de 2026», para ir dentro de una frase. */
+export const enFrase = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 export function mesVecino(mes: string, paso: 1 | -1): string {
   const [a, m] = mes.split('-').map(Number);

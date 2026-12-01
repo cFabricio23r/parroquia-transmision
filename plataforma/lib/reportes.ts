@@ -4,7 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { RE_UUID } from './admin';
 import { comprobarAcceso, conError, fallo, type ConError, type Respuesta } from './borrador';
-import { leerResumen, leerSucesos, limitesDeMes, type DetalleReporte, type FilaReporte } from './reportes-reglas';
+import { leerResumen, leerSucesos, limitesDeMes, mesDe, type DetalleReporte, type FilaReporte } from './reportes-reglas';
 
 export const MENSAJE_NO_EXISTE_REPORTE = 'No encontramos ese reporte.';
 
@@ -55,6 +55,28 @@ export async function listarReportes(sesion: SupabaseClient, slug: string, mes: 
     return { estado: 200, cuerpo: (data as FilaBase[]).map(armar) };
   } catch (e) {
     return fallo('listarReportes', e);
+  }
+}
+
+/** El último mes al que se puede llegar: el actual, o uno futuro si un celular con mala hora dejó un reporte ahí. */
+export async function topeDeMes(sesion: SupabaseClient, slug: string, mesActual: string): Promise<string> {
+  try {
+    const acceso = await comprobarAcceso(sesion, slug);
+    if (!acceso.ok) return mesActual;
+    const { data, error } = await sesion
+      .from('reportes')
+      .select('empezo')
+      .eq('parroquia_id', acceso.parroquiaId)
+      .gte('subido_en', hace12Meses())
+      .order('empezo', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    const ultimo = data ? mesDe(data.empezo as string) : null;
+    return ultimo !== null && ultimo > mesActual ? ultimo : mesActual;
+  } catch (e) {
+    fallo('topeDeMes', e);
+    return mesActual;
   }
 }
 
