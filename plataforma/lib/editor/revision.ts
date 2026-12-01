@@ -66,6 +66,25 @@ export function textoBloqueo(k: number): string {
   return `Corrige ${k} ${k === 1 ? 'problema' : 'problemas'} para poder publicar.`;
 }
 
+/** El mensaje junto al botón cuando no hay nada nuevo que publicar. */
+export const MENSAJE_SIN_CAMBIOS = 'No hay cambios nuevos para publicar.';
+
+/**
+ * No hay nada que publicar: ya hay una versión publicada, el borrador no tiene cambios y esa versión ya
+ * está en las pantallas. Si la última no llegó (o todavía no se sabe), se deja publicar: volver a publicar
+ * es la forma de reintentar el despliegue desde el editor.
+ */
+export function nadaQuePublicar(d: {
+  hayPublicada: boolean;
+  cambios: number;
+  ultima: number | null;
+  /** Versión que sirven las pantallas: `null` si no hay ninguna, `undefined` si aún no se comprobó. */
+  enPantallas: number | null | undefined;
+}): boolean {
+  if (!d.hayPublicada || d.cambios > 0 || d.ultima === null) return false;
+  return typeof d.enPantallas === 'number' && d.enPantallas >= d.ultima;
+}
+
 /** Review Focus 5: `reservar_version` cuenta desde `parroquias.ultima_version`, que puede tener huecos. */
 export function siguienteVersion(ultimaReservada: number | null, mayorPublicada: number | null): number {
   return Math.max(ultimaReservada ?? 0, mayorPublicada ?? 0) + 1;

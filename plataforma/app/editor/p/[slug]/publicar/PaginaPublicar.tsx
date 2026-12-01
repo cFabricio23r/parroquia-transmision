@@ -8,7 +8,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   LINKS_OBS_PUBLICAR,
   MENSAJE_DESACTIVADA_PUBLICAR,
+  MENSAJE_SIN_CAMBIOS,
   mensajeSinGuardar,
+  nadaQuePublicar,
   NOTA_VERSIONES,
   revisarParaPublicar,
   textoBloqueo,
@@ -114,8 +116,23 @@ export function PaginaPublicar() {
   const formularioSucio = Object.values(formularios).some((f) => f.sucio);
   const sinGuardar = guardado.estado !== 'guardado' || formularioSucio;
   const k = revision.errores.length;
-  // Prioridad (Decisión 21): desactivada, después sin guardar, después errores.
-  const bloqueo = datos.desactivada ? MENSAJE_DESACTIVADA_PUBLICAR : sinGuardar ? mensajeSinGuardar(guardado.estado, formularioSucio) : k > 0 ? textoBloqueo(k) : null;
+  // Sin cambios y con la última versión ya en las pantallas no hay nada que publicar (si no llegó, se deja reintentar).
+  const sinNada = nadaQuePublicar({
+    hayPublicada: !!datos.publicada,
+    cambios: cambios.reduce((n, c) => n + c.frases.length, 0),
+    ultima,
+    enPantallas,
+  });
+  // Prioridad (Decisión 21): desactivada, después sin guardar, después errores; al final, que no haya nada nuevo.
+  const bloqueo = datos.desactivada
+    ? MENSAJE_DESACTIVADA_PUBLICAR
+    : sinGuardar
+      ? mensajeSinGuardar(guardado.estado, formularioSucio)
+      : k > 0
+        ? textoBloqueo(k)
+        : sinNada
+          ? MENSAJE_SIN_CAMBIOS
+          : null;
 
   async function enviar(ruta: 'publicar' | 'restaurar', cuerpo?: object) {
     // aria-disabled no frena el clic: lo frena esto (y el botón no pierde el foco).

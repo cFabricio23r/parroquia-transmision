@@ -3,6 +3,8 @@ import type { EstadoSeccion, Problema } from '../../lib/editor/estados';
 import { LINKS_OBS } from '../../lib/editor/links-obs';
 import {
   LINKS_OBS_PUBLICAR,
+  MENSAJE_SIN_CAMBIOS,
+  nadaQuePublicar,
   NOTA_VERSIONES,
   revisarParaPublicar,
   siguienteVersion,
@@ -76,6 +78,22 @@ describe('revisión de F12', () => {
   it('textoBloqueo en singular y plural', () => {
     expect(textoBloqueo(1)).toBe('Corrige 1 problema para poder publicar.');
     expect(textoBloqueo(3)).toBe('Corrige 3 problemas para poder publicar.');
+  });
+
+  it('sin cambios nuevos y con la última versión ya en las pantallas, no hay nada que publicar', () => {
+    expect(MENSAJE_SIN_CAMBIOS).toBe('No hay cambios nuevos para publicar.');
+    expect(nadaQuePublicar({ hayPublicada: true, cambios: 0, ultima: 2, enPantallas: 2 })).toBe(true);
+    expect(nadaQuePublicar({ hayPublicada: true, cambios: 0, ultima: 2, enPantallas: 3 })).toBe(true);
+  });
+  it('se puede publicar si hay cambios, si es la primera versión o si la última no llegó a las pantallas', () => {
+    // Con cambios.
+    expect(nadaQuePublicar({ hayPublicada: true, cambios: 1, ultima: 2, enPantallas: 2 })).toBe(false);
+    // Primera versión: se publica todo.
+    expect(nadaQuePublicar({ hayPublicada: false, cambios: 0, ultima: null, enPantallas: null })).toBe(false);
+    // La última no llegó (o no se sabe todavía): publicar de nuevo es la forma de reintentar el despliegue.
+    expect(nadaQuePublicar({ hayPublicada: true, cambios: 0, ultima: 2, enPantallas: 1 })).toBe(false);
+    expect(nadaQuePublicar({ hayPublicada: true, cambios: 0, ultima: 2, enPantallas: null })).toBe(false);
+    expect(nadaQuePublicar({ hayPublicada: true, cambios: 0, ultima: 2, enPantallas: undefined })).toBe(false);
   });
 
   it('siguienteVersion cuenta desde la reservada o la mayor publicada (Review Focus 5)', () => {

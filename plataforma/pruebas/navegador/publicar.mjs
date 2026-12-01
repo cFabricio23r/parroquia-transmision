@@ -185,6 +185,13 @@ try {
   revisar(true, 'v1 lleva «En OBS ahora»');
   igual(await filaVersion(1).getByRole('button', { name: 'Volver a la versión 1' }).count(), 0, 'y no lleva «Volver a esta»');
   igual(await pagina.getByRole('button', { name: 'Comprobar de nuevo' }).count(), 0, 'ya llegó: no hay «Comprobar de nuevo»');
+  // Sin cambios nuevos y con la versión ya en las pantallas, no se puede publicar otra versión vacía.
+  igual(await boton().getAttribute('aria-disabled'), 'true', 'sin cambios y ya en las pantallas: el botón de publicar queda deshabilitado');
+  igual(await pagina.locator('#pv-publicar-bloqueo').textContent(), 'No hay cambios nuevos para publicar.', 'y dice «No hay cambios nuevos para publicar.»');
+  // `force`: Playwright no hace clic en un botón con aria-disabled; aquí se comprueba justo que el clic no publica.
+  await boton().click({ force: true });
+  await pagina.waitForTimeout(600);
+  igual(JSON.stringify(await numeros(P.id)), '[1]', 'tocarlo no publica: sigue solo la versión 1');
   // Revisión fix2: el botón desaparece al llegar la versión; el foco no se cae al <body>, va a la línea de estado.
   await pagina.waitForFunction(() => document.activeElement?.classList.contains('pv-publicar-estado'), null, { timeout: 5_000 }).catch(() => {});
   igual(
