@@ -16,7 +16,8 @@ import App from '../App';
 import { almacenAjustes } from './ajustes/almacen';
 import { avisarCambioDeAjustes, registrarAjustes } from './ajustes/descarga';
 import { borrarCopia, borrarCopias, descargarCopia, fijarOrientacion, limpiarTodo } from '../modules/transmisor';
-import { C, FUENTES } from './componentes/tema';
+import { FUENTES } from './componentes/tema';
+import { TemaProvider, useApariencia } from './componentes/temaApp';
 import { useZonas } from './componentes/useZonas';
 import { obtenerConfig } from './config/compilacion';
 import { registrarLimpiezaCapa } from './capa/limpieza';
@@ -102,6 +103,15 @@ function correrMomento(m: Momento): Promise<unknown> | void {
 }
 
 export default function Raiz() {
+  return (
+    <TemaProvider>
+      <Contenido />
+    </TemaProvider>
+  );
+}
+
+function Contenido() {
+  const { colores, tema } = useApariencia();
   const [fuentesListas, errorFuentes] = useFonts(FUENTES);
   const fuentes = fuentesListas || errorFuentes !== null;
   const estado = useSyncExternalStore(controlSesion.tienda.suscribir, controlSesion.tienda.obtener);
@@ -162,7 +172,7 @@ export default function Raiz() {
   const onCerrarSesion = useCallback(() => controlSesion.cerrarSesion(), []);
   const cerrarConConfirmacion = useCallback(() => confirmarCerrarSesion(() => void controlSesion.cerrarSesion()), []);
 
-  if (!fuentes) return <View style={estilos.raiz} />;
+  if (!fuentes) return <View style={[estilos.raiz, { backgroundColor: colores.fondo }]} />;
 
   if (enLista && estado.parroquia && config.ok) {
     return (
@@ -217,15 +227,16 @@ export default function Raiz() {
     <View
       style={[
         estilos.raiz,
+        { backgroundColor: colores.fondo },
         { paddingTop: zonas.top, paddingBottom: zonas.bottom, paddingLeft: zonas.left, paddingRight: zonas.right },
       ]}
     >
       {contenido}
-      <StatusBar style="light" />
+      <StatusBar style={tema === 'claro' ? 'dark' : 'light'} />
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  raiz: { flex: 1, backgroundColor: C.fondo },
+  raiz: { flex: 1 },
 });
