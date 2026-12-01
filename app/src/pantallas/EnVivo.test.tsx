@@ -40,7 +40,7 @@ describe('EnVivo', () => {
       mensaje: 'M',
       facebook: { verde: 'En vivo en X', ambar: ['No salió en Y. Avisa al coordinador.'] },
     });
-    for (const x of ['Sin internet', 'A', 'Caliente', 'B', 'M', 'En vivo en X', 'No salió en Y']) expect(texto).toContain(x);
+    for (const x of ['Sin internet', 'A', 'Caliente', 'M', 'No salió en Y']) expect(texto).toContain(x);
   });
 
   it('un aviso solo también se ve', async () => {
@@ -63,5 +63,26 @@ describe('EnVivo', () => {
 
   it('en pantalla completa no hay tira', async () => {
     expect((await mostrar({ completa: true })).botones).toHaveLength(0);
+  });
+});
+
+describe('EnVivo: con varios avisos', () => {
+  const tres = {
+    avisos: [
+      { id: 'senal' as const, nivel: 'ambar' as const, titulo: 'Señal débil', detalle: 'Detalle uno.' },
+      { id: 'calor' as const, nivel: 'rojo' as const, titulo: 'Muy caliente', detalle: 'Detalle dos.' },
+    ],
+    mensaje: 'M',
+    facebook: { verde: 'En vivo en X', ambar: [] },
+  };
+  it('lo rojo va primero y la línea verde cede su lugar', async () => {
+    const { texto } = await mostrar(tres);
+    expect(texto.indexOf('Muy caliente')).toBeLessThan(texto.indexOf('Señal débil'));
+    expect(texto).not.toContain('En vivo en X');
+  });
+  it('con tres o más, los ámbar van solo con el título; lo rojo, completo', async () => {
+    const { texto } = await mostrar(tres);
+    expect(texto).toContain('Detalle dos.');
+    expect(texto).not.toContain('Detalle uno.');
   });
 });

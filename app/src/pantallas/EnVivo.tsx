@@ -34,10 +34,11 @@ export default function EnVivo({ fase, escena, mensaje, avisos, facebook, onEsce
   const ambar = facebook?.ambar ?? [];
   // Un solo aviso va como en el tablero, entre los controles; con más, en una columna a su izquierda.
   const alto = !completa && zonaVista.height >= M.vistaAlto && fontScale <= 1.1;
-  const solo = alto && avisos.length + (mensaje ? 1 : 0) + ambar.length === 1;
+  const cuantos = avisos.length + (mensaje ? 1 : 0) + ambar.length;
+  const solo = alto && cuantos === 1;
   const cajas = (
     <>
-      <Avisos avisos={avisos} />
+      <Avisos avisos={avisos} cortos={cuantos >= 3} />
       {mensaje ? <CajaSobreVideo nivel="ambar" icono="alert" texto={mensaje} /> : null}
       {ambar.map((t) => (
         <CajaSobreVideo key={t} nivel="ambar" icono="facebook" texto={t} />
@@ -58,7 +59,8 @@ export default function EnVivo({ fase, escena, mensaje, avisos, facebook, onEsce
               {`ESCENA: ${nombreDe(escena).toUpperCase()}`}
             </Text>
           ) : null}
-          {facebook?.verde ? <CajaSobreVideo nivel="bien" icono="check" texto={facebook.verde} /> : null}
+          {/* Con varios avisos no entra todo: lo que pide atención va antes que lo que salió bien. */}
+          {facebook?.verde && (solo || cuantos < 2) ? <CajaSobreVideo nivel="bien" icono="check" texto={facebook.verde} /> : null}
           {solo ? null : cajas}
         </View>
         {solo ? <View style={estilos.solo}>{cajas}</View> : null}

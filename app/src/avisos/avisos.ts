@@ -60,15 +60,15 @@ export function avisosActivos(e: EntradaAvisos): Aviso[] {
   const muyCaliente =
     (numero(e.termico) && e.termico >= TERMICO_CRITICO) || (numero(e.temperatura) && e.temperatura >= TEMPERATURA_MUY_ALTA);
   if (muyCaliente) {
-    const detalle = 'Póngalo a la sombra, sin funda y en un cargador de pared.';
+    const detalle = 'Ponlo a la sombra, sin funda y en un cargador de pared.';
     r.push({
       id: 'calor',
       nivel: 'rojo',
       titulo: 'El celular está muy caliente',
-      detalle: e.calidad === '1080p' ? `${detalle} Pase a 720p en Ajustes.` : detalle,
+      detalle: e.calidad === '1080p' ? `${detalle} Pasa a 720p en Ajustes.` : detalle,
     });
   } else if (numero(e.temperatura) && e.temperatura >= TEMPERATURA_ALTA) {
-    r.push({ id: 'calor', nivel: 'ambar', titulo: 'El celular está caliente', detalle: 'Sáquelo del sol o quítele la funda.' });
+    r.push({ id: 'calor', nivel: 'ambar', titulo: 'El celular está caliente', detalle: 'Sácalo del sol o quítale la funda.' });
   }
   return r;
 }

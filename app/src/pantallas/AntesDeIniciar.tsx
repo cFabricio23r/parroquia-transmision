@@ -1,6 +1,7 @@
 // «Antes de iniciar» y «Empezando…» (tableros P-antes, P-antes-bateria y P-cuenta). La vista previa y el panel
 // los pone App, para que no se recarguen al cambiar de pantalla. La lista «Antes de salir al aire» tapa el panel,
 // que sigue montado; con «Ver» se quita para revisar o completar los datos sin volver a vertical.
+import { useLayoutEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TEXTOS_AJUSTES } from '../ajustes/origen';
@@ -64,6 +65,7 @@ interface Props {
 
 // Debajo de esto, sin cargador, la fila avisa (tablero P-antes-bateria). El aviso al aire sigue en 15 %.
 const BATERIA_JUSTA = 0.2;
+const DOBLE_TOQUE_MS = 800;
 
 // `falta` es una recomendación; `aviso` va en ámbar; `sin_dato` no cuenta en «n de m listos».
 type EstadoFila = 'bien' | 'falta' | 'aviso' | 'sin_dato';
@@ -115,6 +117,14 @@ export default function AntesDeIniciar(p: Props) {
   const t = useTema();
   const e = usarEstilos();
   const empezando = p.empezando === true;
+  // «Iniciar» y «Cancelar» comparten lugar: el segundo toque de un doble toque no cuenta.
+  const cambio = useRef({ empezando, en: -Infinity });
+  useLayoutEffect(() => {
+    if (cambio.current.empezando !== empezando) cambio.current = { empezando, en: Date.now() };
+  }, [empezando]);
+  const sinDobleToque = (hacer: () => void) => () => {
+    if (Date.now() - cambio.current.en >= DOBLE_TOQUE_MS) hacer();
+  };
   const puede = p.vista === 'lista' && p.claveLista === true;
   const motivo =
     p.vista === 'sin_permiso'
@@ -292,15 +302,16 @@ export default function AntesDeIniciar(p: Props) {
         <View style={e.pie}>
           {listaALaVista ? null : <Boton texto="Ver la lista" icono="arrowl" grande onPress={() => p.onDatos(false)} estilo={e.verLista} />}
           {empezando ? (
-            <Boton texto="Cancelar" etiqueta="Cancelar el inicio" icono="x" grande onPress={p.onCancelar} estilo={e.accion} />
+            <Boton key="cancelar" texto="Cancelar" etiqueta="Cancelar el inicio" icono="x" grande onPress={sinDobleToque(p.onCancelar)} estilo={e.accion} />
           ) : (
             <Boton
+              key="iniciar"
               variante="vivo"
               grande
               etiqueta="Iniciar transmisión"
               ayuda={puede ? 'Empieza con la escena Inicio' : motivo}
               desactivado={!puede}
-              onPress={p.onIniciar}
+              onPress={sinDobleToque(p.onIniciar)}
               estilo={e.accion}
             >
               <View style={e.iniciar}>

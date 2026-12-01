@@ -18,7 +18,7 @@ async function mostrar(extra: Partial<Props> = {}) {
     onCancelar: jest.fn(),
   };
   const raiz = createRoot();
-  await act(async () => {
+  const pintar = async (mas: Partial<Props> = {}) => act(async () => {
     raiz.render(
       <AntesDeIniciar
         vista="lista"
@@ -40,9 +40,11 @@ async function mostrar(extra: Partial<Props> = {}) {
         zonaPanel={ZONA}
         {...f}
         {...extra}
+        {...mas}
       />,
     );
   });
+  await pintar();
   const t: string[] = [];
   const ir = (n: unknown) => {
     if (typeof n === 'string') t.push(n);
@@ -52,7 +54,7 @@ async function mostrar(extra: Partial<Props> = {}) {
   const boton = (re: RegExp): TestInstance | undefined =>
     raiz.container.queryAll((i: TestInstance) => i.props.accessibilityRole === 'button' && re.test(String(i.props.accessibilityLabel)))[0];
   const tocar = (re: RegExp) => act(() => boton(re)!.props.onClick({}));
-  return { ...f, texto: t.join(' | '), boton, tocar };
+  return { ...f, texto: t.join(' | '), boton, tocar, pintar };
 }
 
 const tira = (x: Partial<NonNullable<Props['tira']>> = {}) => ({ principal: 'Parroquia Ciudad Arce', extras: null, paginas: 1, onCambiar: jest.fn(), ...x });
@@ -195,5 +197,30 @@ describe('AntesDeIniciar: caminos', () => {
     expect(boton(/^Iniciar transmisión$/)).toBeUndefined();
     tocar(/^Cancelar el inicio$/);
     expect(onCancelar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AntesDeIniciar: «Cancelar» está donde estaba «Iniciar transmisión»', () => {
+  afterEach(() => jest.restoreAllMocks());
+  it('un doble toque en Iniciar no cancela, y uno en Cancelar no inicia otra vez', async () => {
+    let ahora = 1000;
+    jest.spyOn(Date, 'now').mockImplementation(() => ahora);
+    const a = await mostrar();
+    await a.tocar(/^Iniciar transmisión$/);
+    expect(a.onIniciar).toHaveBeenCalledTimes(1);
+    await a.pintar({ empezando: true });
+    ahora += 300;
+    await a.tocar(/^Cancelar el inicio$/);
+    expect(a.onCancelar).not.toHaveBeenCalled();
+    ahora += 900;
+    await a.tocar(/^Cancelar el inicio$/);
+    expect(a.onCancelar).toHaveBeenCalledTimes(1);
+    await a.pintar();
+    ahora += 300;
+    await a.tocar(/^Iniciar transmisión$/);
+    expect(a.onIniciar).toHaveBeenCalledTimes(1);
+    ahora += 900;
+    await a.tocar(/^Iniciar transmisión$/);
+    expect(a.onIniciar).toHaveBeenCalledTimes(2);
   });
 });

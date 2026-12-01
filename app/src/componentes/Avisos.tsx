@@ -11,7 +11,7 @@ const D = TEMAS.oscuro;
 const ICONOS: Record<Aviso['id'], NombreIcono> = { senal: 'wifioff', sin_red: 'wifioff', bateria: 'battery', calor: 'alert' };
 
 /** La caja de un mensaje sobre el video. `rojo` se anuncia en el momento; lo demás, cuando se pueda. */
-export function CajaSobreVideo(p: { nivel: Aviso['nivel'] | 'bien' | 'neutro'; icono?: NombreIcono; titulo?: string; texto: string; children?: ReactNode }) {
+export function CajaSobreVideo(p: { nivel: Aviso['nivel'] | 'bien' | 'neutro'; icono?: NombreIcono; titulo?: string; texto: string; corto?: boolean; children?: ReactNode }) {
   const color = { rojo: D.peligro, ambar: SOBRE.avisoTexto, bien: D.bien, neutro: SOBRE.texto }[p.nivel];
   return (
     <View
@@ -20,17 +20,19 @@ export function CajaSobreVideo(p: { nivel: Aviso['nivel'] | 'bien' | 'neutro'; i
       accessibilityLiveRegion={p.nivel === 'rojo' ? 'assertive' : 'polite'}
     >
       {p.icono ? <Icono nombre={p.icono} color={color} /> : null}
-      <Text style={[estilos.texto, { color }]}>
+      <Text style={[estilos.texto, { color }]} accessibilityLabel={p.corto && p.titulo ? `${p.titulo}. ${p.texto}` : undefined}>
         {p.titulo ? <Text style={estilos.titulo}>{p.titulo}. </Text> : null}
-        {p.texto}
+        {p.corto && p.titulo ? null : p.texto}
       </Text>
       {p.children}
     </View>
   );
 }
 
-export default function Avisos({ avisos }: { avisos: Aviso[] }) {
-  return avisos.map((a) => <CajaSobreVideo key={a.id} nivel={a.nivel} icono={ICONOS[a.id]} titulo={a.titulo.replace(/[.…]+$/, '')} texto={a.detalle} />);
+/** Lo rojo primero. `cortos`: los ámbar van solo con el título (TalkBack lee todo). */
+export default function Avisos({ avisos, cortos = false }: { avisos: Aviso[]; cortos?: boolean }) {
+  const orden = [...avisos].sort((a, b) => Number(b.nivel === 'rojo') - Number(a.nivel === 'rojo'));
+  return orden.map((a) => <CajaSobreVideo key={a.id} corto={cortos && a.nivel === 'ambar'} nivel={a.nivel} icono={ICONOS[a.id]} titulo={a.titulo.replace(/[.…]+$/, '')} texto={a.detalle} />);
 }
 
 const estilos = StyleSheet.create({

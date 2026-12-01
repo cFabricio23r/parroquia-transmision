@@ -46,7 +46,7 @@ describe('avisosActivos', () => {
         id: 'calor',
         nivel: 'rojo',
         titulo: 'El celular está muy caliente',
-        detalle: 'Póngalo a la sombra, sin funda y en un cargador de pared.',
+        detalle: 'Ponlo a la sombra, sin funda y en un cargador de pared.',
       },
     ]);
   });
@@ -70,15 +70,15 @@ describe('avisosActivos', () => {
     expect(avisosActivos({ ...BIEN, temperatura: 44.9, termico: 3 })[0]).toMatchObject({ id: 'calor', nivel: 'ambar' });
   });
 
-  it('calor rojo en 1080p agrega «Pase a 720p en Ajustes.»', () => {
+  it('calor rojo en 1080p agrega «Pasa a 720p en Ajustes.»', () => {
     expect(avisosActivos({ ...BIEN, termico: 4, calidad: '1080p' })[0].detalle).toBe(
-      'Póngalo a la sombra, sin funda y en un cargador de pared. Pase a 720p en Ajustes.',
+      'Ponlo a la sombra, sin funda y en un cargador de pared. Pasa a 720p en Ajustes.',
     );
     expect(avisosActivos({ ...BIEN, temperatura: 45, calidad: '1080p' })[0].detalle).toBe(
-      'Póngalo a la sombra, sin funda y en un cargador de pared. Pase a 720p en Ajustes.',
+      'Ponlo a la sombra, sin funda y en un cargador de pared. Pasa a 720p en Ajustes.',
     );
     expect(avisosActivos({ ...BIEN, termico: 4, calidad: '720p' })[0].detalle).toBe(
-      'Póngalo a la sombra, sin funda y en un cargador de pared.',
+      'Ponlo a la sombra, sin funda y en un cargador de pared.',
     );
   });
 
@@ -90,7 +90,7 @@ describe('avisosActivos', () => {
 
   it('termico 2 con temperatura >= 42 da calor ámbar', () => {
     expect(avisosActivos({ ...BIEN, termico: 2, temperatura: 42 })).toEqual([
-      { id: 'calor', nivel: 'ambar', titulo: 'El celular está caliente', detalle: 'Sáquelo del sol o quítele la funda.' },
+      { id: 'calor', nivel: 'ambar', titulo: 'El celular está caliente', detalle: 'Sácalo del sol o quítale la funda.' },
     ]);
   });
 

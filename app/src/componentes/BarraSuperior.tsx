@@ -176,7 +176,7 @@ const usarEstilos = crearEstilos((t) =>
     estadoTexto: { fontFamily: F.semi, fontSize: 13, color: t.texto2 },
     encoge: { flexShrink: 1 },
     relleno: { flex: 1 },
-    datos: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    datos: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, overflow: 'hidden' },
     dato: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     datoTexto: { fontFamily: F.regular, fontSize: 12, color: t.suave, fontVariant: ['tabular-nums'] },
     datoFuerte: { fontFamily: F.semi, color: t.texto2 },

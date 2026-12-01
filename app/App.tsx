@@ -336,6 +336,7 @@ export default function App(p: {
   const [eleccionesFb, setEleccionesFb] = useState<string[] | null>(null);
   const [paginasAbiertas, setPaginasAbiertas] = useState(false);
   const [cerroFb, setCerroFb] = useState(false);
+  const sigueLaMisma = useRef(false);
   const [vivoFb, setVivoFb] = useState<VivoVisible | null>(null);
   useEffect(() => {
     setDestinosFb(null);
@@ -654,8 +655,9 @@ export default function App(p: {
     setMbps(null);
     setErrorSuperado(null);
     setAvisoServicio(null);
-    // Vacía los «ya salió» y pasa a los rótulos.
-    panelRef.current?.inyectar(SCRIPT_INICIAR_TRANSMISION);
+    // Vacía los «ya salió» y pasa a los rótulos; si es la misma Misa después de un corte, sigue donde iba.
+    panelRef.current?.inyectar(sigueLaMisma.current ? SCRIPT_IR_A_EN_VIVO : SCRIPT_INICIAR_TRANSMISION);
+    sigueLaMisma.current = false;
   };
   pantalla.abrirAjustes = () => {
     setClaveLista(false);
@@ -1126,7 +1128,10 @@ export default function App(p: {
         onIniciarNueva={() => {
           if (vista !== 'lista' || claveLista !== true) return;
           setCerroFb(false);
-          void orq.iniciar();
+          sigueLaMisma.current = true;
+          void orq.iniciar().finally(() => {
+            sigueLaMisma.current = false;
+          });
         }}
       />
       <ConfirmarTerminar
