@@ -23,6 +23,9 @@ import { obtenerConfig } from './config/compilacion';
 import { registrarLimpiezaCapa } from './capa/limpieza';
 import { avisarCambioDePaginas, registrarCopias } from './copias/copias';
 import { borrarElecciones, borrarEleccionesDe, registrarElecciones } from './facebook/elecciones';
+import { almacenReportes } from './reportes/almacen';
+import { subidaReportes } from './reportes/enApp';
+import { registrarReportes } from './reportes/subir';
 import { almacenSemana } from './semana/almacen';
 import { registrarSemana } from './semana/sincronizar';
 import { aHayRed } from './estado/red';
@@ -75,6 +78,9 @@ function contextoAhora(): Omit<ContextoSincronizar, 'momento'> | null {
     sigueElegida: () => controlSesion.tienda.obtener().parroquia?.id === parroquia.id,
   };
 }
+
+// La tarea 'reportes' va antes de 'semana': son pocos bytes y la bajada puede tardar.
+const reportes = registrarReportes(sincronizador, limpiezas, subidaReportes, almacenReportes);
 
 // La tarea 'semana' va después de las de 3a y 3c (plan 3b). Además corre sola 2 s después de un cambio y al volver
 // la red, con el mismo contexto.
@@ -173,7 +179,8 @@ function Contenido() {
     else if (controlAbrir.debeCorrer(parroquiaId)) correrMomento('abrir');
   }, [parroquiaId]);
 
-  // La red: si vuelve y 'abrir' todavía no corrió para esta entrada, corre ahora; si ya corrió, sube lo que quedó de la semana.
+  // La red: si vuelve y 'abrir' todavía no corrió para esta entrada, corre ahora; si ya corrió, sube lo que quedó de la semana y
+  // los reportes.
   useEffect(() => {
     let vigente = true;
     const alCambiar = (s: Network.NetworkState) => {
@@ -181,7 +188,10 @@ function Contenido() {
       hayRed = aHayRed(s);
       if (!vigente || !hayRed) return;
       if (controlAbrir.debeCorrer(parroquiaIdRef.current)) correrMomento('abrir');
-      else if (!habia && parroquiaIdRef.current !== null) sincronizarSemana();
+      else if (!habia && parroquiaIdRef.current !== null) {
+        reportes.ya();
+        sincronizarSemana();
+      }
     };
     Network.getNetworkStateAsync().then(alCambiar, () => undefined);
     const r = Network.addNetworkStateListener(alCambiar);
