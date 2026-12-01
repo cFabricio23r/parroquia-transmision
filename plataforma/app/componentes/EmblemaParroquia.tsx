@@ -9,19 +9,22 @@ import { Icono } from './Icono';
  * y en claro el de color; si solo hay uno, se ve en los dos modos sobre un fondo que lo deja leer.
  */
 export function EmblemaParroquia({ logo, tamano, grosor }: { logo?: LogoParroquia | null; tamano: number; grosor?: number }) {
-  const [fallo, setFallo] = useState(false);
-  if (fallo || !logo || (!logo.blanco && !logo.color)) return <Icono nombre="church" tamano={tamano} grosor={grosor} />;
-  const { blanco, color } = logo;
-  const alFallar = () => setFallo(true);
+  // Las direcciones que no cargaron: una firmada que se renueva vuelve a intentarse.
+  const [fallas, setFallas] = useState<readonly string[]>([]);
+  const sana = (src?: string | null) => (src && !fallas.includes(src) ? src : null);
+  const blanco = sana(logo?.blanco);
+  const color = sana(logo?.color);
+  if (!blanco && !color) return <Icono nombre="church" tamano={tamano} grosor={grosor} />;
+  const alFallar = (src: string) => setFallas((f) => (f.includes(src) ? f : [...f, src]));
   // El ref cubre una imagen que falló antes de que cargara el JavaScript.
-  const revisar = (img: HTMLImageElement | null) => {
-    if (img?.complete && img.naturalWidth === 0) setFallo(true);
+  const revisar = (src: string) => (img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth === 0) alFallar(src);
   };
   // Decorativo: el nombre va al lado.
   return (
     <>
-      {blanco && <img ref={revisar} src={blanco} alt="" onError={alFallar} className={color ? 'pv-logo-oscuro' : 'pv-logo-solo-blanco'} />}
-      {color && <img ref={revisar} src={color} alt="" onError={alFallar} className={blanco ? 'pv-logo-claro' : 'pv-logo-solo-color'} />}
+      {blanco && <img ref={revisar(blanco)} src={blanco} alt="" onError={() => alFallar(blanco)} className={color ? 'pv-logo-oscuro' : 'pv-logo-solo-blanco'} />}
+      {color && <img ref={revisar(color)} src={color} alt="" onError={() => alFallar(color)} className={blanco ? 'pv-logo-claro' : 'pv-logo-solo-color'} />}
     </>
   );
 }

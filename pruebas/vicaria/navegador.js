@@ -3867,6 +3867,15 @@ async function casoDiseno2() {
     await p.click(`.rot[data-rotulo="${salmo}"]`);
     igual(await p.evaluate(() => document.activeElement.id), 'rot-' + salmo + '-t', 'un rótulo sin texto lleva a su campo');
     igual(await pedidosCamara(), 2, 'sin pedir Cámara');
+    await p.evaluate(() => verEleccion(true));
+    await p.click('#tab-vivo');
+    await p.click(`.rot[data-rotulo="${salmo}"]`);
+    igual(await p.evaluate(() => document.activeElement.id), 'rot-' + salmo + '-t', 'y también si estaba eligiendo el tipo');
+    await p.evaluate(() => { fijarEscenaApp('camara'); document.activeElement.blur(); });
+    await p.click('#tab-vivo');
+    await p.keyboard.press(String(await p.evaluate((id) => usos().findIndex((u) => u.id === id) + 1, salmo)));
+    igual(await alAire(), 'ninguno', 'el número del teclado tampoco muestra uno sin texto');
+    await p.evaluate(() => fijarEscenaApp('inicio'));
     await p.click('#tab-camara');
     await p.click('[data-switch="mostrarLogo"]');
     igual(await pedidosCamara(), 3, 'lo de la hoja Cámara lleva la vista a Cámara');

@@ -76,14 +76,17 @@ function iniciarDiseno2() {
     const propioDe = idCampo(uso.id, 't');
     const campo = faltas().some((f) => f.campo === propioDe) || uso.base !== 'lugar' || !tipoDe(s).datos.includes('lugar') ? propioDe : DATOS.lugar.campo;
     abrir('preparar');
+    verEleccion(false);   // si estaba eligiendo el tipo, los campos estaban escondidos
     const el = $(campo);
     if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
   }
+  const alternarDeSiempre = alternar;
+  alternar = (id) => tocar(id);   // también los números del teclado
   function tocar(id) {
     const uso = usos().find((u) => u.id === id);
-    if (!ensayo() || !uso) { alternar(id); return; }
+    if (!ensayo() || !uso) { alternarDeSiempre(id); return; }
     if (!conTexto(uso)) { irAlCampo(uso); return; }
-    if (!rotulosBloqueados()) { alternar(id); return; }
+    if (!rotulosBloqueados()) { alternarDeSiempre(id); return; }
     olvidarPendiente();
     pendiente = id;
     pendienteT = setTimeout(olvidarPendiente, 3000);

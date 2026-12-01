@@ -330,9 +330,11 @@ export default function Ajustes({ slug, onVolver, conPatrono = true, onTransicio
     if (!puedeGuardar(carga)) return;
     const p = cola.current.then(op).then(
       (x) => {
-        if (!vivo.current) return;
-        setFallaGuardar(false);
-        setE(x);
+        if (vivo.current) {
+          setFallaGuardar(false);
+          setE(x);
+        }
+        // Aunque ya se haya salido de Ajustes: lo guardado tiene que aplicarse.
         alTerminar?.(x);
       },
       () => {
@@ -620,7 +622,7 @@ export default function Ajustes({ slug, onVolver, conPatrono = true, onTransicio
                   (x) => onTransicion?.(x.transicion ?? null),
                 )
               }
-              onVer={onVerTransicion}
+              onVer={onVerTransicion && (() => void cola.current.then(onVerTransicion))}
             />
             <Tarjeta titulo="APARIENCIA">
               <Segmentado

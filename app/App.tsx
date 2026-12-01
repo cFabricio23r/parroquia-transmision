@@ -242,6 +242,8 @@ export default function App(p: {
 
   // Preparar (vertical) o Antes de iniciar (horizontal): «Listo» y «‹ Volver a preparar» (Tarea 9c).
   const [listoParaIniciar, setListoParaIniciar] = useState(false);
+  const listoRef = useRef(listoParaIniciar);
+  listoRef.current = listoParaIniciar;
   const faseAnterior = useRef(estado.fase);
   useEffect(() => {
     const antes = faseAnterior.current;
@@ -862,6 +864,8 @@ export default function App(p: {
   useEffect(() => () => clearTimeout(esperaTransicion.current), []);
   const verTransicion = useCallback(() => {
     setEnAjustes(false);
+    // Desde Antes de iniciar la capa está en Cámara: se sigue ahí, para que el cambio que se ve sea uno solo.
+    if (listoRef.current) setEscenaPrevia('camara');
     setListoParaIniciar(false);
     void prepararRef.current(false);
     clearTimeout(esperaTransicion.current);

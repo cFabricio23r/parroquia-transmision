@@ -226,6 +226,8 @@ object Capa {
   }
 
   private fun liberarEnPrincipal() {
+    // Un aviso de dibujo que llegue tarde (fuera de `h`) ya no encuentra su transición.
+    generacion++
     h.removeCallbacksAndMessages(null)
     filtro?.soltarOyentes()
     filtro = null
@@ -395,7 +397,7 @@ object Capa {
     nueva.visibility = View.VISIBLE
     var siguio = false
     val seguir = fun() {
-      if (siguio || gen != generacion) return
+      if (siguio || gen != generacion || destino != d) return
       siguio = true
       if (fundido) fundir(gen, d, dura) else mostrarSinPagina(gen, d)
     }
