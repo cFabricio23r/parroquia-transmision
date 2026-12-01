@@ -355,6 +355,25 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
 :root:not(.modo-app) dialog p{font-size:12.5px}
 :root:not(.modo-app) .guardado{background:#1E8528;font-weight:600;padding:4px 8px;border-radius:4px;font-size:11px}
 </style>
+<script>
+/* Diseño nuevo de la columna: solo con ?modo=app&diseno=2 (la app nueva). Sin eso, panel-diseno2.* ni se piden y todo
+   queda igual. Su hoja reemplaza a la de arriba; si algo falla, quitarDiseno2() vuelve al panel de siempre. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (q.get('modo') !== 'app' || q.get('diseno') !== '2') return;
+  var raiz = document.documentElement, estilo = document.querySelector('style');
+  raiz.classList.add('diseno-2');
+  raiz.dataset.tema = q.get('tema') === 'claro' ? 'claro' : 'oscuro';
+  estilo.media = 'not all';
+  window.quitarDiseno2 = function () {
+    raiz.classList.remove('diseno-2', 'd2-listo');
+    estilo.media = '';
+    var hoja = document.getElementById('hoja-diseno2');
+    if (hoja) hoja.remove();
+  };
+  document.write('<link rel="stylesheet" id="hoja-diseno2" href="panel-diseno2.css">');
+})();
+</script>
 </head>
 <body>
 
@@ -1549,6 +1568,9 @@ iniciarSincronizacionGuardadas({
   enVivo: () => $('hoja-vivo').classList.contains('activa')   // sin sincronización periódica con En vivo abierta
 });
 pintarSesion();
+</script>
+<script>
+if (document.documentElement.classList.contains('diseno-2')) document.write('<script src="panel-diseno2.js" onerror="quitarDiseno2()"><\/script>');
 </script>
 </body>
 </html>

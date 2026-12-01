@@ -3713,6 +3713,169 @@ async function casoModoAppSinAnimaciones() {
   await ctx.close();
 }
 
+/* La columna de la app nueva (modo=app&diseno=2). */
+async function casoDiseno2() {
+  console.log('Columna de la app nueva (diseno=2)');
+  const ESTADO = `pev_${CA}_estado_v1`, SALIDOS = `pev_${CA}_salidos_v1`;
+  const lleno = { tipo: 'dominical', celebrante: 'Pbro. Edgardo Reyes', lectura1: 'Isaías 63', salmoNum: 'Salmo 79', salmoResp: 'Oh Dios, restáuranos',
+    lectura2: '1 Corintios 1', evangelio: 'Marcos 13', duracionSeg: 0 };
+  const abrirPanel = async (query, { estado = lleno, ancho = 358, alto = 322, antes, salidos } = {}) => {
+    const ctx = await nuevoContexto();
+    const pedidos = [];
+    const p = await abrir(ctx, `/${CA}/panel.html${query}`, ancho, alto, async (pg) => {
+      pg.on('request', (q) => pedidos.push(q.url()));
+      await pg.addInitScript(([k, e, ks, t]) => {
+        window.__mensajes = [];
+        window.ReactNativeWebView = { postMessage: (m) => window.__mensajes.push(m) };
+        if (sessionStorage.getItem('listo')) return;
+        sessionStorage.setItem('listo', '1');
+        localStorage.setItem(k, JSON.stringify(e));
+        if (t) localStorage.setItem(ks, t);
+      }, [ESTADO, estado, SALIDOS, salidos || '']);
+      if (antes) await antes(pg);
+    });
+    await p.waitForTimeout(600);
+    return { ctx, p, pedidos };
+  };
+  const NUEVO = '?modo=app&diseno=2&tema=oscuro';
+  const cuenta = (p) => texto(p, '#rotulos-cuenta');
+  const alVivo = (p) => p.evaluate(() => { iniciarTransmisionApp(); fijarEscenaApp('camara'); });
+
+  // Sin diseno=2 no se pide ni existe nada nuevo.
+  for (const q of ['', '?modo=app', '?diseno=2&tema=claro', '?modo=app&diseno=1']) {
+    const { ctx, p, pedidos } = await abrirPanel(q);
+    igual(pedidos.filter((u) => /panel-diseno2|hanken/.test(u)).length, 0, `panel.html${q}: no pide los archivos nuevos`);
+    igual(await p.evaluate(() => [typeof window.fijarTemaApp, typeof window.iniciarTransmisionApp, document.documentElement.classList.contains('diseno-2'), !!document.getElementById('tab-camara')].join()),
+      'undefined,undefined,false,false', `panel.html${q}: el panel es el de siempre`);
+    await ctx.close();
+  }
+
+  // Fuera del aire: «Transmisión de hoy» y los datos.
+  {
+    const { ctx, p, pedidos } = await abrirPanel(NUEVO, { estado: { ...lleno, salmoResp: '' }, ancho: 366, alto: 420 });
+    revisar(pedidos.some((u) => /\/panel-diseno2\.css$/.test(u)) && pedidos.some((u) => /\/panel-diseno2\.js$/.test(u)), 'con diseno=2 se piden la hoja y el script');
+    igual(await p.isVisible('.pestanas'), false, 'fuera del aire no se ve el selector de arriba');
+    igual(await texto(p, '#chip-faltas'), 'Falta 1 dato', 'la tarjeta de hoy dice lo que falta');
+    revisar(/^\d+ de \d+ listos$/.test(await texto(p, '#hoy-rotulos')), 'la tarjeta de hoy cuenta los rótulos listos');
+    revisar(!/facebook/i.test(await p.innerText('.hoy')), 'la tarjeta de hoy no habla de Facebook');
+    await p.click('#revision a');
+    igual(await p.evaluate(() => (document.activeElement.dataset.k || document.activeElement.id) + '|' + document.activeElement.value), 'rot-salmo-t|', 'la fila ámbar lleva al campo vacío');
+    const todo = await p.innerText('body');
+    const voseo = todo.match(/(?:podés|revisá|apretá|dejás|Escribí|Borrá|Pedísela|Cambialo|Entrá|Probá|usted)(?![\wáéíóú])/i);
+    igual(voseo && voseo[0], null, 'los textos hablan de tú');
+    await ctx.close();
+  }
+
+  // En vivo: grilla, salidos, siguiente y fin de la lista.
+  {
+    const { ctx, p } = await abrirPanel(NUEVO);
+    await p.evaluate(() => iniciarTransmisionApp());
+    igual((await p.locator('.pestanas [role="tab"]').allInnerTexts()).map((x) => x.trim()).join('|'), 'Rótulos|Cámara|Datos', 'el selector dice Rótulos, Cámara y Datos');
+    revisar(await p.isVisible('#nota-escena'), 'fuera de Cámara se ve el aviso');
+    await p.click('#ir-a-camara');
+    igual(await p.evaluate(() => window.__mensajes.filter((m) => /"escena"/.test(m) && /"tipo":"escena"/.test(m)).join()), '{"tipo":"escena","escena":"camara"}', '«Ir a Cámara» avisa a la app');
+    await p.evaluate(() => fijarEscenaApp('camara'));
+    igual(await p.isVisible('#nota-escena'), false, 'en Cámara no hay aviso');
+    const total = await p.evaluate(() => usos().length);
+    igual(await cuenta(p), `0 de ${total}`, 'al empezar no salió ninguno');
+    igual(await p.locator('.rot.next .est').innerText(), 'SIGUE', 'el primero dice SIGUE');
+    await p.click('#siguiente');
+    igual(await cuenta(p), `1 de ${total}`, '«Siguiente» marca el que sale');
+    revisar(/^AL AIRE/.test(await p.locator('.rot.air .est').innerText()), 'el visible dice AL AIRE');
+    revisar(/al aire/.test(await p.locator('.rot.air').getAttribute('aria-label')), 'y lo dice su nombre para TalkBack');
+    const tercero = await p.evaluate(() => usos()[2].id);
+    await p.click(`.rot[data-rotulo="${tercero}"]`);
+    igual(await cuenta(p), `2 de ${total}`, 'tocar un rótulo también lo marca');
+    igual(await p.locator('.rot.done svg').count(), 1, 'el que ya salió lleva ✓');
+    await p.click('#ocultar');
+    igual(await cuenta(p), `2 de ${total}`, 'ocultar no borra los ✓');
+    await p.reload(); await p.waitForTimeout(600);
+    igual(await cuenta(p), `2 de ${total}`, 'recargar a mitad de misa conserva los ✓');
+    igual(await p.evaluate((k) => 'salidos' in JSON.parse(localStorage.getItem(k)), ESTADO), false, 'los salidos no van en el estado del panel');
+    await p.evaluate(() => { fijarEscenaApp('camara'); document.getElementById('tab-vivo').click(); });
+    for (let i = 0; i < total + 2 && await p.isEnabled('#siguiente'); i++) await p.click('#siguiente');
+    igual(await p.innerText('#sig-nom'), 'Fin de la lista', 'después del último: Fin de la lista');
+    igual(await p.isDisabled('#siguiente'), true, 'y el botón queda apagado');
+
+    await p.click('#ocultar');
+    await p.evaluate(() => iniciarTransmisionApp());
+    igual(await cuenta(p), `0 de ${total}`, 'una transmisión nueva olvida los ✓');
+    await p.click('#siguiente'); await p.click('#ocultar');
+    igual(await cuenta(p), `1 de ${total}`, '(vuelve a marcar)');
+    await p.evaluate((k) => {
+      const t = localStorage.getItem(k);
+      window.dispatchEvent(new StorageEvent('storage', { key: k, newValue: t }));
+    }, ESTADO);
+    await p.waitForTimeout(500);
+    igual(await cuenta(p), `0 de ${total}`, '«usar» otra transmisión desde la app olvida los ✓');
+    await p.click('#siguiente'); await p.click('#ocultar');
+    await p.evaluate(() => irAPrepararApp());
+    await p.click('#cambiar-tipo'); await p.click('[data-tipo="horasanta"]'); await p.click('#continuar');
+    await p.evaluate(() => { document.getElementById('tab-vivo').click(); });
+    revisar(/^0 de /.test(await cuenta(p)), 'cambiar el tipo olvida los ✓');
+    await ctx.close();
+  }
+  for (const malo of ['{', '{"tipo":"otro","ids":["x"]}', '[1]']) {
+    const { ctx, p } = await abrirPanel(NUEVO, { salidos: malo });
+    revisar(/^0 de /.test(await cuenta(p)), 'salidos corruptos = vacío: ' + malo);
+    await ctx.close();
+  }
+
+  // Modo claro y oscuro sin recargar; un valor raro no cambia nada.
+  {
+    const { ctx, p } = await abrirPanel(NUEVO);
+    const fondo = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const oscuro = await fondo();
+    await p.evaluate(() => { window.__misma = 1; fijarTemaApp('claro'); fijarTemaApp('rosado'); });
+    revisar(await fondo() !== oscuro, 'fijarTemaApp cambia el fondo');
+    igual(await p.evaluate(() => document.documentElement.dataset.tema + window.__misma), 'claro1', 'sin recargar, y un valor raro no hace nada');
+    await ctx.close();
+  }
+
+  // Medidas: 300 y 358 de ancho, en las tres hojas.
+  for (const tema of ['oscuro', 'claro']) for (const ancho of [300, 358]) {
+    const { ctx, p } = await abrirPanel(`?modo=app&diseno=2&tema=${tema}`, { ancho });
+    await alVivo(p);
+    for (const hoja of ['tab-vivo', 'tab-camara', 'tab-preparar']) {
+      await p.click('#' + hoja);
+      if (hoja === 'tab-camara') {
+        igual(await p.locator('#duracion button:visible').count(), 4, `${tema} ${ancho}: ocultar solo tiene 4 opciones`);
+      }
+      const r = await p.evaluate(() => {
+        const ancho = document.documentElement.clientWidth;
+        const visible = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+        const chicos = [...document.querySelectorAll('button, a[href], summary, select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])')]
+          .filter(visible).filter((e) => e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5)
+          .map((e) => (e.id || e.className || e.textContent).slice(0, 30) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height));
+        const salen = [...document.querySelectorAll('body *')].filter(visible).filter((e) => !e.closest('svg') && !e.classList.contains('solo-voz') && e.getBoundingClientRect().right > ancho + 1).map((e) => e.id || e.className);
+        const letra = [...document.querySelectorAll('body *')].filter(visible)
+          .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim()) && !e.classList.contains('solo-voz') && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.id || e.className);
+        return { chicos, salen, letra, scroll: document.documentElement.scrollWidth <= ancho };
+      });
+      igual(r.chicos.join(', '), '', `${tema} ${ancho} ${hoja}: controles de 44 o más`);
+      igual(r.salen.join(', '), '', `${tema} ${ancho} ${hoja}: nada se sale`);
+      igual(r.letra.join(', '), '', `${tema} ${ancho} ${hoja}: letra de 11 o más`);
+      revisar(r.scroll, `${tema} ${ancho} ${hoja}: sin barra de lado`);
+    }
+    await p.click('#tab-vivo');
+    const caja = await p.locator('#siguiente').boundingBox();
+    revisar(caja.y + caja.height <= 322, `${tema} ${ancho}: «Siguiente» queda fijo a la vista`);
+    await captura(p, `diseno2_${tema}_${ancho}`);
+    await ctx.close();
+  }
+
+  // Si la hoja o el script no llegan (una copia vieja), se ve el panel de siempre.
+  for (const falta of ['css', 'js']) {
+    const { ctx, p } = await abrirPanel(NUEVO, { antes: (pg) => pg.route('**/panel-diseno2.' + falta, (r) => r.fulfill({ status: 404, body: 'no' })) });
+    await p.waitForTimeout(300);
+    igual(await p.evaluate(() => document.documentElement.classList.contains('diseno-2') + '|' + document.querySelector('style').media + '|' + !!document.getElementById('hoja-diseno2')),
+      'false||false', `sin panel-diseno2.${falta} queda el panel de siempre`);
+    await p.click('#tab-vivo');
+    revisar(await p.isVisible('#siguiente'), `sin panel-diseno2.${falta}: los rótulos se pueden usar`);
+    await ctx.close();
+  }
+}
+
 (async () => {
   const servidor = crearServidor();
   await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
@@ -3721,7 +3884,7 @@ async function casoModoAppSinAnimaciones() {
   // --solo=casoX corre solo ese caso (para trabajar en él); la corrida completa es sin la marca
   const solo = (process.argv.find((a) => a.startsWith('--solo=')) || '').slice(7);
   if (solo) {
-    const casos = { casoClasicoIgual, casoPantallasIgual, casoEstiloPantallas, casoEncuadre, casoRotulosDisenos, casoRotulosLugares, casoTipografiasNuevas, casoRevisionFinal, casoPantallasRediseno, casoLineaBase, casoDisenoDatos, casoDisenoFondo, casoDisenoColores, casoDisenoRotulo, casoDisenoProduccion, casoFaltasIguales, casoMisasListas, casoSemanaPanel, casoTransicion, casoLetraPorPantalla, casoModoAppSinAnimaciones, casoTitulosCamara, casoFieles };
+    const casos = { casoClasicoIgual, casoPantallasIgual, casoEstiloPantallas, casoEncuadre, casoRotulosDisenos, casoRotulosLugares, casoTipografiasNuevas, casoRevisionFinal, casoPantallasRediseno, casoLineaBase, casoDisenoDatos, casoDisenoFondo, casoDisenoColores, casoDisenoRotulo, casoDisenoProduccion, casoFaltasIguales, casoMisasListas, casoSemanaPanel, casoTransicion, casoLetraPorPantalla, casoModoAppSinAnimaciones, casoTitulosCamara, casoFieles, casoDiseno2 };
     try { await casos[solo](); } catch (e) { console.log('  ✘ la prueba se interrumpió: ' + (e && e.stack || e)); fallos++; }
     await browser.close(); servidor.close();
     console.log('\n(solo ' + solo + ') ' + (fallos + errores.length ? (fallos + errores.length) + ' fallo(s): ' + errores.join(' / ') : 'bien'));
@@ -3777,6 +3940,7 @@ async function casoModoAppSinAnimaciones() {
     await casoTitulosCamara();
     await casoFieles();
     await casoModoAppSinAnimaciones();
+    await casoDiseno2();
     if (!process.argv.includes('--sin-comparacion')) await comparacion();
   } catch (e) {
     console.log('  ✘ la prueba se interrumpió: ' + (e && e.stack || e));

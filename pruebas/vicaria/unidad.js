@@ -4689,6 +4689,56 @@ grupo('semana en el panel', () => {
   });
 });
 
+grupo('panel-diseno2: rótulos que ya salieron y textos', () => {
+  const c = cargar(['panel-diseno2.js']);   // sin la clase diseno-2 no empieza nada
+  const ids = (texto, tipo) => Array.from(c.salidosDeTexto(texto, tipo));
+  const lista = ['a', 'b', 'c'].map((id) => ({ id }));
+  const sigue = (base, salidos) => { const u = c.siguienteSinSalir(lista, base, salidos); return u && u.id; };
+
+  prueba('lo guardado vuelve tal cual, en orden', () => {
+    assert.deepEqual(ids('{"tipo":"dominical","ids":["b","a"]}', 'dominical'), ['b', 'a']);
+  });
+  prueba('lo corrupto o de otro tipo es vacío', () => {
+    for (const t of [null, '', '{', 'null', '1', '[]', '{}', '{"tipo":"dominical"}', '{"tipo":"dominical","ids":"a"}', '{"tipo":"novena","ids":["a"]}']) {
+      assert.deepEqual(ids(t, 'dominical'), [], String(t));
+    }
+  });
+  prueba('quita repetidos y lo que no es texto', () => {
+    assert.deepEqual(ids('{"tipo":"x","ids":["a","a",1,null,"","b",{}]}', 'x'), ['a', 'b']);
+  });
+  prueba('el que sale queda de último, una sola vez', () => {
+    assert.deepEqual(Array.from(c.sumarSalido(['a', 'b'], 'a')), ['b', 'a']);
+    assert.deepEqual(Array.from(c.sumarSalido([], 'a')), ['a']);
+  });
+  prueba('el siguiente salta los que ya salieron y después del último no hay', () => {
+    assert.equal(sigue(null, []), 'a');
+    assert.equal(sigue('a', ['a']), 'b');
+    assert.equal(sigue('a', ['a', 'b']), 'c');
+    assert.equal(sigue('c', ['c']), null);
+    assert.equal(sigue('b', ['b', 'c']), null);
+    assert.equal(c.siguienteSinSalir([], null, []), null);
+  });
+  prueba('los textos pasan a tú', () => {
+    assert.equal(c.textoDeTu('Entrá y revisá'), 'Entra y revisa');
+    assert.equal(c.textoDeTu('Lectura 1'), 'Lectura 1');
+  });
+  prueba('vercel.json sirve la hoja, el script y la letra desde la raíz', () => {
+    const { compilarPatron, emparejar } = require('../../herramientas/servidor-vicaria');
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const raiz = path.join(__dirname, '..', '..', 'vicaria');
+    const { rewrites } = JSON.parse(fs.readFileSync(path.join(raiz, 'vercel.json'), 'utf8'));
+    for (const a of ['panel-diseno2.css', 'panel-diseno2.js', 'fuentes/hanken-grotesk-latin-600-normal.woff2']) {
+      const ruta = '/ciudad-arce/' + a;
+      const r = rewrites.find((x) => emparejar(compilarPatron(x.source), ruta));
+      assert.ok(r, a);
+      const m = emparejar(compilarPatron(r.source), ruta);
+      assert.equal(r.destination.replace(/:(\w+)/g, (_, k) => m[k]), '/' + a);
+      assert.ok(fs.existsSync(path.join(raiz, a)), a);
+    }
+  });
+});
+
 /* ---------- Resultado ---------- */
 cola.then(() => {
   console.log('\n' + (total - fallos) + '/' + total + ' pruebas pasan');
