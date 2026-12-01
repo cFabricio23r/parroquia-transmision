@@ -3341,14 +3341,64 @@ grupo('semana: sincronizar', () => {
     const orden = f.pedidos.map((p) => p.metodo);
     assert.ok(orden.lastIndexOf('PATCH') < orden.indexOf('GET', orden.indexOf('PATCH')), 'baja al final');
   });
-  prueba('una nueva se crea una vez, con su id, y después se edita', async () => {
+  prueba('una nueva que ya estaba creada se manda igual, con su id, y después se edita', async () => {
     const f = nubeFalsa();
     const c = nuevo(f, conPend(pend('a', { nueva: true })));
     assert.equal(await c.sincronizarSemana(), 'ok');
-    assert.deepEqual(f.escrituras.map((e) => [e.metodo, e.prefer]), [['POST', 'resolution=ignore-duplicates,return=minimal'], ['PATCH', 'return=representation']]);
+    assert.deepEqual(f.escrituras.map((e) => [e.metodo, e.prefer]), [['POST', 'resolution=ignore-duplicates,return=representation'], ['PATCH', 'return=representation']]);
     assert.equal(f.escrituras[0].cuerpo[0].id, 'a');
     assert.equal(f.escrituras[0].cuerpo[0].actualizado_desde, 'web');
     assert.deepEqual(cola(c), []);
+  });
+  prueba('recién creada no hace falta editarla; lo cambiado mientras tanto sube con una hora posterior a la de la base', async () => {
+    let c;
+    // El reloj de la PC atrasa: para la base, el cambio sería anterior a la creación y lo descartaría.
+    const f = nubeFalsa((m) => {
+      if (m !== 'POST') return null;
+      c.__almacen[KEY_PEND] = JSON.stringify([pend('a', { nueva: true, datos: { celebrante: 'Otro' }, editadoEn: '2026-12-06T10:00:03.000Z' })]);
+      return { status: 201, cuerpo: [{ actualizado_en: '2026-12-06T10:05:00.000000+00:00' }] };
+    });
+    c = nuevo(f, conPend(pend('a', { nueva: true })));
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.deepEqual(f.escrituras.map((e) => e.metodo), ['POST']);
+    assert.equal(await c.sincronizarSemana(), 'ok');
+    assert.deepEqual(f.escrituras.map((e) => e.metodo), ['POST', 'PATCH']);
+    assert.equal(f.escrituras[1].cuerpo.datos.celebrante, 'Otro');
+    assert.equal(f.escrituras[1].cuerpo.actualizado_en, '2026-12-06T10:05:00.001Z');
+    assert.deepEqual(cola(c), []);
+  });
+  prueba('un cambio queda después de lo ya bajado, aunque el reloj atrase', async () => {
+    const fila = { id: 'a', clave: 'unica:a', fecha: '2026-12-06', hora: '19:00', tipo: 'dominical', datos: {}, origen: 'unica', actualizado_en: '2099-01-01T00:00:00.123456+00:00' };
+    const c = nuevo(nubeFalsa(), conS({
+      [KEY]: JSON.stringify({ bajadaEn: 'x', fijas: [], series: [], transmisiones: [fila] }),
+      [KEY_USO]: JSON.stringify({ clave: 'unica:a', fecha: '2026-12-06', hora: '19:00', tipo: 'dominical', origen: 'unica', firma: '' })
+    }));
+    assert.equal(c.anotarCambioPanel({ tipo: 'dominical', celebrante: 'P. Nuevo' }), 'guardado');
+    assert.equal(cola(c)[0].editadoEn, '2099-01-01T00:00:00.124Z');
+  });
+  prueba('sin filas porque la cuenta ya no puede: corta, y la cola queda', async () => {
+    const f = nubeFalsa((m) => (m === 'PATCH' ? { status: 200, cuerpo: [] } : null));
+    let n = 0;
+    f.lectura = (url) => (url.includes('/parroquias') && n++ > 0 ? { status: 200, cuerpo: [] } : null);
+    const c = nuevo(f, conPend(pend('a')));
+    assert.equal(await c.sincronizarSemana(), 'sesion-cerrada');
+    assert.deepEqual(cola(c), [pend('a')]);
+  });
+  prueba('rechazada y el día ya no está en la semana: se suelta y se dice una vez; si está, queda lo escrito', async () => {
+    const uso = JSON.stringify({ clave: 'fija:f1:2026-12-07', fecha: '2026-12-07', hora: '19:00', tipo: 'dominical', origen: 'fija', fijaId: 'f1', firma: 'x' });
+    const armar = (fijas) => nuevo(nubeFalsa(), Object.assign(conPend(deFija({ rechazado: true })), {
+      [KEY_USO]: uso, [KEY]: JSON.stringify({ bajadaEn: 'x', fijas, series: [], transmisiones: [] })
+    }));
+    const c = armar([]);
+    assert.equal(c.estadoActualizadoPanel(c.leerSemanaPanel(), { tipo: 'dominical' }), null);
+    assert.equal(c.leerEnUsoPanel(), null);
+    assert.deepEqual(cola(c), []);
+    assert.equal(c.semanaSoltadaPanel(), true);
+    assert.equal(c.semanaSoltadaPanel(), false);
+    const d = armar([{ id: 'f1', dia_semana: 1, hora: '19:00', tipo: 'dominical', datos: {}, activa: true }]);
+    assert.equal(d.estadoActualizadoPanel(d.leerSemanaPanel(), { tipo: 'dominical' }), null);
+    assert.equal(d.leerEnUsoPanel().clave, 'fija:f1:2026-12-07');
+    assert.equal(cola(d).length, 1);
   });
   prueba('se pierde la respuesta al crear: sigue en la cola y reintentar la manda igual, sin otra', async () => {
     const f = nubeFalsa();

@@ -1115,6 +1115,7 @@ function usarDeSemana(f, boton) {
   const usar = () => {
     const estado = estadoDeSemanaPanel(f.item, f.tipo, s);
     ponerEnUsoPanel(f.item, f.tipo, estado);
+    avisoAgregar('');
     ponerEstadoCargado(estado, f.linea);
     pintarSemana();
   };
@@ -1126,17 +1127,19 @@ function usarDeSemana(f, boton) {
 function cambioDeSemana() {
   if (!haySemana()) return;
   const r = anotarCambioPanel(s);
-  if (r === 'suelta') avisarLinea('Esto ya no se guarda en la semana. Si la querés en la lista, apretá «Agregar a la semana».');
+  if (r === 'suelta') avisarSuelta();
   else if (leerEnUsoPanel()) anotarFirmaGuardada(s);
   if (r === 'guardado') programarSincronizacion();
   if (r) pintarSemana();
 }
 /* Tras bajar la semana: la que está en uso pudo cambiar en la web o en la app. Al aire o escribiendo no se toca. */
 function actualizarEnUso() {
+  if (semanaSoltadaPanel()) avisarSuelta();
   const a = document.activeElement;
   if (enVivo() || s.rotulo !== 'ninguno' || (a && a.matches('#preparar-datos :is(input,textarea,select)'))) return;
   if (esperaT) guardar();
   const nuevo = estadoActualizadoPanel(leerSemanaPanel(), s);
+  if (semanaSoltadaPanel()) { avisarSuelta(); pintarSemana(); }
   if (!nuevo) return;
   s = nuevo;
   guardar();
@@ -1157,7 +1160,19 @@ const dialogoAgregar = $('dialogo-agregar');
 const esModoApp = document.documentElement.classList.contains('modo-app');
 let esperaAgregar = null;
 function fechaMas(dias) { const d = new Date(); d.setDate(d.getDate() + dias); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function avisoAgregar(texto) { $('estado-agregar').textContent = texto; }
+/* `ms`: cuánto queda. Sin eso, hasta el próximo aviso, «Usar esta» o «Agregar». */
+let avisoAgregarT = null;
+function avisoAgregar(texto, ms) {
+  clearTimeout(avisoAgregarT);
+  $('estado-agregar').textContent = texto;
+  if (ms) avisoAgregarT = setTimeout(() => avisoAgregar(''), ms);
+}
+/* Lo que se cambie ya no va a ninguna transmisión de la semana. La app lo avisa con semanaSueltaApp(). */
+function avisarSuelta() {
+  avisoAgregar(textoAgregar('Esto ya no se guarda en la semana. Si la querés en la lista, tocá «Agregar a la semana».'));
+}
+window.semanaSueltaApp = avisarSuelta;
+window.semanaEnUsoApp = () => avisoAgregar('');
 /* La app dice que sabe agregar (una app vieja no): recién ahí se ve el botón. */
 window.permitirAgregarSemana = () => { $('agregar-semana').hidden = false; };
 function reponerAgregar(error) {
@@ -1174,7 +1189,7 @@ window.semanaAgregadaApp = (ok) => {
 let textoAgregar = (t) => t;
 function terminarAgregar() {
   dialogoAgregar.close();
-  avisoAgregar(textoAgregar('Agregada a la semana. Lo que cambies se guarda solo en ella.'));
+  avisoAgregar(textoAgregar('Agregada a la semana. Lo que cambies se guarda solo en ella.'), 10000);
 }
 $('agregar-semana').addEventListener('click', () => {
   reponerAgregar('');

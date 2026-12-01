@@ -141,3 +141,10 @@ test('dos cambios a la vez no se pisan', async () => {
   await Promise.all([a.guardarPendiente('ciudad-arce', pendiente('a')), a.guardarPendiente('ciudad-arce', pendiente('b'))]);
   expect((await a.leerPendientes('ciudad-arce')).map((p) => p.clave)).toEqual(['a', 'b']);
 });
+
+test('un cambio queda siempre después de lo ya bajado, aunque el reloj atrase', async () => {
+  const a = crearAlmacenSemana(nativoFalso() as NativoDatos);
+  await a.guardarCache('ciudad-arce', { ...CACHE, transmisiones: [{ clave: 'unica:u1', actualizado_en: '2026-11-19T16:30:00.123456+00:00' }] });
+  await a.guardarPendiente('ciudad-arce', pendiente('unica:u1', { editadoEn: '2026-11-19T16:00:00.000Z' }));
+  expect((await a.leerPendientes('ciudad-arce'))[0].editadoEn).toBe('2026-11-19T16:30:00.124Z');
+});

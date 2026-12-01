@@ -260,7 +260,8 @@ function haySesionPanel() { return !_syncModoApp() && !!leerSesionNube(); }
 function iniciarSincronizacion(opciones) {
   _syncOpciones = Object.assign({}, _syncOpciones, opciones || {});
   if (_syncModoApp()) return;
-  if (haySesionPanel()) sincronizarSemana(); else _syncAvisar(_syncSinSesion());
+  if (!haySesionPanel()) _syncAvisar(_syncSinSesion());
+  else if (!_syncOpciones.enVivo()) sincronizarSemana();
   setInterval(() => { if (!_syncOpciones.enVivo() && haySesionPanel()) sincronizarSemana(); }, CADA_SYNC_MS);
   window.addEventListener('online', () => { if (!_syncOpciones.enVivo() && haySesionPanel()) sincronizarSemana(); });
   window.addEventListener('storage', (e) => {

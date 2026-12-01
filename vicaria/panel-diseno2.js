@@ -21,7 +21,7 @@ function siguienteSinSalir(lista, base, ids) {
 }
 /* Textos del panel en español neutro de tú. */
 const DE_TU = [['revisá', 'revisa'], ['podés', 'puedes'], ['apretá', 'aprieta'], ['dejás', 'dejas'], ['Escribí', 'Escribe'], ['Borrá', 'Borra'],
-  ['Pedísela', 'Pídesela'], ['Cambialo', 'Cámbialo'], ['Entrá', 'Entra'], ['Probá', 'Prueba'], ['Elegí', 'Elige'],
+  ['Pedísela', 'Pídesela'], ['Cambialo', 'Cámbialo'], ['Entrá', 'Entra'], ['Probá', 'Prueba'], ['Elegí', 'Elige'], ['querés', 'quieres'], ['tocá', 'toca'],
   ['va a quedar acá', 'va a quedar aquí'], ['en esta computadora', 'en este celular'], ['en este navegador', 'en este celular']];
 function textoDeTu(t) { return DE_TU.reduce((r, [de, a]) => r.split(de).join(a), String(t)); }
 

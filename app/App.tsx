@@ -89,7 +89,7 @@ import { itemsHasta, transmisionNueva, type ItemApp } from './src/semana/pendien
 import { fechaLocal } from './src/semana/sincronizar';
 import { crearSeguimiento, scriptEditar, scriptUsar } from './src/semana/usar';
 import PrepararVertical from './src/pantallas/PrepararVertical';
-import { SCRIPT_AGREGADA, SCRIPT_ESCENA, type MensajeAgregar, type ModoPanel, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
+import { SCRIPT_AGREGADA, SCRIPT_EN_USO, SCRIPT_ESCENA, SCRIPT_SUELTA, type MensajeAgregar, type ModoPanel, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
 import { guardiaEnVivo } from './src/sesion/guardia';
 import type { Cuenta, ParroquiaApp } from './src/sesion/tipos';
 import { limpiezas, type Momento } from './src/sincronizar/sincronizar';
@@ -357,6 +357,7 @@ export default function App(p: {
           await almacenSemana.guardarPendiente(slug, pe);
           avisoPendiente.avisar(slug);
         },
+        alSoltar: () => panelRef.current?.inyectar(SCRIPT_SUELTA),
       }),
     [slug],
   );
@@ -365,7 +366,9 @@ export default function App(p: {
   useEffect(
     () =>
       avisoBorrada.escuchar((s, clave) => {
-        if (s === slug && seguimiento.enUso() === clave) seguimiento.soltar();
+        if (s !== slug || seguimiento.enUso() !== clave) return;
+        seguimiento.soltar();
+        panelRef.current?.inyectar(SCRIPT_SUELTA);
       }),
     [slug, seguimiento],
   );
@@ -422,11 +425,18 @@ export default function App(p: {
       }),
     [slug, releerSemana],
   );
+  const ultimaAgregada = useRef({ firma: '', cuando: 0 });
   // «Agregar a la semana»: lo que está en el panel pasa a ser una transmisión de ese día, y queda en uso.
   const agregarALaSemana = useCallback(
     async (m: MensajeAgregar) => {
       let ok = false;
       try {
+        // El panel deja de esperar a los 5 s y se puede volver a tocar: la misma no se agrega dos veces.
+        const firma = JSON.stringify([slug, m.fecha, m.hora, m.json]);
+        if (firma === ultimaAgregada.current.firma && Date.now() - ultimaAgregada.current.cuando < 60_000) {
+          panelRef.current?.inyectar(SCRIPT_AGREGADA(true));
+          return;
+        }
         const estado = JSON.parse(m.json) as Record<string, unknown> | null;
         const tipo = estado && typeof estado.tipo === 'string' ? SEMANA.tipoDeClave(tiposRef.current, estado.tipo) : null;
         if (tipo) {
@@ -435,10 +445,14 @@ export default function App(p: {
             new Date(),
           );
           await almacenSemana.guardarPendiente(slug, pendiente);
+          ultimaAgregada.current = { firma, cuando: Date.now() };
           if (slugRef.current !== slug) return;
           seguimiento.tomar(item, tipo, estado);
           setTipoElegido(tipo.nombre);
           setElegida({ tipo: tipo.clave, hora: m.hora, fecha: m.fecha });
+          // Lo de Facebook era de la transmisión anterior.
+          setGuardadoFb({ titulo: '', descripcion: '' });
+          setTextosEditados(null);
           avisoPendiente.avisar(slug);
           ok = true;
         }
@@ -464,6 +478,7 @@ export default function App(p: {
       const tipo = SEMANA.tipoDeClave(semana.tipos, item.tipo);
       if (!tipo) return;
       const parche = SEMANA.parcheDePanel(item, tipo);
+      panelRef.current?.inyectar(SCRIPT_EN_USO);
       panelRef.current?.inyectar(editar ? scriptEditar(slug, parche) : scriptUsar(slug, parche));
       seguimiento.usar(item, tipo);
       setTipoElegido(tipo.nombre);

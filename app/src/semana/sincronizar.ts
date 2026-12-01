@@ -78,18 +78,20 @@ function clasificar(x: Respuesta<unknown>): 'ok' | 'rechazar' | 'cortar' {
 
 /**
  * Sube un cambio. Las de una sola vez no van por upsert: la base no deja insertarlas «desde la app» y un upsert es un
- * insert. Se crean una vez (si ya está, no hace nada: reintentar no duplica) y se editan con PATCH. Un PATCH sin
- * filas es que la borraron en la web.
+ * insert. Se crean una vez (si ya está, no hace nada: reintentar no duplica) y se editan con PATCH. Recién creada, ya
+ * quedó como está acá (`creadaEn`). Un PATCH sin filas es que la borraron en la web, o que la cuenta ya no puede con
+ * esta parroquia: eso se pregunta aparte.
  */
-async function subirUna(c: Base, p: Pendiente): Promise<Respuesta<unknown> & { borrada?: boolean }> {
+async function subirUna(c: Base, p: Pendiente): Promise<Respuesta<unknown> & { borrada?: boolean; creadaEn?: string }> {
   const id = c.parroquia.id;
   const conflicto = 'parroquia_id,clave';
   if (p.origen !== 'unica') {
     return pedir(c, (s) => c.cliente.upsert<unknown>(s, 'transmisiones', [filaDe(id, p, 'app')], conflicto));
   }
   if (p.nueva) {
-    const x = await pedir(c, (s) => c.cliente.insertarSiFalta(s, 'transmisiones', [filaDe(id, p, 'web')], conflicto));
+    const x = await pedir(c, (s) => c.cliente.insertarSiFalta<{ actualizado_en: string }>(s, 'transmisiones', [filaDe(id, p, 'web')], conflicto));
     if (!x.r.ok) return x;
+    if (x.r.valor.length > 0) return { ...x, creadaEn: x.r.valor[0].actualizado_en };
   }
   const x = await pedir(c, (s) =>
     c.cliente.actualizar<unknown>(
@@ -106,18 +108,25 @@ async function subirUna(c: Base, p: Pendiente): Promise<Respuesta<unknown> & { b
       },
     ),
   );
-  return x.r.ok && x.r.valor.length === 0 ? { ...x, borrada: true } : x;
+  if (!x.r.ok || x.r.valor.length > 0) return x;
+  const acceso = await pedir(c, (s) => c.cliente.seleccionar<unknown>(s, 'parroquias', { select: 'id', id: 'eq.' + id }));
+  if (!acceso.r.ok) return acceso;
+  return acceso.r.valor.length > 0 ? { ...x, borrada: true } : { r: { ok: false, error: { tipo: 'permiso' } }, deAuth: false };
 }
 
 /** Deja en la copia lo que se subió (o quita lo borrado): si la bajada que sigue falla, la lista no vuelve atrás. */
-async function anotarEnCopia(c: Base, d: DepsSemana, p: Pendiente, borrada: boolean): Promise<void> {
+async function anotarEnCopia(c: Base, d: DepsSemana, p: Pendiente, x: { borrada?: boolean; creadaEn?: string }): Promise<void> {
   const cache = await d.almacen.leerCache(c.parroquia.slug);
   if (!cache) return;
   const filas = cache.transmisiones as Array<Record<string, unknown>>;
   const anterior = filas.find((f) => f.clave === p.clave);
   const otras = filas.filter((f) => f !== anterior);
-  const fila = { id: null, fija_id: null, serie_id: null, ...anterior, ...filaDe(c.parroquia.id, p, 'app') };
-  await d.almacen.guardarCache(c.parroquia.slug, { ...cache, transmisiones: borrada ? otras : [...otras, fila] });
+  const fila: Record<string, unknown> = { id: null, fija_id: null, serie_id: null, ...anterior, ...filaDe(c.parroquia.id, p, 'app') };
+  if (x.creadaEn) fila.actualizado_en = x.creadaEn;
+  // Lo de Facebook lo conserva la base (el panel no lo manda).
+  const facebook = (anterior?.datos as Record<string, unknown> | undefined)?.facebook;
+  fila.datos = { ...(facebook ? { facebook } : {}), ...(fila.datos as object) };
+  await d.almacen.guardarCache(c.parroquia.slug, { ...cache, transmisiones: x.borrada ? otras : [...otras, fila] });
 }
 
 async function subir(c: Base, d: DepsSemana): Promise<void> {
@@ -140,8 +149,8 @@ async function subir(c: Base, d: DepsSemana): Promise<void> {
       await d.almacen.marcarRechazado(slug, p.clave, p.editadoEn);
       continue;
     }
-    await anotarEnCopia(c, d, p, x.borrada === true);
-    await d.almacen.quitarPendiente(slug, p.clave, p.editadoEn);
+    await anotarEnCopia(c, d, p, x);
+    await d.almacen.quitarPendiente(slug, p.clave, p.editadoEn, x.creadaEn);
     if (x.borrada) avisoBorrada.avisar(slug, p.clave);
   }
 }
@@ -214,7 +223,15 @@ async function bajar(c: Base, d: DepsSemana): Promise<void> {
   );
   const pendientes = await d.almacen.leerPendientes(slug);
   const { perdidos } = combinarConPendientes(items, pendientes);
-  for (const p of pendientes) if (perdidos.includes(p.clave)) await d.almacen.quitarPendiente(slug, p.clave, p.editadoEn);
+  const hay = new Set(items.map((i) => i.clave));
+  for (const p of pendientes) {
+    if (perdidos.includes(p.clave)) await d.almacen.quitarPendiente(slug, p.clave, p.editadoEn);
+    // Rechazado porque borraron el día (su fija o su serie): ya no hay dónde guardarlo.
+    else if (p.rechazado && !p.nueva && !hay.has(p.clave) && p.fecha >= desde && p.fecha <= hasta) {
+      await d.almacen.quitarPendiente(slug, p.clave, p.editadoEn);
+      avisoBorrada.avisar(slug, p.clave);
+    }
+  }
 }
 
 /** Una corrida a la vez: dos juntas subirían dos veces lo mismo. Las demás esperan su turno. */

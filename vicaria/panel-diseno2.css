@@ -206,6 +206,12 @@ dialog{background:var(--surface2);color:var(--ink);border:1px solid var(--line2)
 dialog::backdrop{background:var(--scrim)}
 dialog form{display:flex;flex-direction:column;gap:14px}
 dialog p{font-size:15px;line-height:21px}
+/* El panel es bajo: el día y la hora van uno al lado del otro y los botones quedan siempre a la vista. */
+#form-agregar{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px}
+#form-agregar>:not(label){grid-column:1/-1}
+#form-agregar input{padding-inline:10px;min-width:0}
+#form-agregar .estado-agregar:empty{display:none}
+#form-agregar .botones-dialogo{position:sticky;bottom:-16px;margin-bottom:-16px;padding-block:6px 16px;background:var(--surface2)}
 .botones-dialogo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
 /* Se guarda solo. En Rótulos no tapa «Siguiente»: ahí el estado se ve en el propio rótulo. */

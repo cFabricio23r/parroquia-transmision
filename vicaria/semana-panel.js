@@ -13,6 +13,7 @@ const DIAS_SEMANA_PANEL = 6;                                       // hoy y los 
 const _SEMP_MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 let _sempEnCurso = null;
+let _sempSoltada = false;   // la que estaba en uso ya no está en la semana: el panel lo dice una vez
 let _sempSalidas = 0;   // sube al salir: una bajada que empezó antes no guarda su copia
 
 function haySemanaPanel() {
@@ -53,26 +54,38 @@ function leerPendientesSemana() {
 function _sempEscribir(lista) { return _syncEscribir(CLAVE_SEMANA_PENDIENTES, lista); }
 function hayPendientesSemana() { return leerPendientesSemana().some((p) => !p.rechazado); }
 
+/* La hora del cambio. Lo que se cambia ahora es posterior a lo que ya se bajó, aunque el reloj de la PC atrase: si no, la
+   base lo tomaría por viejo y lo descartaría. */
+function _sempDespuesDe(editadoEn, actualizadoEn) {
+  const piso = Date.parse(actualizadoEn || '');
+  return piso >= Date.parse(editadoEn) ? new Date(piso + 1).toISOString() : editadoEn;
+}
+
 /* Un solo pendiente por transmisión: el último. Si todavía no se creó en la nube, sigue siendo «nueva». */
 function _sempAnotar(p) {
   const lista = leerPendientesSemana();
   const antes = lista.find((x) => x.clave === p.clave);
+  const copia = leerSemanaPanel();
+  const fila = copia && copia.transmisiones.find((t) => t && t.clave === p.clave);
   return _sempEscribir(lista.filter((x) => x.clave !== p.clave)
-    .concat(Object.assign({}, p, { rechazado: false }, p.nueva || (antes && antes.nueva) ? { nueva: true } : {})));
+    .concat(Object.assign({}, p, { rechazado: false, editadoEn: _sempDespuesDe(p.editadoEn, fila && fila.actualizado_en) }, p.nueva || (antes && antes.nueva) ? { nueva: true } : {})));
 }
-/* Saca lo ya subido; si mientras tanto se editó otra vez, lo nuevo se queda. */
-/* Ya se subió. Si se cambió mientras tanto, queda el cambio, pero ya no hay que crearla. */
-function _sempQuitar(p) {
+/* Ya se subió. Si se cambió mientras tanto, queda el cambio, pero ya no hay que crearla; si se acaba de crear (`creadaEn`,
+   la hora de la base), el cambio es posterior. */
+function _sempQuitar(p, creadaEn) {
   _sempEscribir(leerPendientesSemana().filter((x) => !(x.clave === p.clave && x.editadoEn === p.editadoEn))
-    .map((x) => (x.clave === p.clave && x.nueva ? Object.assign({}, x, { nueva: false }) : x)));
+    .map((x) => (x.clave === p.clave && x.nueva ? Object.assign({}, x, { nueva: false, editadoEn: _sempDespuesDe(x.editadoEn, creadaEn) }) : x)));
 }
 /* Deja en la copia lo que se subió (o quita lo borrado): si la bajada que sigue falla, la lista no vuelve atrás. */
-function _sempAnotarEnCopia(pid, p, borrada) {
+function _sempAnotarEnCopia(pid, p, borrada, creadaEn) {
   const copia = _syncLeer(CLAVE_SEMANA);
   if (!copia || !Array.isArray(copia.transmisiones)) return;
   const anterior = copia.transmisiones.find((t) => t && t.clave === p.clave);
   const otras = copia.transmisiones.filter((t) => t !== anterior);
   const fila = Object.assign({ id: null, fija_id: null, serie_id: null }, anterior, _sempFila(pid, p, 'app'));
+  if (creadaEn) fila.actualizado_en = creadaEn;
+  // Lo de Facebook lo conserva la base (el panel no lo manda).
+  if (anterior && _nubeEsObjeto(anterior.datos) && anterior.datos.facebook && !fila.datos.facebook) fila.datos = Object.assign({}, fila.datos, { facebook: anterior.datos.facebook });
   _syncEscribir(CLAVE_SEMANA, Object.assign({}, copia, { transmisiones: borrada ? otras : otras.concat([fila]) }));
 }
 function _sempRechazar(p) {
@@ -107,21 +120,25 @@ function _sempEscribirNube(metodo, consulta, cuerpo, prefer) {
 }
 
 /* Sube un cambio. Las de una sola vez no van por upsert: la base no deja insertarlas «desde la app» y un upsert es un
-   insert. Se crean una vez (si ya está, no hace nada: reintentar no duplica) y se editan con PATCH. Un PATCH sin filas
-   es que la borraron en la web: { ok:true, borrada:true }. */
+   insert. Se crean una vez (si ya está, no hace nada: reintentar no duplica) y se editan con PATCH. Recién creada, ya
+   quedó como está acá: { ok:true, creadaEn }. Un PATCH sin filas es que la borraron en la web, { ok:true, borrada:true },
+   o que la cuenta ya no puede con esta parroquia: eso se pregunta aparte. */
 async function _sempSubirUna(pid, p) {
   const conflicto = 'on_conflict=parroquia_id,clave';
   if (p.origen !== 'unica') {
     return _sempEscribirNube('POST', conflicto, [_sempFila(pid, p, 'app')], 'resolution=merge-duplicates,return=minimal');
   }
   if (p.nueva) {
-    const c = await _sempEscribirNube('POST', conflicto, [_sempFila(pid, p, 'web')], 'resolution=ignore-duplicates,return=minimal');
+    const c = await _sempEscribirNube('POST', conflicto + '&select=actualizado_en', [_sempFila(pid, p, 'web')], 'resolution=ignore-duplicates,return=representation');
     if (!c.ok) return c;
+    if (c.valor.length) return { ok: true, creadaEn: c.valor[0].actualizado_en };
   }
   const cambios = { hora: p.hora, tipo: p.tipo, datos: SEMANA.limpiarDatos(p.datos), editada: true, actualizado_desde: 'app', actualizado_en: p.editadoEn };
   const r = await _sempEscribirNube('PATCH', 'parroquia_id=eq.' + encodeURIComponent(pid) + '&clave=eq.' + encodeURIComponent(p.clave) + '&select=clave',
     cambios, 'return=representation');
-  return r.ok && !r.valor.length ? { ok: true, borrada: true } : r;
+  if (!r.ok || r.valor.length) return r;
+  const acceso = await parroquiaIdNube(SLUG);
+  return acceso.ok ? { ok: true, borrada: true } : acceso;
 }
 
 /* Sube la cola. Devuelve null, o el corte ('sin-conexion', 'sin-sesion'…) con la cola entera. */
@@ -140,10 +157,10 @@ async function subirSemanaPanel(pid) {
       _sempRechazar(p);
       continue;
     }
-    _sempAnotarEnCopia(pid, p, r.borrada);
-    _sempQuitar(p);
+    _sempAnotarEnCopia(pid, p, r.borrada, r.creadaEn);
+    _sempQuitar(p, r.creadaEn);
     const uso = leerEnUsoPanel();
-    if (r.borrada && uso && uso.clave === p.clave) soltarEnUsoPanel();
+    if (r.borrada && uso && uso.clave === p.clave) { soltarEnUsoPanel(); _sempSoltada = true; }
   }
   return null;
 }
@@ -245,6 +262,12 @@ function leerEnUsoPanel() {
 function soltarEnUsoPanel() {
   try { localStorage.removeItem(CLAVE_SEMANA_EN_USO); } catch (e) {}
 }
+/* true una sola vez si la que estaba en uso dejó de estar en la semana. */
+function semanaSoltadaPanel() {
+  const r = _sempSoltada;
+  _sempSoltada = false;
+  return r;
+}
 const _sempFirma = (datos) => JSON.stringify(_syncOrdenado(datos));
 
 /* Lo que se cambie desde ahora en el panel se guarda en esta transmisión. */
@@ -281,12 +304,21 @@ function anotarCambioPanel(estado) {
    cuenta se quedan. Si ya no está en la semana, o es de otro tipo, la suelta. */
 function estadoActualizadoPanel(copia, estado) {
   const u = haySemanaPanel() ? leerEnUsoPanel() : null;
-  if (!u || !copia || estado.tipo !== u.tipo || leerPendientesSemana().some((p) => p.clave === u.clave)) return null;
+  if (!u || !copia || estado.tipo !== u.tipo) return null;
+  const pendiente = leerPendientesSemana().find((p) => p.clave === u.clave);
+  if (pendiente && !pendiente.rechazado) return null;
   const hoy = fechaLocalPanel(new Date(Date.now()));
   if (u.fecha < hoy || u.fecha > SEMANA.sumarDias(hoy, DIAS_SEMANA_PANEL)) return null;
   const items = itemsSemanaPanel(copia, hoy);
   const item = items.hoy.concat(items.proximos).find((i) => i.clave === u.clave);
-  if (!item || item.tipo !== u.tipo) { soltarEnUsoPanel(); return null; }
+  if (!item || item.tipo !== u.tipo) {
+    // Rechazado porque borraron el día (su fija o su serie): ya no hay dónde guardarlo.
+    if (pendiente && !item) _sempQuitar(pendiente);
+    soltarEnUsoPanel();
+    _sempSoltada = true;
+    return null;
+  }
+  if (pendiente) return null;   // rechazado: lo escrito acá se queda
   const tipo = SEMANA.tipoDeClave(tiposSemanaPanel(), item.tipo);
   if (!tipo) return null;
   const nuevo = estadoDeSemanaPanel(item, tipo, estado);

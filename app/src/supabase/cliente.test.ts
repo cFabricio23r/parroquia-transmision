@@ -197,11 +197,11 @@ describe('upsert', () => {
 });
 
 describe('insertarSiFalta y actualizar', () => {
-  it('insertarSiFalta ignora lo que ya está y no pide filas', async () => {
-    const { f, llamadas } = fetchFalso(() => respuesta(201));
-    expect(await cliente(f).insertarSiFalta(SESION, 'transmisiones', [{ id: 'x' }], 'parroquia_id,clave')).toEqual({ ok: true, valor: null });
+  it('insertarSiFalta ignora lo que ya está y da lo que creó', async () => {
+    const { f, llamadas } = fetchFalso(() => respuesta(201, [{ id: 'x' }]));
+    expect(await cliente(f).insertarSiFalta(SESION, 'transmisiones', [{ id: 'x' }], 'parroquia_id,clave')).toEqual({ ok: true, valor: [{ id: 'x' }] });
     expect(llamadas[0].init.method).toBe('POST');
-    expect(cabeceras(llamadas[0].init).prefer).toBe('resolution=ignore-duplicates,return=minimal');
+    expect(cabeceras(llamadas[0].init).prefer).toBe('resolution=ignore-duplicates,return=representation');
   });
 
   it('actualizar hace PATCH con los filtros y da las filas', async () => {

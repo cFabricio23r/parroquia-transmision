@@ -37,8 +37,8 @@ export interface ClienteSupabase {
   seleccionar<T>(sesion: SesionSupabase, tabla: string, consulta: Readonly<Record<string, string>>): Promise<Resultado<T[]>>;
   /** POST /rest/v1/<tabla>?on_conflict=<conflicto>, con Prefer: resolution=merge-duplicates,return=representation. */
   upsert<T>(sesion: SesionSupabase, tabla: string, filas: readonly object[], conflicto: string): Promise<Resultado<T[]>>;
-  /** Como upsert, pero con resolution=ignore-duplicates,return=minimal: lo que ya está no cambia. */
-  insertarSiFalta(sesion: SesionSupabase, tabla: string, filas: readonly object[], conflicto: string): Promise<Resultado<null>>;
+  /** Como upsert, pero con resolution=ignore-duplicates: lo que ya está no cambia ni vuelve. Las filas que creó. */
+  insertarSiFalta<T>(sesion: SesionSupabase, tabla: string, filas: readonly object[], conflicto: string): Promise<Resultado<T[]>>;
   /** PATCH /rest/v1/<tabla>?<filtros> con `cambios`. Las filas que cambió (ninguna si ya no están). `filtros` como en seleccionar. */
   actualizar<T>(sesion: SesionSupabase, tabla: string, filtros: Readonly<Record<string, string>>, cambios: object): Promise<Resultado<T[]>>;
   /** POST /rest/v1/rpc/<funcion> con `args` en el cuerpo. El valor es el cuerpo leído como JSON (null si vino vacío). */
@@ -235,9 +235,9 @@ export function crearClienteSupabase(o: {
       return errorRest<T[]>(r) ?? filasDe<T>(r!);
     },
 
-    async insertarSiFalta(sesion, tabla, filas, conflicto) {
-      const r = await insertar(sesion, tabla, filas, conflicto, 'resolution=ignore-duplicates,return=minimal');
-      return errorRest<null>(r) ?? { ok: true, valor: null };
+    async insertarSiFalta<T>(sesion: SesionSupabase, tabla: string, filas: readonly object[], conflicto: string) {
+      const r = await insertar(sesion, tabla, filas, conflicto, 'resolution=ignore-duplicates,return=representation');
+      return errorRest<T[]>(r) ?? filasDe<T>(r!);
     },
 
     async actualizar<T>(sesion: SesionSupabase, tabla: string, filtros: Readonly<Record<string, string>>, cambios: object) {

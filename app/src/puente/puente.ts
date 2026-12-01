@@ -99,6 +99,12 @@ export type MensajeAgregar = { tipo: 'agregar-semana'; fecha: string; hora: stri
 /** La app sabe agregar a la semana: el panel muestra el botón. Un panel viejo no tiene la función. */
 export const SCRIPT_PERMITIR_AGREGAR = 'window.permitirAgregarSemana && window.permitirAgregarSemana(); true;';
 
+/** Lo que se cambie en el panel ya no se guarda en ninguna transmisión: el panel lo dice. */
+export const SCRIPT_SUELTA = 'window.semanaSueltaApp && window.semanaSueltaApp(); true;';
+
+/** Se usa una transmisión: el aviso anterior ya no vale. */
+export const SCRIPT_EN_USO = 'window.semanaEnUsoApp && window.semanaEnUsoApp(); true;';
+
 /** Lo que se le contesta al panel: si se agregó. */
 export function SCRIPT_AGREGADA(ok: boolean): string {
   return `window.semanaAgregadaApp && window.semanaAgregadaApp(${ok ? 'true' : 'false'}); true;`;

@@ -41,10 +41,10 @@ export interface AlmacenSemana {
   leerCache(slug: string): Promise<CacheSemana | null>;
   guardarCache(slug: string, c: CacheSemana): Promise<void>;
   leerPendientes(slug: string): Promise<Pendiente[]>;
-  /** Reemplaza el de esa clave. Si el anterior era `nueva`, este también: todavía hay que crearla. */
+  /** Reemplaza el de esa clave, con la hora después de lo ya bajado (el reloj del celular puede atrasar). Si el anterior era `nueva`, este también: todavía hay que crearla. */
   guardarPendiente(slug: string, p: Pendiente): Promise<void>;
-  /** Lo quita si sigue siendo el de `editadoEn`. Si se cambió mientras se subía, queda (y ya no es `nueva`: ya está en la nube). */
-  quitarPendiente(slug: string, clave: string, editadoEn: string): Promise<void>;
+  /** Lo quita si sigue siendo el de `editadoEn`. Si se cambió mientras se subía, queda (y ya no es `nueva`: ya está en la nube; si se acaba de crear, `creadaEn` es la hora de la base y el cambio es posterior). */
+  quitarPendiente(slug: string, clave: string, editadoEn: string, creadaEn?: string): Promise<void>;
   /** Lo marca si sigue siendo el de `editadoEn`. */
   marcarRechazado(slug: string, clave: string, editadoEn: string): Promise<void>;
   borrar(slug: string): Promise<void>;
@@ -107,6 +107,12 @@ function limpio(p: Pendiente): Pendiente {
   };
 }
 
+/** La hora del cambio, siempre después de `actualizadoEn`: si no, la base lo tomaría por viejo y lo descartaría. */
+function despuesDe(editadoEn: string, actualizadoEn: unknown): string {
+  const piso = typeof actualizadoEn === 'string' ? Date.parse(actualizadoEn) : Number.NaN;
+  return piso >= Date.parse(editadoEn) ? new Date(piso + 1).toISOString() : editadoEn;
+}
+
 export function crearAlmacenSemana(nativo: NativoDatos): AlmacenSemana {
   async function leerJson(n: string): Promise<unknown> {
     let texto: string | null;
@@ -141,26 +147,30 @@ export function crearAlmacenSemana(nativo: NativoDatos): AlmacenSemana {
     return p;
   }
 
+  async function leerCache(slug: string): Promise<CacheSemana | null> {
+    const v = await leerJson(nombre('semana', slug));
+    return cacheValida(v) ? v : null;
+  }
+
   return {
-    async leerCache(slug) {
-      const v = await leerJson(nombre('semana', slug));
-      return cacheValida(v) ? v : null;
-    },
+    leerCache,
     async guardarCache(slug, c) {
       await nativo.guardarDatosApp(nombre('semana', slug), JSON.stringify(c));
     },
     leerPendientes,
     async guardarPendiente(slug, p) {
+      const filas = ((await leerCache(slug))?.transmisiones ?? []) as Array<{ clave?: unknown; actualizado_en?: unknown } | null>;
+      const editadoEn = despuesDe(p.editadoEn, filas.find((f) => f?.clave === p.clave)?.actualizado_en);
       await cambiar(slug, (lista) => {
         const nueva = p.nueva === true || lista.some((x) => x.clave === p.clave && x.nueva === true);
-        return [...lista.filter((x) => x.clave !== p.clave), { ...p, nueva }];
+        return [...lista.filter((x) => x.clave !== p.clave), { ...p, editadoEn, nueva }];
       });
     },
-    async quitarPendiente(slug, clave, editadoEn) {
+    async quitarPendiente(slug, clave, editadoEn, creadaEn) {
       await cambiar(slug, (lista) =>
         lista
           .filter((x) => !(x.clave === clave && x.editadoEn === editadoEn))
-          .map((x) => (x.clave === clave ? { ...x, nueva: false } : x)),
+          .map((x) => (x.clave === clave ? { ...x, nueva: false, editadoEn: despuesDe(x.editadoEn, creadaEn) } : x)),
       );
     },
     async marcarRechazado(slug, clave, editadoEn) {

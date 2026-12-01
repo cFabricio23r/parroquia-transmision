@@ -2095,8 +2095,10 @@ async function nubeDePrueba(ctx, opciones = {}) {
         lista[i] = Object.assign({}, lista[i], cuerpo);
         return json(200, [{ clave }]);
       }
-      if (i < 0) lista.push(cuerpo[0]);
-      else if (/merge/.test(q.headers().prefer)) lista[i] = cuerpo[0];
+      if (i < 0) {
+        lista.push(cuerpo[0]);
+        if (/representation/.test(q.headers().prefer)) return json(201, [{ actualizado_en: new Date().toISOString() }]);
+      } else if (/merge/.test(q.headers().prefer)) lista[i] = cuerpo[0];
       return json(201);
     }
     return json(404, {});
@@ -2411,7 +2413,7 @@ async function casoSemanaPanel() {
     await p.click('[data-tipo="novena"]');
     await p.waitForTimeout(300);
     igual(await visibleEn(p, '#semana-uso'), false, 'con otro tipo ya no está en uso');
-    revisar(/Esto ya no se guarda en la semana/.test(await meta(p, '#estado-sync')), 'y lo dice');
+    revisar(/Esto ya no se guarda en la semana/.test(await meta(p, '#estado-agregar')), 'y lo dice');
     await ctx.close();
   }
 
@@ -2497,7 +2499,7 @@ async function casoSemanaPanel() {
     revisar(!!nueva, 'aparece en la lista');
     igual(await esperarTexto(p, '#semana-uso', USO(nueva), 1000), USO(nueva), 'y queda en uso');
     await p.waitForFunction((k) => localStorage.getItem(k) === '[]', CLAVE_CA('semana_pendientes_v1'), { timeout: 6000 }).catch(() => {});
-    igual(nube.subidas.map((x) => x.metodo).join(), 'POST,PATCH', 'sube');
+    igual(nube.subidas.map((x) => x.metodo).join(), 'POST', 'sube');
     const fila = nube.semana.transmisiones.filter((x) => x.hora === '21:15');
     igual(fila.length + ' ' + fila[0].fecha + ' ' + fila[0].datos.celebrante, '1 ' + dia(0) + ' P. Imprevisto', 'una, con sus datos');
     await p.fill('#rot-persona-t', 'P. Después');

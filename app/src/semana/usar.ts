@@ -81,6 +81,8 @@ function firma(v: unknown): string {
 
 export function crearSeguimiento(d: {
   guardar(p: Pendiente): Promise<void>;
+  /** En el panel se cambió el tipo: lo que se cambie ya no va a ninguna. */
+  alSoltar?(): void;
   ahora?: () => Date;
   esperaMs?: number;
   plazoAplicarMs?: number;
@@ -194,6 +196,7 @@ export function crearSeguimiento(d: {
       if (e.tipo !== item.tipo) {
         guardarYa();
         soltar();
+        d.alSoltar?.();
         return;
       }
       const f = firma(datos);
