@@ -151,15 +151,29 @@ describe('scripts del panel', () => {
   });
 
   it('la escena avisa al panel con fijarEscenaApp', () => {
-    expect(SCRIPT_ESCENA('camara')).toContain("fijarEscenaApp('camara')");
-    expect(SCRIPT_ESCENA('gracias')).toContain("fijarEscenaApp('gracias')");
-    expect(SCRIPT_ESCENA('produccion')).toContain("fijarEscenaApp('produccion')");
-    expect(SCRIPT_ESCENA('horarios')).toBe("window.fijarEscenaApp && window.fijarEscenaApp('horarios'); true;");
-    expect(SCRIPT_ESCENA('inicio').trim().endsWith('true;')).toBe(true);
+    const correr = (script: string, nuevo: boolean): string[] => {
+      const llamadas: string[] = [];
+      const window = {
+        fijarEscenaApp: (e: string) => llamadas.push('escena ' + e),
+        ...(nuevo ? { fijarModoApp: (m: string) => llamadas.push('modo ' + m) } : {}),
+      };
+      new Function('window', script)(window);
+      return llamadas;
+    };
+    // El momento va antes que la escena.
+    expect(correr(SCRIPT_ESCENA('gracias', 'aire'), true)).toEqual(['modo aire', 'escena gracias']);
+    expect(correr(SCRIPT_ESCENA('camara', 'ensayo'), true)).toEqual(['modo ensayo', 'escena camara']);
+    expect(correr(SCRIPT_ESCENA('inicio', 'antes'), true)).toEqual(['modo antes', 'escena inicio']);
+    // Un panel viejo no sabe ensayar: fuera del aire los rótulos siguen bloqueados.
+    expect(correr(SCRIPT_ESCENA('camara', 'aire'), false)).toEqual(['escena camara']);
+    expect(correr(SCRIPT_ESCENA('camara', 'ensayo'), false)).toEqual(['escena inicio']);
+    new Function('window', SCRIPT_ESCENA('camara', 'ensayo'))({});
+    expect(SCRIPT_ESCENA('inicio', 'antes').trim().endsWith('true;')).toBe(true);
   });
 
   it('una escena desconocida no inyecta nada', () => {
-    expect(SCRIPT_ESCENA("x'); alert(1); ('" as never)).not.toContain('fijarEscenaApp');
+    expect(SCRIPT_ESCENA("x'); alert(1); ('" as never, 'aire')).not.toContain('fijarEscenaApp');
+    expect(SCRIPT_ESCENA('camara', "x'); alert(1); ('" as never)).not.toContain('fijarEscenaApp');
   });
 });
 

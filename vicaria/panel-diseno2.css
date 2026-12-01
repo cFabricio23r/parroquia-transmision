@@ -39,6 +39,7 @@ label input,label select,label textarea{font-weight:400}
 .arriba{flex:none}
 .arriba>:not([hidden]){margin-bottom:6px}
 .preparando .pestanas{display:none}
+.modo-antes #ver-rotulos{display:none}
 .pestanas{display:flex;border-radius:8px;background:var(--surface2);border:1px solid var(--line)}
 /* 44 px para el dedo; la pastilla elegida se dibuja 3 px más adentro, como en el tablero */
 .pestanas button{flex:1;min-width:0;min-height:44px;padding:0 4px;gap:6px;border:0;font-size:13px;color:var(--navText);position:relative;isolation:isolate;white-space:nowrap}
@@ -85,6 +86,10 @@ label input,label select,label textarea{font-weight:400}
 .rot.done .n{color:var(--muted);font-weight:600}
 .rotulos .rot.air{background:var(--dangerSoft);border-color:var(--live);box-shadow:inset 4px 0 0 var(--live);padding-left:14px}
 .rot.air .tg{color:var(--danger)}
+/* En el ensayo nada es rojo: el rojo es lo que está al aire. */
+.ensayo .rotulos .rot.air{background:var(--primarySoft);border-color:var(--primary);box-shadow:inset 4px 0 0 var(--primary)}
+.ensayo .rot.air .tg{color:var(--primaryText)}
+.ensayo .rhead .tk i.air{background:var(--primary)}
 .rotulos .rot.next{border-color:var(--primary)}
 .rot .tg{color:var(--primaryText)}
 .rotulos .rot.miss{background:var(--warnSoft);border-color:var(--warnLine)}

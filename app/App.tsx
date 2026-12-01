@@ -87,7 +87,7 @@ import { combinarConPendientes, type ItemApp } from './src/semana/pendientes';
 import { fechaLocal } from './src/semana/sincronizar';
 import { crearSeguimiento, scriptEditar, scriptUsar } from './src/semana/usar';
 import PrepararVertical from './src/pantallas/PrepararVertical';
-import { SCRIPT_ESCENA, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
+import { SCRIPT_ESCENA, type ModoPanel, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
 import { guardiaEnVivo } from './src/sesion/guardia';
 import type { Cuenta, ParroquiaApp } from './src/sesion/tipos';
 import { limpiezas, type Momento } from './src/sincronizar/sincronizar';
@@ -517,12 +517,17 @@ export default function App(p: {
     );
   }, []);
   // En Preparar la capa muestra la escena elegida en la tira, solo para verla. En Antes de iniciar
-  // muestra Cámara (para encuadrar). En los dos el panel cree estar en Inicio, así no queda ningún
-  // rótulo encendido. Al aire, las dos siguen la escena del estado.
+  // muestra Cámara (para encuadrar). Al aire, las dos siguen la escena del estado.
   const escenaCapa: Escena = alAire ? estado.escena : (visible ?? pantallaActual) === 'preparar' ? escenaPrevia : 'camara';
-  const escenaPanel: Escena = alAire ? estado.escena : 'inicio';
-  const escenaPanelRef = useRef(escenaPanel);
-  escenaPanelRef.current = escenaPanel;
+  // El panel, en Preparar con la vista lista, es un ensayo: los rótulos se prueban en la vista previa. En Antes de
+  // iniciar (o sin cámara) cree estar en Inicio, así no queda ningún rótulo encendido.
+  const modoPanel: ModoPanel = alAire ? 'aire' : (visible ?? pantallaActual) === 'preparar' && vista === 'lista' ? 'ensayo' : 'antes';
+  const escenaPanel: Escena = alAire ? estado.escena : modoPanel === 'ensayo' ? escenaPrevia : 'inicio';
+  const scriptEscena = SCRIPT_ESCENA(escenaPanel, modoPanel);
+  const scriptEscenaRef = useRef(scriptEscena);
+  scriptEscenaRef.current = scriptEscena;
+  const modoPanelRef = useRef(modoPanel);
+  modoPanelRef.current = modoPanel;
 
   /** Prepara cámara y micrófono. Sin `forzar`, no hace nada si la calidad y el micrófono no cambiaron. Da true si quedó lista. */
   const preparar = useCallback(async (forzar: boolean): Promise<boolean> => {
@@ -775,10 +780,10 @@ export default function App(p: {
       .catch(() => setAvisoEscena(AVISO_ESCENA));
   }, [escenaCapa, vistaLista, alAire]);
 
-  // Escena del panel: fuera de Cámara bloquea los rótulos (Tarea 2b).
+  // Escena y momento del panel: fuera de Cámara bloquea los rótulos (Tarea 2b).
   useEffect(() => {
-    panelRef.current?.inyectar(SCRIPT_ESCENA(escenaPanel));
-  }, [escenaPanel]);
+    panelRef.current?.inyectar(scriptEscena);
+  }, [scriptEscena]);
 
   // Al aire, todo fijo: la guardia de la app y la copia nativa (plan 3a, Decisión 2).
   // Al dejar el aire: se cierra el diálogo de terminar, el panel vuelve a Preparar (review M9) y
@@ -839,12 +844,16 @@ export default function App(p: {
   onPanelCargadoRef.current = p.onPanelCargado;
   const alCargarPanel = useCallback(() => {
     onPanelCargadoRef.current();
-    panelRef.current?.inyectar(SCRIPT_ESCENA(escenaPanelRef.current));
+    panelRef.current?.inyectar(scriptEscenaRef.current);
     if (enAire(tienda.obtener())) panelRef.current?.inyectar(SCRIPT_IR_A_EN_VIVO);
   }, []);
 
-  // «Ir a Cámara», del panel: solo al aire (el reducer también lo ignora fuera del aire).
+  // «Ir a Cámara», del panel: al aire, la escena que sale; en el ensayo, la de la vista previa.
   const irACamara = useCallback(() => {
+    if (modoPanelRef.current === 'ensayo') {
+      setEscenaPrevia('camara');
+      return;
+    }
     const { fase: f } = tienda.obtener();
     if (f === 'en_vivo' || f === 'reconectando') tienda.despachar({ tipo: 'escena', escena: 'camara' });
   }, []);

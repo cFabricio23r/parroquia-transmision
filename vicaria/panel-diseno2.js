@@ -61,10 +61,44 @@ function iniciarDiseno2() {
   }
   function vaciarSalidos() { salidos = []; ultimoMostrado = null; guardarSalidos(); }
 
-  siguienteUso = () => {
+  /* ---------- el momento de la app ----------
+     null: una app que no lo dice (todo como siempre). 'antes': antes de iniciar, solo se prepara. 'ensayo': en Preparar,
+     los rótulos se prueban en la vista previa y no cuentan como salidos. 'aire': transmitiendo. */
+  let modo = null;
+  const ensayo = () => modo === 'ensayo';
+  const conTexto = (u) => !!String(u.texto.t || '').trim();
+  let pendiente = null, pendienteT;   // el rótulo que espera a que la app pase a Cámara
+  function olvidarPendiente() { pendiente = null; clearTimeout(pendienteT); }
+  function pedirCamara() {
+    try { window.ReactNativeWebView.postMessage(JSON.stringify({ tipo: 'escena', escena: 'camara' })); } catch (e) {}
+  }
+  function irAlCampo(uso) {
+    const propioDe = idCampo(uso.id, 't');
+    const campo = faltas().some((f) => f.campo === propioDe) || uso.base !== 'lugar' || !tipoDe(s).datos.includes('lugar') ? propioDe : DATOS.lugar.campo;
+    abrir('preparar');
+    const el = $(campo);
+    if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
+  }
+  function tocar(id) {
+    const uso = usos().find((u) => u.id === id);
+    if (!ensayo() || !uso) { alternar(id); return; }
+    if (!conTexto(uso)) { irAlCampo(uso); return; }
+    if (!rotulosBloqueados()) { alternar(id); return; }
+    olvidarPendiente();
+    pendiente = id;
+    pendienteT = setTimeout(olvidarPendiente, 3000);
+    pedirCamara();
+  }
+
+  const siguienteSinEnsayo = () => {
     const lista = usos();
     const previos = salidos.filter((id) => lista.some((u) => u.id === id));
     return siguienteSinSalir(lista, visible() || ultimoMostrado || previos[previos.length - 1], salidos);
+  };
+  siguienteUso = () => {
+    if (!ensayo()) return siguienteSinEnsayo();
+    const lista = usos().filter(conTexto);   // en el ensayo da la vuelta y salta los que no tienen texto
+    return siguienteSinSalir(lista, visible() || ultimoMostrado, []) || lista[0] || null;
   };
   const ponerEstadoCargadoDeSiempre = ponerEstadoCargado;
   ponerEstadoCargado = (estado, nombre) => { vaciarSalidos(); ponerEstadoCargadoDeSiempre(estado, nombre); };
@@ -100,9 +134,7 @@ function iniciarDiseno2() {
   // Rótulos: aviso de escena, «n de m», grilla y los dos botones fijos
   const nota = nuevo('div', 'nota-escena'); nota.id = 'nota-escena'; nota.hidden = true;
   const irCamara = boton('primario', 'ir-a-camara'); irCamara.textContent = 'Ir a Cámara';
-  irCamara.addEventListener('click', () => {
-    try { window.ReactNativeWebView.postMessage(JSON.stringify({ tipo: 'escena', escena: 'camara' })); } catch (e) {}
-  });
+  irCamara.addEventListener('click', pedirCamara);
   nota.append(icono('info', 16), nuevo('span', 'txt', 'Los rótulos se ven solo en «Cámara».'), irCamara);
   const cabeza = nuevo('div', 'rhead');
   const cuenta = nuevo('span', 'q'); cuenta.id = 'rotulos-cuenta';
@@ -119,6 +151,17 @@ function iniciarDiseno2() {
   const sigTxt = nuevo('span', 'col'); sigTxt.append(nuevo('span', 'sig-tit', 'Siguiente en la lista'), sigNom);
   $('siguiente').replaceChildren(sigTxt, icono('flecha', 20), sigSub);
   fila.append($('ocultar'), $('siguiente'));
+  // En el ensayo, «Siguiente» pasa por tocar(): desde la fila, antes que el oyente del panel.
+  fila.addEventListener('click', (e) => {
+    if (!ensayo() || !e.target.closest('#siguiente')) return;
+    e.stopPropagation();
+    const u = siguienteUso();
+    if (u) tocar(u.id);
+  }, true);
+  // Lo de la hoja Cámara se ve solo en Cámara: en el ensayo, tocarlo lleva la vista ahí.
+  camara.addEventListener('click', (e) => {
+    if (ensayo() && rotulosBloqueados() && e.target.closest('button')) pedirCamara();
+  }, true);
 
   // Datos: la tarjeta «Transmisión de hoy» arriba de todo lo que se edita
   const hoy = nuevo('div', 'seccion hoy');
@@ -156,8 +199,42 @@ function iniciarDiseno2() {
     raiz.dataset.vista = enDatos ? 'datos' : h;
   };
   /* Fuera del aire solo se prepara: sin el selector de arriba. */
-  window.irAPrepararApp = () => { raiz.classList.add('preparando'); abrir('preparar'); };
-  window.iniciarTransmisionApp = () => { vaciarSalidos(); abrir('vivo'); refrescar(); };
+  window.irAPrepararApp = () => { raiz.classList.toggle('preparando', !ensayo()); abrir('preparar'); };
+  window.fijarModoApp = (m) => {
+    if (!['antes', 'ensayo', 'aire'].includes(m) || m === modo) return;
+    if (ensayo()) {   // lo que se estaba probando no queda puesto ni cuenta
+      olvidarPendiente();
+      if (s.rotulo !== 'ninguno') ocultar();
+      ultimoMostrado = null;
+    }
+    modo = m;
+    raiz.classList.toggle('ensayo', m === 'ensayo');
+    raiz.classList.toggle('modo-antes', m === 'antes');
+    if (m === 'ensayo') { ultimoMostrado = null; raiz.classList.remove('preparando'); }
+    if (m === 'antes') {
+      if (raiz.dataset.vista === 'datos') raiz.classList.add('preparando');   // sin sacar a nadie de Misas listas
+      else window.irAPrepararApp();
+    }
+    refrescar();
+  };
+  const fijarEscenaDeSiempre = window.fijarEscenaApp;
+  window.fijarEscenaApp = (escena) => {
+    fijarEscenaDeSiempre(escena);
+    if (escena !== 'camara' || pendiente === null) return;
+    const id = pendiente;
+    olvidarPendiente();
+    if (ensayo()) mostrar(id);
+  };
+  /* En el ensayo los rótulos se pueden tocar desde cualquier escena: tocarlos pasa a Cámara. */
+  const aplicarEscenaDeSiempre = aplicarEscenaApp;
+  aplicarEscenaApp = () => {
+    aplicarEscenaDeSiempre();
+    if (!ensayo() || !rotulosBloqueados()) return;
+    grilla.querySelectorAll('[data-rotulo]').forEach((b) => { b.disabled = false; b.removeAttribute('aria-disabled'); });
+    $('siguiente').disabled = !siguienteUso();
+    $('siguiente').removeAttribute('aria-disabled');
+  };
+  window.iniciarTransmisionApp = () => { window.fijarModoApp('aire'); vaciarSalidos(); abrir('vivo'); refrescar(); };
   window.fijarTemaApp = (tema) => { if (tema === 'oscuro' || tema === 'claro') raiz.dataset.tema = tema; };
 
   /* ---------- pintar ---------- */
@@ -172,18 +249,19 @@ function iniciarDiseno2() {
       l2.append(nuevo('span', 'd prev'), nuevo('span', 'tg est'));
       tx.append(nuevo('span', 'n nom', uso.nombre), l2);
       b.append(nuevo('span', 'ck'), tx);
-      b.addEventListener('click', () => alternar(uso.id));
+      b.addEventListener('click', () => tocar(uso.id));
       grilla.append(b);
     });
   };
 
   const marcaAlAire = () => {
     const quedan = s.rotuloHasta ? Math.max(0, Math.ceil((s.rotuloHasta - Date.now()) / 1000)) : 0;
-    return 'AL AIRE' + (quedan ? ' · ' + quedan + ' s' : '');
+    return (ensayo() ? 'EN LA VISTA' : 'AL AIRE') + (quedan ? ' · ' + quedan + ' s' : '');
   };
   let alAireAntes = null, siguienteVisto = null;
   function pintarRotulos() {
-    const fuera = rotulosBloqueados();
+    const prueba = ensayo();
+    const fuera = rotulosBloqueados() && !prueba;
     const lista = usos();
     const v = visible();
     const sig = siguienteUso();
@@ -192,7 +270,7 @@ function iniciarDiseno2() {
       const b = grilla.querySelector(`[data-rotulo="${uso.id}"]`);
       if (!b) return;
       const texto = String(uso.texto.t || '').trim();
-      const alAire = v === uso.id, salio = salidos.includes(uso.id), sigue = !fuera && !!sig && sig.id === uso.id;
+      const alAire = v === uso.id, salio = !prueba && salidos.includes(uso.id), sigue = !fuera && !!sig && sig.id === uso.id;
       const c = alAire ? 'air' : salio ? 'done' : texto ? (sigue ? 'next' : '') : 'miss';
       marcas.push(c);
       const clase = ('rot ' + c + (fuera ? ' off' : '')).trim();
@@ -203,11 +281,11 @@ function iniciarDiseno2() {
       if (!texto) poner(b.querySelector('.prev'), 'Falta ' + (FALTA[uso.base] || 'el texto'));
       poner(b.querySelector('.est'), alAire ? marcaAlAire() : sigue ? 'SIGUE' : '');
       // Sin los segundos: TalkBack no repite el nombre cada segundo.
-      const estados = [alAire ? 'al aire' : salio ? 'ya salió' : '', sigue ? 'sigue' : '', texto ? '' : 'falta el texto'].filter(Boolean);
+      const estados = [alAire ? (prueba ? 'en la vista' : 'al aire') : salio ? 'ya salió' : '', sigue ? 'sigue' : '', texto ? '' : 'falta el texto'].filter(Boolean);
       const nombre = [uso.nombre].concat(estados).join(', ') + (texto ? '. ' + texto : '');
       if (b.getAttribute('aria-label') !== nombre) b.setAttribute('aria-label', nombre);
     });
-    poner(cuenta, lista.filter((u) => salidos.includes(u.id)).length + ' de ' + lista.length);
+    poner(cuenta, prueba ? 'Ensayo: no sale al aire' : lista.filter((u) => salidos.includes(u.id)).length + ' de ' + lista.length);
     if (barra.dataset.marcas !== marcas.join('|')) {
       barra.dataset.marcas = marcas.join('|');
       barra.replaceChildren(...marcas.map((c) => nuevo('i', c)));
@@ -219,7 +297,8 @@ function iniciarDiseno2() {
     if (id !== alAireAntes) {
       const uso = lista.find((u) => u.id === (id || alAireAntes));
       alAireAntes = id;
-      if (uso) anuncio.textContent = uso.nombre + (id ? ' al aire' : ' ya no está al aire');
+      const donde = prueba ? 'en la vista' : 'al aire';
+      if (uso) anuncio.textContent = uso.nombre + (id ? ' ' + donde : ' ya no está ' + donde);
     }
     const idSig = sig ? sig.id : null;
     if (idSig !== siguienteVisto) {   // con más de 6 rótulos, el que sigue queda siempre a la vista
@@ -267,7 +346,7 @@ function iniciarDiseno2() {
   refrescar = () => {
     if (s.tipo !== tipoVisto) { tipoVisto = s.tipo; vaciarSalidos(); }
     const v = visible();
-    if (v && !rotulosBloqueados() && usos().some((u) => u.id === v)) marcarSalido(v);   // salió, sea cual sea el camino
+    if (v && !ensayo() && !rotulosBloqueados() && usos().some((u) => u.id === v)) marcarSalido(v);   // salió, sea cual sea el camino
     refrescarDeSiempre();
     pintarRotulos();
     pintarHoy();

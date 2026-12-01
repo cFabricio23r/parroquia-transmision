@@ -3815,6 +3815,69 @@ async function casoDiseno2() {
     revisar(/^0 de /.test(await cuenta(p)), 'cambiar el tipo olvida los ✓');
     await ctx.close();
   }
+  // Ensayo: en Preparar los rótulos se prueban en la vista previa.
+  {
+    const { ctx, p } = await abrirPanel(NUEVO, { estado: { ...lleno, salmoResp: '' }, ancho: 366, alto: 420 });
+    const pedidosCamara = () => p.evaluate(() => window.__mensajes.filter((m) => /"tipo":"escena"/.test(m)).length);
+    const alAire = () => p.evaluate(() => JSON.parse(localStorage.getItem('pev_ciudad-arce_estado_v1')).rotulo || 'ninguno');
+    await p.evaluate(() => { fijarModoApp('antes'); fijarEscenaApp('inicio'); });
+    igual(await p.isVisible('.pestanas'), false, 'antes de iniciar sigue sin el selector');
+    igual(await p.isVisible('#ver-rotulos'), false, 'ni «Ver los rótulos»');
+    await p.evaluate(() => { fijarModoApp('ensayo'); fijarEscenaApp('inicio'); });
+    igual(await p.isVisible('.pestanas'), true, 'en el ensayo se ven las tres pestañas');
+    igual(await p.getAttribute('#tab-preparar', 'aria-selected'), 'true', 'y abre en Datos');
+    await p.click('#tab-vivo');
+    igual(await p.isVisible('#nota-escena'), false, 'el ensayo no pide ir a Cámara');
+    const primero = await p.evaluate(() => usos()[0].id);
+    await p.click(`.rot[data-rotulo="${primero}"]`);
+    igual(await pedidosCamara(), 1, 'tocar un rótulo fuera de Cámara le pide Cámara a la app');
+    igual(await alAire(), 'ninguno', 'y todavía no se muestra');
+    await p.evaluate(() => fijarEscenaApp('camara'));
+    igual(await alAire(), primero, 'al llegar a Cámara se muestra solo');
+    revisar(/^EN LA VISTA/.test(await p.locator('.rot.air .est').innerText()), 'dice EN LA VISTA, no AL AIRE');
+    revisar(/en la vista/.test(await p.locator('.rot.air').getAttribute('aria-label')), 'y lo dice su nombre para TalkBack');
+    igual(await cuenta(p), 'Ensayo: no sale al aire', 'la cuenta dice que es un ensayo');
+    igual(await p.evaluate((k) => localStorage.getItem(k), SALIDOS), null, 'no cuenta como ya salido');
+    await captura(p, 'diseno2_ensayo');
+    const total = await p.evaluate(() => usos().length);
+    for (let i = 0; i < total + 1; i++) await p.click('#siguiente');
+    revisar(await p.isEnabled('#siguiente'), '«Siguiente» da la vuelta en el ensayo');
+    await p.evaluate(() => fijarEscenaApp('gracias'));
+    igual(await alAire(), 'ninguno', 'otra escena de la vista lo esconde');
+    await p.click('#siguiente');
+    igual(await pedidosCamara(), 2, '«Siguiente» también le pide Cámara');
+    await p.evaluate(() => { fijarModoApp('antes'); fijarEscenaApp('inicio'); fijarModoApp('aire'); fijarEscenaApp('camara'); });
+    igual(await alAire(), 'ninguno', 'lo que quedó pedido no sale al llegar a Cámara ya al aire');
+    await p.evaluate(() => { fijarModoApp('antes'); fijarEscenaApp('inicio'); fijarModoApp('ensayo'); fijarEscenaApp('inicio'); });
+    const salmo = await p.evaluate(() => usos().find((u) => !String(u.texto.t || '').trim()).id);
+    await p.click('#tab-vivo');
+    await p.click(`.rot[data-rotulo="${salmo}"]`);
+    igual(await p.evaluate(() => document.activeElement.id), 'rot-' + salmo + '-t', 'un rótulo sin texto lleva a su campo');
+    igual(await pedidosCamara(), 2, 'sin pedir Cámara');
+    await p.click('#tab-camara');
+    await p.click('[data-switch="mostrarLogo"]');
+    igual(await pedidosCamara(), 3, 'lo de la hoja Cámara lleva la vista a Cámara');
+    await p.evaluate(() => fijarEscenaApp('camara'));
+    await p.click('#tab-vivo');
+    await p.click(`.rot[data-rotulo="${primero}"]`);
+    igual(await alAire(), primero, '(se prueba uno)');
+    await p.evaluate(() => { fijarModoApp('aire'); });
+    igual(await alAire(), 'ninguno', 'salir del ensayo esconde lo que se probaba, aun en Cámara');
+    await p.evaluate(() => { iniciarTransmisionApp(); fijarEscenaApp('camara'); });
+    igual(await cuenta(p), `0 de ${total}`, 'al empezar a transmitir no salió ninguno');
+    await p.click('#siguiente');
+    revisar(/^AL AIRE/.test(await p.locator('.rot.air .est').innerText()), 'al aire vuelve a decir AL AIRE');
+    igual(await cuenta(p), `1 de ${total}`, 'y vuelve a contar');
+    // Al terminar: en Preparar otra vez, con las pestañas.
+    await p.evaluate(() => { fijarModoApp('ensayo'); fijarEscenaApp('inicio'); irAPrepararApp(); });
+    igual(await p.isVisible('.pestanas'), true, 'al terminar, el ensayo conserva las pestañas');
+    igual(await p.getAttribute('#tab-preparar', 'aria-selected'), 'true', 'y vuelve a Datos');
+    await p.click('#tab-vivo');
+    await p.evaluate(() => fijarModoApp('antes'));
+    igual(await p.isVisible('#hoja-vivo'), false, 'Antes de iniciar saca de Rótulos');
+    igual(await p.isVisible('.pestanas'), false, 'y quita el selector');
+    await ctx.close();
+  }
   for (const malo of ['{', '{"tipo":"otro","ids":["x"]}', '[1]']) {
     const { ctx, p } = await abrirPanel(NUEVO, { salidos: malo });
     revisar(/^0 de /.test(await cuenta(p)), 'salidos corruptos = vacío: ' + malo);

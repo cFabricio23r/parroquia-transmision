@@ -76,11 +76,22 @@ export const SCRIPT_IR_A_PREPARAR =
   "(function () { if (typeof window !== 'undefined' && typeof window.irAPrepararApp === 'function') { window.irAPrepararApp(); return; } " +
   "var b = document.getElementById('tab-preparar'); if (b) b.click(); })(); true;";
 
-/** Le dice al panel en qué escena está la app: fuera de Cámara bloquea los rótulos (Tarea 2b). */
-export function SCRIPT_ESCENA(escena: Escena): string {
+/** 'aire': transmitiendo. 'ensayo': en Preparar, los rótulos se prueban en la vista previa. 'antes': solo se prepara. */
+export type ModoPanel = 'aire' | 'ensayo' | 'antes';
+const MODOS: readonly ModoPanel[] = ['aire', 'ensayo', 'antes'];
+
+/**
+ * Le dice al panel en qué momento y en qué escena está la app: fuera de Cámara bloquea los rótulos (Tarea 2b), salvo en
+ * el ensayo, donde tocar uno pide Cámara. Un panel viejo no sabe de momentos: fuera del aire cree estar en Inicio.
+ */
+export function SCRIPT_ESCENA(escena: Escena, modo: ModoPanel): string {
   // Solo se inyectan los nombres conocidos: nunca un texto armado con otra cosa.
-  if (!ESCENAS_VALIDAS.includes(escena)) return 'true;';
-  return `window.fijarEscenaApp && window.fijarEscenaApp('${escena}'); true;`;
+  if (!ESCENAS_VALIDAS.includes(escena) || !MODOS.includes(modo)) return 'true;';
+  const sinModo = modo === 'aire' ? escena : 'inicio';
+  return (
+    `(function () { var nuevo = typeof window.fijarModoApp === 'function'; if (nuevo) window.fijarModoApp('${modo}'); ` +
+    `if (window.fijarEscenaApp) window.fijarEscenaApp(nuevo ? '${escena}' : '${sinModo}'); })(); true;`
+  );
 }
 
 /**
