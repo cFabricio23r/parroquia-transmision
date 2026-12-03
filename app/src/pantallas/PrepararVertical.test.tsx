@@ -6,7 +6,7 @@ import PrepararVertical from './PrepararVertical';
 
 async function mostrar(extra: Partial<ComponentProps<typeof PrepararVertical>> = {}, alto = 844) {
   const l = armarLugares(390, alto, { top: 0, bottom: 0, left: 0, right: 0 });
-  const f = { onEscena: jest.fn(), onListo: jest.fn(), onPrepararOtraVez: jest.fn(), onVerSemana: jest.fn() };
+  const f = { onEscena: jest.fn(), onListo: jest.fn(), onPrepararOtraVez: jest.fn(), onVerSemana: jest.fn(), onControlObs: jest.fn() };
   const raiz = createRoot();
   await act(async () => {
     raiz.render(
@@ -18,6 +18,7 @@ async function mostrar(extra: Partial<ComponentProps<typeof PrepararVertical>> =
         zonaEtiqueta={l.etiqueta}
         zonaTira={l.tira}
         zonaListo={l.listo}
+        zonaControl={l.control}
         zonaSemana={l.semana}
         transmision={{ nombre: 'Hoy, 6:30 p. m. · Santa Misa', detalle: 'Transmisiones de la semana' }}
         {...f}
@@ -37,6 +38,24 @@ async function mostrar(extra: Partial<ComponentProps<typeof PrepararVertical>> =
 }
 
 describe('PrepararVertical', () => {
+  it('debajo de la franja está el botón del control de OBS, de 60 dp', async () => {
+    const { texto, boton, onControlObs, onListo } = await mostrar();
+    expect(texto).toContain('Controlar OBS de la PC');
+    expect(texto).toContain('Cuando se transmite con la computadora');
+    const b = boton(/^Controlar OBS de la PC/);
+    const alto = Math.max(...[b.props.style].flat(5).filter(Boolean).map((x: { height?: number }) => x.height ?? 0));
+    expect(alto).toBe(60);
+    act(() => b.props.onClick({}));
+    expect(onControlObs).toHaveBeenCalledTimes(1);
+    expect(onListo).not.toHaveBeenCalled();
+  });
+
+  it.each(['sin_permiso', 'error', 'preparando'] as const)('el botón del control de OBS está aunque la cámara esté en %s', async (vista) => {
+    const { boton, onControlObs } = await mostrar({ vista });
+    act(() => boton(/^Controlar OBS de la PC/).props.onClick({}));
+    expect(onControlObs).toHaveBeenCalledTimes(1);
+  });
+
   it('la franja de abajo es el botón que pasa a horizontal', async () => {
     const { texto, boton, onListo } = await mostrar();
     expect(texto).toContain('Gira el celular para transmitir');

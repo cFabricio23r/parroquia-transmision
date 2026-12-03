@@ -84,13 +84,16 @@ describe('armarLugares parado', () => {
     expect(l.barra).toEqual({ left: 0, top: 0, width: 390, height: 56 });
     expect(l.vista).toEqual({ left: 16, top: 70, width: 358, height: 201 });
     expect(l.tira).toEqual({ left: 16, top: 307, width: 358, height: 94 });
-    expect(l.listo).toEqual({ left: 16, top: 720, width: 358, height: 82 });
+    // La franja sube para dejarle lugar al botón «Controlar OBS de la PC» (2026-12-03).
+    expect(l.listo).toEqual({ left: 16, top: 652, width: 358, height: 82 });
+    expect(l.control).toEqual({ left: 16, top: 742, width: 358, height: 60 });
   });
 
   it('el botón Listo queda arriba de la barra de abajo', () => {
     const l = armarLugares(411, 891, { top: 32, bottom: 48, left: 0, right: 0 });
     expect(l.vertical).toBe(true);
     expect(l.lienzo.top + l.listo.top + l.listo.height).toBeLessThanOrEqual(891 - 48);
+    expect(l.lienzo.top + abajo(l.control)).toBeLessThanOrEqual(891 - 48);
   });
 });
 
@@ -118,10 +121,30 @@ describe('la tarjeta de la semana en Preparar', () => {
     expect(abajo(l.panel)).toBeLessThan(l.listo.top);
   });
 
-  it('en un celular bajo cede la vista previa, en 16:9 y centrada, no el panel', () => {
+  it('en un celular bajo cede la vista previa, en 16:9 y centrada; el panel cede el lugar del botón de OBS', () => {
     const l = armarLugares(360, 640, SIN);
-    expect(l.panel.height).toBeGreaterThanOrEqual(140);
+    // Eran 157 dp; el botón «Controlar OBS de la PC» (60 + 8) sale del panel (plan 2026-12-03).
+    expect(l.panel.height).toBeGreaterThanOrEqual(80);
     expect(l.vista.width / l.vista.height).toBeCloseTo(16 / 9, 1);
     expect(l.vista.left + l.vista.width / 2).toBeCloseTo(180, 0);
+  });
+});
+
+describe('el botón «Controlar OBS de la PC» en Preparar', () => {
+  it.each([[390, 844], [360, 780], [411, 891], [360, 640]])('a %d×%d mide 60 dp, va debajo de la franja y dentro del lienzo', (w, h) => {
+    const l = armarLugares(w, h, SIN);
+    expect(l.control.height).toBe(60);
+    expect(l.control.left).toBe(l.listo.left);
+    expect(l.control.width).toBe(l.listo.width);
+    expect(l.control.top).toBeGreaterThan(abajo(l.listo));
+    expect(abajo(l.panel)).toBeLessThan(l.listo.top);
+    expect(abajo(l.control)).toBeLessThanOrEqual(l.lienzo.height);
+    expect(l.panel.height).toBeGreaterThan(0);
+  });
+
+  it('con barra de navegación abajo, no queda tapado', () => {
+    const l = armarLugares(360, 640, { top: 24, bottom: 48, left: 0, right: 0 });
+    expect(l.lienzo.top + abajo(l.control)).toBeLessThanOrEqual(640 - 48);
+    expect(l.control.top).toBeGreaterThan(abajo(l.listo));
   });
 });

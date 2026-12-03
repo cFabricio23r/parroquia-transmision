@@ -1,0 +1,99 @@
+// La pantalla del control de OBS que monta App sobre «Preparar»: «Conectar» si este celular no tiene
+// guardados los datos del OBS de esta parroquia, y el control si los tiene.
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+
+import { useTema } from '../../componentes/temaApp';
+import { almacenObs, type AlmacenObs } from '../../obs/almacenObs';
+import type { ClienteObs } from '../../obs/cliente';
+import type { Conexion } from '../../obs/protocolo';
+import { usarControlObs } from '../../obs/usarControlObs';
+import ConectarObs from './ConectarObs';
+import ControlObs from './ControlObs';
+
+const ETIQUETA_DESPIERTA = 'control-obs';
+
+interface Props {
+  slug: string;
+  /** Vuelve a Preparar. */
+  onVolver: () => void;
+  /** Para las pruebas. */
+  almacen?: AlmacenObs;
+  crearCliente?: () => ClienteObs;
+}
+
+export default function PantallaControlObs({ slug, onVolver, almacen = almacenObs, crearCliente }: Props) {
+  const t = useTema();
+  /** undefined: todavía leyendo lo guardado. */
+  const [conexion, setConexion] = useState<Conexion | null | undefined>(undefined);
+  /** null: el control. Si no, «Conectar», empezando ahí. */
+  const [conectando, setConectando] = useState<'pasos' | 'escaner' | 'manual' | null>(null);
+
+  useEffect(() => {
+    let vigente = true;
+    almacen.leer(slug).then(
+      (c) => {
+        if (vigente) setConexion(c);
+      },
+      () => {
+        if (vigente) setConexion(null);
+      },
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [almacen, slug]);
+
+  // La pantalla no se apaga mientras el control está abierto.
+  useEffect(() => {
+    activateKeepAwakeAsync(ETIQUETA_DESPIERTA).catch(() => undefined);
+    return () => {
+      Promise.resolve(deactivateKeepAwake(ETIQUETA_DESPIERTA)).catch(() => undefined);
+    };
+  }, []);
+
+  const enControl = conexion != null && conectando === null;
+  const obs = usarControlObs(enControl ? conexion : null, crearCliente);
+
+  const conectar = useCallback(
+    (c: Conexion) => {
+      setConexion(c);
+      setConectando(null);
+      // Si no se puede guardar, el control funciona igual esta vez; la próxima pide conectar de nuevo.
+      almacen.guardar(slug, c).catch(() => undefined);
+    },
+    [almacen, slug],
+  );
+  const desconectar = useCallback(() => {
+    almacen.borrar(slug).catch(() => undefined);
+    onVolver();
+  }, [almacen, slug, onVolver]);
+
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: t.fondo }]}>
+      {conexion === undefined ? null : enControl && obs.cliente ? (
+        <ControlObs
+          cliente={obs.cliente}
+          control={obs.control}
+          onEscena={obs.pasarEscena}
+          onTransicion={obs.elegirTransicion}
+          onDuracion={obs.cambiarDuracion}
+          onVolver={onVolver}
+          onDesconectar={desconectar}
+          onEscanear={() => setConectando('escaner')}
+          onCorregir={() => setConectando('manual')}
+        />
+      ) : enControl ? null : (
+        <ConectarObs
+          key={conectando ?? 'pasos'}
+          inicio={conectando ?? 'pasos'}
+          anterior={conexion}
+          onConectar={conectar}
+          // Con datos guardados, «Conectar» se abrió desde el control: se vuelve ahí.
+          onVolver={conexion ? () => setConectando(null) : onVolver}
+        />
+      )}
+    </View>
+  );
+}

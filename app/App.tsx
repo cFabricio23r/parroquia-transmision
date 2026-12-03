@@ -95,6 +95,7 @@ import { itemsHasta, transmisionNueva, uuid, type ItemApp } from './src/semana/p
 import { fechaLocal } from './src/semana/sincronizar';
 import { crearSeguimiento, scriptEditar, scriptUsar } from './src/semana/usar';
 import PrepararVertical from './src/pantallas/PrepararVertical';
+import PantallaControlObs from './src/pantallas/obs/PantallaControlObs';
 import { SCRIPT_AGREGADA, SCRIPT_EN_USO, SCRIPT_ESCENA, SCRIPT_GUARDADA, SCRIPT_SUELTA, type MensajeAgregar, type ModoPanel, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
 import { guardiaEnVivo } from './src/sesion/guardia';
 import type { Cuenta, ParroquiaApp } from './src/sesion/tipos';
@@ -227,6 +228,8 @@ export default function App(p: {
   const estado = useSyncExternalStore(tienda.suscribir, tienda.obtener);
 
   const [enAjustes, setEnAjustes] = useState(false);
+  // El control del OBS de la PC, encima de Preparar. Mientras está abierto no hay vista previa: suelta la cámara.
+  const [enControl, setEnControl] = useState(false);
   // La parroquia elegida, fijada en lo nativo (capa y copias) antes de la cámara (recon D6).
   const [parroquiaLista, setParroquiaLista] = useState(false);
   // Cada vez que cambian las páginas de la copia, el panel se vuelve a montar.
@@ -1059,8 +1062,15 @@ export default function App(p: {
       }}
     >
       {/* El orden de estos hijos no cambia nunca: la vista previa y el panel siguen montados al girar. */}
-      <View style={[estilos.lienzo, lugares.lienzo]}>
-        <VistaTransmisor style={[estilos.vista, lugares.vista]} />
+      <View
+        style={[estilos.lienzo, lugares.lienzo]}
+        // Con el control de OBS encima, TalkBack no entra a lo que queda debajo.
+        accessibilityElementsHidden={enControl && !alAire}
+        importantForAccessibility={enControl && !alAire ? 'no-hide-descendants' : 'auto'}
+      >
+        {/* Con el control de OBS abierto la vista previa no se monta: al irse su superficie, lo nativo suelta la
+            cámara (Motor.superficieFuera) y el lector del QR la puede usar. Vuelve sola al cerrarlo. */}
+        {enControl && !alAire ? null : <VistaTransmisor style={[estilos.vista, lugares.vista]} />}
         {/* collapsable={false}: la vista nativa existe siempre, así ocultarla a TalkBack no mueve el panel de lugar. */}
         <View
           collapsable={false}
@@ -1120,6 +1130,8 @@ export default function App(p: {
             zonaTira={lugares.tira}
             zonaSemana={lugares.semana}
             zonaListo={lugares.listo}
+            zonaControl={lugares.control}
+            onControlObs={() => setEnControl(true)}
           />
         ) : (
           <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -1222,6 +1234,28 @@ export default function App(p: {
           </View>
         ) : null}
       </View>
+
+      {enControl && !alAire ? (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: colores.fondo },
+            { paddingTop: zonas.top, paddingBottom: zonas.bottom, paddingLeft: zonas.left, paddingRight: zonas.right },
+          ]}
+        >
+          <View style={estilos.dentroDeControl}>
+            <PantallaControlObs
+              slug={slug}
+              onVolver={() => {
+                setEnControl(false);
+                // Forzado: la cámara se soltó (y quizá la usó el lector del QR), así que se prepara de nuevo.
+                if (preparandoAhora.current) prepararDespues.current = true;
+                else void preparar(true);
+              }}
+            />
+          </View>
+        </View>
+      ) : null}
 
       {enAjustes && !alAire ? (
         <View
@@ -1336,6 +1370,7 @@ const estilos = StyleSheet.create({
   // Absorbe el toque que despierta la pantalla atenuada; sin fondo, el brillo bajo ya la oscurece.
   cortina: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, elevation: 1000 },
   raiz: { flex: 1 },
+  dentroDeControl: { flex: 1 },
   lienzo: { position: 'absolute' },
   zona: { position: 'absolute' },
   vista: { position: 'absolute', backgroundColor: '#000' },

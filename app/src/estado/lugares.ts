@@ -16,6 +16,8 @@ export type Lugares = {
   tira: Rect;
   /** Parado: la franja de abajo, que pasa a horizontal. Acostado no se usa. */
   listo: Rect;
+  /** Parado: el botón «Controlar OBS de la PC», debajo de la franja. Acostado no se usa. */
+  control: Rect;
   /** Parado: la tarjeta de las transmisiones de la semana, entre la tira y el panel. Acostado no se usa. */
   semana: Rect;
   panel: Rect;
@@ -33,6 +35,8 @@ const V = {
   semanaAlto: 54,
   listoAlto: 82,
   listoBajo: 60,
+  controlAlto: 60,
+  controlHueco: 8,
   abajo: 14,
   hueco: 12,
 } as const;
@@ -68,11 +72,13 @@ export function armarLugares(anchoVentana: number, altoVentana: number, z: Zonas
     const etiqueta: Rect = { left: V.lado, top: vista.top + vistaAlto + 10, width: w, height: V.etiquetaAlto };
     const tira: Rect = { left: V.lado, top: etiqueta.top + V.etiquetaAlto + 4, width: w, height: V.tiraAlto };
     const listoAlto = bajo ? V.listoBajo : V.listoAlto;
-    const listo: Rect = { left: V.lado, top: alto - V.abajo - listoAlto, width: w, height: listoAlto };
+    // Abajo de todo, el botón del control de OBS; la franja va encima y el panel cede ese alto.
+    const control: Rect = { left: V.lado, top: alto - V.abajo - V.controlAlto, width: w, height: V.controlAlto };
+    const listo: Rect = { left: V.lado, top: control.top - V.controlHueco - listoAlto, width: w, height: listoAlto };
     const semana: Rect = { left: V.lado, top: tira.top + V.tiraAlto + V.hueco, width: w, height: V.semanaAlto };
     const panelArriba = semana.top + semanaLugar;
     const panel: Rect = { left: V.lado, top: panelArriba, width: w, height: Math.max(0, listo.top - V.hueco - panelArriba) };
-    return { vertical: true, lienzo, barra, vista, etiqueta, tira, listo, semana, panel };
+    return { vertical: true, lienzo, barra, vista, etiqueta, tira, listo, control, semana, panel };
   }
   // Primero el alto: si no entran los 256 dp de la vista previa, se achica en 16:9. Después el ancho: lo que
   // falta lo cede el panel hasta PANEL_MINIMO, y recién entonces se achica más la vista previa.
@@ -93,7 +99,7 @@ export function armarLugares(anchoVentana: number, altoVentana: number, z: Zonas
   const vista: Rect = { left: x, top: y, width: vistaAncho, height: vistaAlto };
   const tira: Rect = { left: x, top: y + vistaAlto + M.separacion, width: vistaAncho, height: M.abajoAlto };
   const panel: Rect = { left: x + vistaAncho + M.separacion, top: y, width: panelAncho, height: bloqueAlto };
-  return { vertical: false, lienzo, barra, vista, etiqueta: tira, tira, listo: tira, semana: tira, panel };
+  return { vertical: false, lienzo, barra, vista, etiqueta: tira, tira, listo: tira, control: tira, semana: tira, panel };
 }
 
 /** Antes de iniciar con los datos a la vista: el panel deja abajo el lugar del botón «Iniciar transmisión». */
@@ -111,5 +117,5 @@ export function lugaresCompletos(anchoVentana: number, altoVentana: number, z: Z
   const vista = rectCompleta(ancho, alto);
   // El panel sigue montado y con el mismo tamaño: solo queda fuera de la pantalla.
   const fuera: Rect = { left: anchoVentana + 100, top: 0, width: normales.panel.width, height: normales.panel.height };
-  return { ...normales, lienzo, vista, etiqueta: vista, tira: vista, listo: vista, semana: vista, panel: fuera, barra: { ...fuera, height: 0 } };
+  return { ...normales, lienzo, vista, etiqueta: vista, tira: vista, listo: vista, control: vista, semana: vista, panel: fuera, barra: { ...fuera, height: 0 } };
 }

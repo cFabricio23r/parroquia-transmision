@@ -36,6 +36,10 @@ interface Props {
   zonaTira: Rect;
   zonaSemana: Rect;
   zonaListo: Rect;
+  /** El botón del control de OBS, debajo de la franja. */
+  zonaControl: Rect;
+  /** Abre el control del OBS de la PC (o «Conectar», la primera vez). */
+  onControlObs: () => void;
 }
 
 export default function PrepararVertical(p: Props) {
@@ -124,6 +128,25 @@ export default function PrepararVertical(p: Props) {
           ) : null}
         </View>
       </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Controlar OBS de la PC"
+        accessibilityHint="Cuando se transmite con la computadora: cambia las escenas de OBS desde este celular"
+        onPress={p.onControlObs}
+        style={({ pressed }) => [e.control, p.zonaControl, pressed && e.apretado]}
+      >
+        <Icono nombre="monitor" color={t.tinta} tamano={22} />
+        <View style={e.listoTextos}>
+          <Text style={e.controlTitulo} numberOfLines={1} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.8}>
+            Controlar OBS de la PC
+          </Text>
+          <Text style={e.controlDetalle} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+            Cuando se transmite con la computadora
+          </Text>
+        </View>
+        <Icono nombre="chevr" color={t.tinta} tamano={16} />
+      </Pressable>
     </View>
   );
 }
@@ -158,6 +181,19 @@ const usarEstilos = crearEstilos((t) =>
       gap: 14,
       paddingHorizontal: 16,
     },
+    control: {
+      position: 'absolute',
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: t.linea2,
+      backgroundColor: t.superficie2,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingHorizontal: 16,
+    },
+    controlTitulo: { fontFamily: F.negrita, fontSize: 15, lineHeight: 20, color: t.tinta },
+    controlDetalle: { fontFamily: F.regular, fontSize: 12, lineHeight: 16, color: t.suave },
     apretado: { transform: [{ scale: 0.98 }] },
     listoTextos: { flex: 1 },
     listoTitulo: { fontFamily: F.negrita, fontSize: 15, lineHeight: 20, color: t.tinta },
