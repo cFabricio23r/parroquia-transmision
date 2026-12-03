@@ -39,6 +39,21 @@
           "image": "./assets/portada/visor.png",
           "imageWidth": 150
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Para leer el código de conexión de OBS",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
       ]
     ]
   }

@@ -23,6 +23,7 @@ import { obtenerConfig } from './config/compilacion';
 import { registrarLimpiezaCapa } from './capa/limpieza';
 import { avisarCambioDePaginas, registrarCopias } from './copias/copias';
 import { borrarElecciones, borrarEleccionesDe, registrarElecciones } from './facebook/elecciones';
+import { almacenObs, registrarControlObs } from './obs/almacenObs';
 import { almacenReportes } from './reportes/almacen';
 import { subidaReportes } from './reportes/enApp';
 import { registrarReportes } from './reportes/subir';
@@ -98,6 +99,8 @@ const sincronizarSemana = config.ok
 registrarLimpiezaCapa(limpiezas, { limpiarTodo });
 // Las casillas de Facebook de cada parroquia se borran con la limpieza de cuentas (Tarea 10).
 registrarElecciones(limpiezas, { borrarElecciones, borrarEleccionesDe });
+// La conexión guardada con el OBS de la PC lleva su contraseña: se borra con la limpieza de cuentas.
+registrarControlObs(limpiezas, almacenObs);
 
 /** Cerrar sesión: primero se suben los reportes que faltan, o se avisa que se pierden. */
 const cerrarSesion = (): Promise<{ error?: 'en-vivo' }> =>
