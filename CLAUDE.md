@@ -13,6 +13,10 @@ y los mensajes van en español.
    Nada de websockets, obs-websocket, servidores, funciones, CDNs ni Google Fonts: fuentes e imágenes son
    archivos propios en `obs/fuentes` y `obs/img`, con rutas relativas. Así la carpeta `obs/` sigue funcionando
    también sin internet, con `file:///`, como respaldo.
+   **Excepción (decisión del 2026-12-03): control desde el celular por obs-websocket.** La app puede conectarse al
+   obs-websocket de la PC (misma Wi-Fi, emparejada con el QR de OBS) para cambiar escenas y mandarle órdenes de rótulos
+   al panel; el panel puede escuchar esas órdenes. Es **opcional**: si no hay conexión, el panel funciona a mano como
+   siempre. **Las pantallas siguen sin red**, y el panel sigue siendo el único que escribe el estado (regla 2).
 2. **Comunicación panel ↔ pantallas** solo por `localStorage` (clave `parroquia_obs_estado_v1`) + `BroadcastChannel('parroquia_obs')`.
    Las páginas también revisan `localStorage` cada 300 ms como respaldo. El panel es el único que escribe el estado;
    las pantallas solo leen y escriben su «latido» en `parroquia_obs_latido_v1`.
