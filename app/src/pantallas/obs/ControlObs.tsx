@@ -60,7 +60,7 @@ export default function ControlObs(p: Props) {
   return (
     <View style={e.raiz}>
       <View style={e.barra}>
-        <Boton icono="x" etiqueta="Volver a Preparar" onPress={p.onVolver} />
+        <Boton icono="x" etiqueta="Volver a Preparar" grande onPress={p.onVolver} estilo={e.volver} />
         <View style={e.barraTextos}>
           <Text accessibilityRole="header" style={e.titulo} numberOfLines={1} maxFontSizeMultiplier={1.3}>
             OBS · PC
@@ -224,6 +224,7 @@ const usarEstilos = crearEstilos((t) =>
   StyleSheet.create({
     raiz: { flex: 1, backgroundColor: t.fondo },
     barra: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: t.linea },
+    volver: { width: 52, paddingHorizontal: 0 },
     barraTextos: { flex: 1 },
     titulo: { fontFamily: F.negrita, fontSize: 16, lineHeight: 21, color: t.tinta },
     subtitulo: { fontFamily: F.regular, fontSize: 12, lineHeight: 16, color: t.suave },

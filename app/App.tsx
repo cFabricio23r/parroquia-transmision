@@ -746,6 +746,8 @@ export default function App(p: {
   pantalla.alArrancar = () => {
     // Un arranque cierra Ajustes aunque se haya abierto mientras se leían los Ajustes (review M4).
     setEnAjustes(false);
+    // Y el control de OBS: al terminar la transmisión no tiene que reaparecer encima.
+    setEnControl(false);
     setMbps(null);
     setErrorSuperado(null);
     setAvisoServicio(null);
@@ -1248,9 +1250,8 @@ export default function App(p: {
               slug={slug}
               onVolver={() => {
                 setEnControl(false);
-                // Forzado: la cámara se soltó (y quizá la usó el lector del QR), así que se prepara de nuevo.
-                if (preparandoAhora.current) prepararDespues.current = true;
-                else void preparar(true);
+                // Al volver a montarse la vista previa, lo nativo la arranca solo (Motor.superficieLista).
+                void preparar(false);
               }}
             />
           </View>

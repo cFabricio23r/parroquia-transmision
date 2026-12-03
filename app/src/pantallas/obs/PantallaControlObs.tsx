@@ -1,6 +1,6 @@
 // La pantalla del control de OBS que monta App sobre «Preparar»: «Conectar» si este celular no tiene
 // guardados los datos del OBS de esta parroquia, y el control si los tiene.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
@@ -56,8 +56,20 @@ export default function PantallaControlObs({ slug, onVolver, almacen = almacenOb
   const enControl = conexion != null && conectando === null;
   const obs = usarControlObs(enControl ? conexion : null, crearCliente);
 
+  // OBS muestra la contraseña codificada como en una URL («a b» es «a%20b»). Si se copió así a mano y no
+  // coincide, se prueba una sola vez decodificada.
+  const otraClave = useRef<Conexion | null>(null);
   const conectar = useCallback(
-    (c: Conexion) => {
+    (c: Conexion, origen: 'qr' | 'manual' = 'qr') => {
+      otraClave.current = null;
+      if (origen === 'manual' && c.clave !== null) {
+        try {
+          const decodificada = decodeURIComponent(c.clave);
+          if (decodificada !== c.clave && decodificada !== '') otraClave.current = { ...c, clave: decodificada };
+        } catch {
+          // No era una contraseña codificada.
+        }
+      }
       setConexion(c);
       setConectando(null);
       // Si no se puede guardar, el control funciona igual esta vez; la próxima pide conectar de nuevo.
@@ -65,6 +77,15 @@ export default function PantallaControlObs({ slug, onVolver, almacen = almacenOb
     },
     [almacen, slug],
   );
+  const fallo = obs.cliente?.fase === 'sin_conexion' ? obs.cliente.fallo : null;
+  useEffect(() => {
+    const otra = otraClave.current;
+    if (fallo !== 'clave' || !otra) return;
+    otraClave.current = null;
+    setConexion(otra);
+    almacen.guardar(slug, otra).catch(() => undefined);
+  }, [fallo, almacen, slug]);
+
   const desconectar = useCallback(() => {
     almacen.borrar(slug).catch(() => undefined);
     onVolver();

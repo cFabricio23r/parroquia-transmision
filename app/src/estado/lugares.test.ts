@@ -148,3 +148,12 @@ describe('el botón «Controlar OBS de la PC» en Preparar', () => {
     expect(l.control.top).toBeGreaterThan(abajo(l.listo));
   });
 });
+
+describe('el panel de Preparar con el botón de OBS y las barras del sistema', () => {
+  it.each([[360, 800], [360, 780], [390, 844], [411, 891]])('a %d×%d con barra de estado y de navegación, el panel conserva 110 dp o más', (w, h) => {
+    const l = armarLugares(w, h, { top: 24, bottom: 48, left: 0, right: 0 });
+    expect(l.panel.height).toBeGreaterThanOrEqual(110);
+    expect(abajo(l.panel)).toBeLessThan(l.listo.top);
+    expect(l.control.top).toBeGreaterThan(abajo(l.listo));
+  });
+});

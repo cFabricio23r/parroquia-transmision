@@ -223,6 +223,28 @@ describe('reintentos', () => {
     t.ultimo().seCae();
     expect(t.estado()).toEqual({ fase: 'sin_conexion', fallo: 'cortada', intento: 1 });
   });
+  it('después de haber conectado, los reintentos que no encuentran a OBS siguen siendo «cortada»', () => {
+    const t = conectado();
+    t.ultimo().seCae();
+    t.pasar(1000);
+    t.ultimo().seCae();
+    expect(t.estado()).toEqual({ fase: 'sin_conexion', fallo: 'cortada', intento: 2 });
+    // Una conexión nueva empieza de cero.
+    t.cliente.conectar(SIN_CLAVE);
+    t.ultimo().seCae();
+    expect(t.estado()).toEqual({ fase: 'sin_conexion', fallo: 'inalcanzable', intento: 1 });
+  });
+  it('si llega el Hello pero nunca el Identified, a los 5 s da el intento por perdido', () => {
+    const t = armar();
+    t.cliente.conectar(SIN_CLAVE);
+    t.pasar(3000);
+    t.ultimo().llega(OP.hello, { rpcVersion: 1 });
+    t.pasar(1999);
+    expect(t.estado()).toEqual({ fase: 'conectando' });
+    t.pasar(1);
+    expect(t.estado().fase).toBe('sin_conexion');
+    expect(t.sockets[0].cerrado).toBe(true);
+  });
   it('cerrar() cancela el reintento pendiente y no avisa más', () => {
     const t = armar();
     t.cliente.conectar(SIN_CLAVE);
@@ -288,7 +310,11 @@ describe('pedir', () => {
     await tic();
     t.pasar(1);
     await expect(visto).resolves.toBe('sin_respuesta');
-    expect(t.estado()).toEqual({ fase: 'conectado' });
+    // Un OBS que no responde es una conexión muerta (PC dormida, router que la soltó sin cerrar): se da por caída.
+    expect(t.estado()).toEqual({ fase: 'sin_conexion', fallo: 'cortada', intento: 1 });
+    expect(t.sockets[0].cerrado).toBe(true);
+    t.pasar(1000);
+    expect(t.sockets).toHaveLength(2);
   });
   it('rechaza si no hay conexión', async () => {
     const t = armar();

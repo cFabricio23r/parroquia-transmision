@@ -138,6 +138,9 @@ describe('ControlObs: barra, transición y pie', () => {
   });
   it('volver avisa', async () => {
     const d = await mostrar();
+    const estilo = [d.boton('Volver a Preparar')!.props.style].flat(5).filter(Boolean);
+    expect(Math.max(...estilo.map((x: { minHeight?: number }) => x.minHeight ?? 0))).toBeGreaterThanOrEqual(52);
+    expect(Math.max(...estilo.map((x: { width?: number }) => (typeof x.width === 'number' ? x.width : 0)))).toBeGreaterThanOrEqual(52);
     await d.tocar('Volver a Preparar');
     expect(d.onVolver).toHaveBeenCalledTimes(1);
   });

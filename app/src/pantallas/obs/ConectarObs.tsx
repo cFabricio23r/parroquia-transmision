@@ -18,7 +18,8 @@ interface Props {
   inicio?: Modo;
   /** Para corregir: se traen la dirección y el puerto, nunca la contraseña. */
   anterior?: Conexion | null;
-  onConectar: (c: Conexion) => void;
+  /** origen 'manual': la contraseña la escribió una persona (OBS la muestra codificada como en una URL). */
+  onConectar: (c: Conexion, origen: 'qr' | 'manual') => void;
   onVolver: () => void;
 }
 
@@ -88,22 +89,23 @@ export default function ConectarObs(p: Props) {
       return;
     }
     yaLeido.current = true;
-    p.onConectar(c);
+    p.onConectar(c, 'qr');
   }
 
   function conectarAMano() {
-    const c = validarManual(ip, puerto, clave);
+    // Para corregir solo la dirección: con el campo vacío se usa la contraseña guardada, sin mostrarla.
+    const c = validarManual(ip, puerto, clave === '' && p.anterior?.clave ? p.anterior.clave : clave);
     if ('error' in c) {
       setError(c.error);
       return;
     }
     setError(null);
-    p.onConectar(c);
+    p.onConectar(c, 'manual');
   }
 
   const barra = (titulo: string) => (
     <View style={e.barra}>
-      <Boton icono="x" etiqueta="Volver" onPress={atras} />
+      <Boton icono="x" etiqueta="Volver" grande onPress={atras} estilo={{ width: 52, paddingHorizontal: 0 }} />
       <Text accessibilityRole="header" style={e.barraTitulo} numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {titulo}
       </Text>
@@ -188,7 +190,7 @@ export default function ConectarObs(p: Props) {
                 <Icono nombre={verClave ? 'eyeoff' : 'eye'} color={t.tinta} tamano={20} />
               </Pressable>
             </View>
-            <Text style={e.ayuda}>Déjala vacía si OBS no pide contraseña.</Text>
+            <Text style={e.ayuda}>{p.anterior?.clave ? 'Déjala vacía para usar la que ya está guardada.' : 'Déjala vacía si OBS no pide contraseña.'}</Text>
           </View>
           <Boton texto="Conectar" variante="primario" grande onPress={conectarAMano} />
           <Text style={e.pie}>La contraseña de OBS se guarda solo en este celular.</Text>

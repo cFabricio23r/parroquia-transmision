@@ -42,7 +42,9 @@ const V = {
 } as const;
 // Con menos alto que esto, la franja de abajo va sin su segunda línea y le deja lugar al panel;
 // el lugar de la tarjeta de la semana lo cede la vista previa.
-const ALTO_FRANJA = 700;
+// Incluye el lugar del botón del control de OBS (60 + 8): sin eso, un celular de 360×800 con las barras del
+// sistema quedaba con el panel en 89 dp.
+const ALTO_FRANJA = 700 + V.controlAlto + V.controlHueco;
 
 // Acostado (tableros P-envivo y P-antes: 844×390 dp).
 const LADO = 10;

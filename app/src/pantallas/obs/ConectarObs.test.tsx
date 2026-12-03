@@ -61,7 +61,7 @@ describe('ConectarObs: lector', () => {
     await d.tocar('Escanear el código de OBS');
     expect(mockAjustes).toEqual({ barcodeTypes: ['qr'] });
     await leer('obsws://192.168.1.20:4455/CLAVE-FALSA');
-    expect(d.onConectar).toHaveBeenCalledWith({ ip: '192.168.1.20', puerto: 4455, clave: 'CLAVE-FALSA' });
+    expect(d.onConectar).toHaveBeenCalledWith({ ip: '192.168.1.20', puerto: 4455, clave: 'CLAVE-FALSA' }, 'qr');
   });
   it('un QR que no es de OBS muestra el aviso y no conecta', async () => {
     const d = await mostrar();
@@ -70,7 +70,7 @@ describe('ConectarObs: lector', () => {
     expect(d.onConectar).not.toHaveBeenCalled();
     expect(d.textos()).toContain('Ese código no es de OBS. Busca el que sale en «Mostrar información de conexión».');
     await leer('obsws://192.168.1.20:4455');
-    expect(d.onConectar).toHaveBeenCalledWith({ ip: '192.168.1.20', puerto: 4455, clave: null });
+    expect(d.onConectar).toHaveBeenCalledWith({ ip: '192.168.1.20', puerto: 4455, clave: null }, 'qr');
   });
   it('el mismo código leído varias veces conecta una sola vez', async () => {
     const d = await mostrar();
@@ -129,7 +129,7 @@ describe('ConectarObs: datos a mano', () => {
     await d.escribir('Dirección de la PC', ' 192.168.1.20 ');
     await d.escribir('Contraseña de OBS', 'CLAVE-FALSA');
     await d.tocar('Conectar');
-    expect(d.onConectar).toHaveBeenCalledWith({ ip: '192.168.1.20', puerto: 4455, clave: 'CLAVE-FALSA' });
+    expect(d.onConectar).toHaveBeenCalledWith({ ip: '192.168.1.20', puerto: 4455, clave: 'CLAVE-FALSA' }, 'manual');
   });
   it('una dirección rara no conecta y dice qué revisar', async () => {
     const d = await mostrar();
@@ -147,6 +147,19 @@ describe('ConectarObs: datos a mano', () => {
     await d.tocar('Conectar');
     expect(d.onConectar).not.toHaveBeenCalled();
     expect(d.textos()).toContain('Revisa el puerto. Casi siempre es 4455.');
+  });
+  it('para corregir solo la dirección: la contraseña vacía usa la guardada, sin mostrarla', async () => {
+    const d = await mostrar({ inicio: 'manual', anterior: { ip: '192.168.1.20', puerto: 4455, clave: 'CLAVE-FALSA' } });
+    expect(d.textos()).toContain('Déjala vacía para usar la que ya está guardada.');
+    await d.escribir('Dirección de la PC', '192.168.1.35');
+    await d.tocar('Conectar');
+    expect(d.onConectar).toHaveBeenCalledWith({ ip: '192.168.1.35', puerto: 4455, clave: 'CLAVE-FALSA' }, 'manual');
+  });
+  it('para corregir, una contraseña escrita reemplaza a la guardada', async () => {
+    const d = await mostrar({ inicio: 'manual', anterior: { ip: '192.168.1.20', puerto: 4455, clave: 'CLAVE-FALSA' } });
+    await d.escribir('Contraseña de OBS', 'OTRA-FALSA');
+    await d.tocar('Conectar');
+    expect(d.onConectar).toHaveBeenCalledWith({ ip: '192.168.1.20', puerto: 4455, clave: 'OTRA-FALSA' }, 'manual');
   });
   it('para corregir, trae la dirección y el puerto de antes, nunca la contraseña', async () => {
     const d = await mostrar({ inicio: 'manual', anterior: { ip: '192.168.1.20', puerto: 4460, clave: 'CLAVE-FALSA' } });

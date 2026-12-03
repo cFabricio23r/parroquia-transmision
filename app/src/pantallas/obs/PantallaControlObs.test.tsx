@@ -105,6 +105,23 @@ describe('PantallaControlObs', () => {
     expect(d.boton('Volver a Preparar')).toBeDefined();
     expect(d.datos['ciudad-arce']).toEqual(GUARDADA);
   });
+  it('contraseña copiada a mano de OBS, que la muestra codificada: si no coincide, prueba una vez decodificada y guarda la que sirve', async () => {
+    const d = await armar(null);
+    await d.tocar('Escribir los datos a mano');
+    await d.escribir('Dirección de la PC', '10.0.0.7');
+    await d.escribir('Contraseña de OBS', 'a%20b%2Fc');
+    await d.tocar('Conectar');
+    expect(d.conexiones).toEqual([{ ip: '10.0.0.7', puerto: 4455, clave: 'a%20b%2Fc' }]);
+    await d.estado({ fase: 'sin_conexion', fallo: 'clave', intento: 0 });
+    const decodificada = { ip: '10.0.0.7', puerto: 4455, clave: 'a b/c' };
+    expect(d.conexiones[d.conexiones.length - 1]).toEqual(decodificada);
+    expect(d.datos['ciudad-arce']).toEqual(decodificada);
+    // Si tampoco coincide, no sigue probando: muestra el error.
+    const cuantas = d.conexiones.length;
+    await d.estado({ fase: 'sin_conexion', fallo: 'clave', intento: 0 });
+    expect(d.conexiones).toHaveLength(cuantas);
+    expect(d.textos()).toContain('La contraseña no coincide con la de OBS.');
+  });
   it('la contraseña guardada no entra en la pantalla', async () => {
     const d = await armar(GUARDADA);
     await d.estado({ fase: 'sin_conexion', fallo: 'clave', intento: 0 });

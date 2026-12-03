@@ -34,6 +34,7 @@ export interface ClienteObs {
 
 /** Después del último escalón repite 15000. */
 export const REINTENTOS_MS = [1000, 2000, 4000, 8000, 15000];
+/** Desde que se abre el socket hasta el Identified. */
 export const ESPERA_HELLO_MS = 5000;
 export const ESPERA_PEDIDO_MS = 5000;
 const CIERRE_CLAVE = 4009;
@@ -45,6 +46,8 @@ export function crearClienteObs(d: Dependencias): ClienteObs {
   let conexion: Conexion | null = null;
   let socket: SocketObs | null = null;
   let huboHello = false;
+  /** Conectó alguna vez desde el último conectar(): lo que venga después es una caída, no un OBS que no se encuentra. */
+  let conectoAlgunaVez = false;
   let identificado = false;
   let intento = 0;
   let cancelarReintento: (() => void) | null = null;
@@ -88,7 +91,7 @@ export function crearClienteObs(d: Dependencias): ClienteObs {
   function caer(codigo: number | undefined) {
     if (codigo === CIERRE_CLAVE) return fatal('clave');
     if (codigo === CIERRE_RPC) return fatal('obs_viejo');
-    const fallo: FalloConexion = huboHello ? 'cortada' : 'inalcanzable';
+    const fallo: FalloConexion = huboHello || conectoAlgunaVez ? 'cortada' : 'inalcanzable';
     soltar();
     intento += 1;
     avisar({ fase: 'sin_conexion', fallo, intento });
@@ -129,8 +132,6 @@ export function crearClienteObs(d: Dependencias): ClienteObs {
       const m = leer(e.data);
       if (m.op === 'hello') {
         huboHello = true;
-        cancelarHello?.();
-        cancelarHello = null;
         if (m.rpc < RPC) return fatal('obs_viejo');
         if (!m.auth) return s.send(identify(undefined));
         if (c.clave === null) return fatal('clave');
@@ -144,6 +145,9 @@ export function crearClienteObs(d: Dependencias): ClienteObs {
         );
       } else if (m.op === 'identified') {
         identificado = true;
+        conectoAlgunaVez = true;
+        cancelarHello?.();
+        cancelarHello = null;
         intento = 0;
         avisar({ fase: 'conectado' });
       } else if (m.op === 'evento') {
@@ -168,6 +172,7 @@ export function crearClienteObs(d: Dependencias): ClienteObs {
   return {
     conectar(c) {
       detener();
+      conectoAlgunaVez = false;
       conexion = c;
       intento = 0;
       abrir();
@@ -184,6 +189,8 @@ export function crearClienteObs(d: Dependencias): ClienteObs {
         const cancelar = d.esperar(ESPERA_PEDIDO_MS, () => {
           pendientes.delete(id);
           mal(new Error('sin_respuesta'));
+          // Un OBS que no responde es una conexión muerta aunque el socket no haya cerrado: se da por caída.
+          if (socket === s) caer(undefined);
         });
         pendientes.set(id, { bien, mal, cancelar });
         try {
