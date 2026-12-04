@@ -48,3 +48,94 @@ function autenticarObs(clave, salt, challenge, sha256) {
     .then((a) => sha256(base64DeBytes(a) + challenge))
     .then(base64DeBytes);
 }
+
+/* ---------- la conexión del panel con OBS ---------- */
+
+const CONTROL_URL = 'ws://localhost:4455';
+const CONTROL_REINTENTOS_MS = [1000, 2000, 4000, 8000, 15000];
+const CONTROL_CLAVE_MALA = 4009;   // código de cierre de obs-websocket: AuthenticationFailed
+
+/* crearControlObs({ slug, crearSocket(url), sha256(texto), esperar(ms, f) -> cancelar, alOrden(orden), alEstado(estado) })
+   estado(): 'apagado' | 'conectando' | 'conectado' | 'falta_clave' | 'clave_mala' | 'sin_obs' | 'sin_cifrado'
+   falta_clave, clave_mala y sin_cifrado no reintentan: hace falta que alguien haga algo en el panel. */
+function crearControlObs(o) {
+  let estado = 'apagado';
+  let socket = null;
+  let clave = null;
+  let activo = false;        // false: nadie pidió conectar, o hay que esperar a la persona
+  let identificado = false;
+  let intento = 0;
+  let cancelarEspera = null;
+  let pedidos = 0;
+
+  function poner(e) {
+    if (e === estado) return;
+    estado = e;
+    try { o.alEstado && o.alEstado(e); } catch (err) {}
+  }
+  function soltar() {
+    if (cancelarEspera) { cancelarEspera(); cancelarEspera = null; }
+    const s = socket;
+    socket = null; identificado = false;
+    if (s) { try { s.close(); } catch (err) {} }
+  }
+  function parar(e) { activo = false; soltar(); poner(e); }
+  function identificar(s, auth) {
+    const d = { rpcVersion: 1, eventSubscriptions: 1 };   // 1: avisos generales, donde viaja CustomEvent
+    if (auth) d.authentication = auth;
+    try { s.send(JSON.stringify({ op: 1, d })); } catch (err) {}
+  }
+  function alMensaje(s, texto) {
+    if (s !== socket) return;
+    let m;
+    try { m = JSON.parse(texto); } catch (err) { return; }
+    if (!m || typeof m !== 'object' || !m.d || typeof m.d !== 'object') return;
+    if (m.op === 0) {
+      const a = m.d.authentication;
+      if (!a) { identificar(s, null); return; }
+      if (!clave) { parar('falta_clave'); return; }
+      autenticarObs(clave, String(a.salt), String(a.challenge), o.sha256).then(
+        (auth) => { if (s === socket) identificar(s, auth); },
+        () => { if (s === socket) parar('sin_cifrado'); }
+      );
+    } else if (m.op === 2) {
+      identificado = true; intento = 0; poner('conectado');
+    } else if (m.op === 5 && m.d.eventType === 'CustomEvent') {
+      const orden = leerOrden(m.d.eventData, o.slug);
+      if (orden) { try { o.alOrden && o.alOrden(orden); } catch (err) {} }
+    }
+  }
+  function alCierre(s, codigo) {
+    if (s !== socket) return;
+    socket = null; identificado = false;
+    if (!activo) return;
+    if (codigo === CONTROL_CLAVE_MALA) { activo = false; poner('clave_mala'); return; }
+    poner('sin_obs');
+    const ms = CONTROL_REINTENTOS_MS[Math.min(intento, CONTROL_REINTENTOS_MS.length - 1)];
+    intento++;
+    cancelarEspera = o.esperar(ms, () => { cancelarEspera = null; if (activo) abrir(); });
+  }
+  function abrir() {
+    let s;
+    try { s = o.crearSocket(CONTROL_URL); } catch (err) { socket = {}; alCierre(socket, 0); return; }
+    socket = s;
+    s.onmessage = (e) => alMensaje(s, e && e.data);
+    s.onclose = (e) => alCierre(s, e && e.code);
+    s.onerror = () => {};
+  }
+  return {
+    conectar(nueva) {
+      soltar();
+      clave = nueva || null; activo = true; intento = 0;
+      poner('conectando');
+      abrir();
+    },
+    cerrar() { parar('apagado'); },
+    publicar(eventData) {
+      if (!identificado || !socket) return;
+      pedidos++;
+      try { socket.send(JSON.stringify({ op: 6, d: { requestType: 'BroadcastCustomEvent', requestId: 'pev-' + pedidos, requestData: { eventData } } })); } catch (err) {}
+    },
+    estado: () => estado
+  };
+}

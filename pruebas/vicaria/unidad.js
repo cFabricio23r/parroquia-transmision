@@ -4400,6 +4400,153 @@ grupo('control-obs: mensajes', () => {
       .then((a) => assert.equal(a, '1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4=')));
 });
 
+grupo('control-obs: conexión', () => {
+  const c = cargar(['control-obs.js']);
+  const CLAVE = 'clave-de-prueba-xyz';
+  const tic = () => new Promise((r) => setImmediate(r));
+  /* Un OBS de mentira: guarda los sockets creados, lo que se manda por cada uno y las esperas pedidas. */
+  function armar(extra = {}) {
+    const m = { sockets: [], esperas: [], ordenes: [], estados: [] };
+    m.control = c.crearControlObs(Object.assign({
+      slug: 'ciudad-arce',
+      crearSocket: (url) => { const s = { url, enviados: [], cerrado: false, send(x) { this.enviados.push(JSON.parse(x)); }, close() { this.cerrado = true; } }; m.sockets.push(s); return s; },
+      sha256: sha256Node,
+      esperar: (ms, f) => { const e = { ms, f, cancelada: false }; m.esperas.push(e); return () => { e.cancelada = true; }; },
+      alOrden: (o) => m.ordenes.push(o),
+      alEstado: (e) => m.estados.push(e)
+    }, extra));
+    m.llega = (i, msg) => m.sockets[i].onmessage({ data: JSON.stringify(msg) });
+    return m;
+  }
+  const HELLO = { op: 0, d: { obsWebSocketVersion: '5.7.6', rpcVersion: 1 } };
+  const HELLO_CLAVE = { op: 0, d: { rpcVersion: 1, authentication: { salt: 'lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=', challenge: '+IxH4CnCiqpX1rM9scsNynZzbOe4KhDeYcTNS3PDaeY=' } } };
+  const evento = (eventData) => ({ op: 5, d: { eventType: 'CustomEvent', eventIntent: 1, eventData } });
+
+  prueba('arranca apagado y no abre nada', () => {
+    const m = armar();
+    assert.equal(m.control.estado(), 'apagado');
+    assert.equal(m.sockets.length, 0);
+  });
+  prueba('sin autenticación: se identifica sin clave y queda conectado', async () => {
+    const m = armar();
+    m.control.conectar(null);
+    assert.equal(m.control.estado(), 'conectando');
+    assert.equal(m.sockets[0].url, 'ws://localhost:4455');
+    m.llega(0, HELLO); await tic();
+    assert.deepEqual(m.sockets[0].enviados, [{ op: 1, d: { rpcVersion: 1, eventSubscriptions: 1 } }]);
+    m.llega(0, { op: 2, d: { negotiatedRpcVersion: 1 } });
+    assert.equal(m.control.estado(), 'conectado');
+    assert.deepEqual(m.estados, ['conectando', 'conectado']);
+  });
+  prueba('OBS pide clave y no hay: falta_clave, sin mandar nada ni reintentar', async () => {
+    const m = armar();
+    m.control.conectar('');
+    m.llega(0, HELLO_CLAVE); await tic();
+    assert.equal(m.control.estado(), 'falta_clave');
+    assert.deepEqual(m.sockets[0].enviados, []);
+    assert.equal(m.sockets[0].cerrado, true);
+    m.sockets[0].onclose({ code: 1000 });
+    assert.equal(m.control.estado(), 'falta_clave');
+    assert.equal(m.esperas.length, 0);
+  });
+  prueba('con clave: manda la autenticación de obs-websocket', async () => {
+    const m = armar();
+    m.control.conectar('supersecretpassword');
+    m.llega(0, HELLO_CLAVE); await tic(); await tic(); await tic();
+    assert.deepEqual(m.sockets[0].enviados, [{ op: 1, d: { rpcVersion: 1, eventSubscriptions: 1, authentication: '1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4=' } }]);
+  });
+  prueba('cierre 4009: clave_mala y no reintenta', async () => {
+    const m = armar();
+    m.control.conectar(CLAVE);
+    m.llega(0, HELLO_CLAVE); await tic(); await tic(); await tic();
+    m.sockets[0].onclose({ code: 4009 });
+    assert.equal(m.control.estado(), 'clave_mala');
+    assert.equal(m.esperas.length, 0);
+  });
+  prueba('OBS no contesta: sin_obs y reintenta a 1, 2 y 4 s', () => {
+    const m = armar();
+    m.control.conectar(null);
+    for (const ms of [1000, 2000, 4000]) {
+      m.sockets[m.sockets.length - 1].onclose({ code: 1006 });
+      assert.equal(m.control.estado(), 'sin_obs');
+      const e = m.esperas[m.esperas.length - 1];
+      assert.equal(e.ms, ms);
+      e.f();
+    }
+    assert.equal(m.sockets.length, 4);
+  });
+  prueba('tras conectar, una caída vuelve a reintentar desde 1 s', async () => {
+    const m = armar();
+    m.control.conectar(null);
+    m.sockets[0].onclose({ code: 1006 }); m.esperas[0].f();
+    m.llega(1, HELLO); await tic(); m.llega(1, { op: 2, d: {} });
+    m.sockets[1].onclose({ code: 1006 });
+    assert.equal(m.esperas[1].ms, 1000);
+  });
+  prueba('una orden válida llega una vez; lo ajeno no llega', async () => {
+    const m = armar();
+    m.control.conectar(null);
+    m.llega(0, HELLO); await tic(); m.llega(0, { op: 2, d: {} });
+    m.llega(0, evento({ pev: 1, parroquia: 'ciudad-arce', de: 'celular', tipo: 'orden', orden: 'mostrar', id: 'salmo' }));
+    m.llega(0, evento({ pev: 1, parroquia: 'san-jose', de: 'celular', tipo: 'orden', orden: 'ocultar' }));
+    m.llega(0, evento('texto suelto'));
+    m.llega(0, { op: 5, d: { eventType: 'StreamStateChanged', eventData: { pev: 1, parroquia: 'ciudad-arce', de: 'celular', tipo: 'hola' } } });
+    m.sockets[0].onmessage({ data: 'esto no es json' });
+    assert.deepEqual(m.ordenes.map((o) => ({ ...o })), [{ orden: 'mostrar', id: 'salmo' }]);
+  });
+  prueba('publicar manda un BroadcastCustomEvent; sin conexión no manda nada', async () => {
+    const m = armar();
+    m.control.publicar({ a: 1 });
+    m.control.conectar(null);
+    m.control.publicar({ a: 1 });
+    m.llega(0, HELLO); await tic(); m.llega(0, { op: 2, d: {} });
+    m.control.publicar({ a: 2 });
+    const ult = m.sockets[0].enviados[m.sockets[0].enviados.length - 1];
+    assert.equal(m.sockets[0].enviados.length, 2);
+    assert.equal(ult.op, 6);
+    assert.equal(ult.d.requestType, 'BroadcastCustomEvent');
+    assert.deepEqual(ult.d.requestData, { eventData: { a: 2 } });
+    assert.equal(typeof ult.d.requestId, 'string');
+  });
+  prueba('cerrar cancela el reintento y deja apagado', () => {
+    const m = armar();
+    m.control.conectar(null);
+    m.sockets[0].onclose({ code: 1006 });
+    m.control.cerrar();
+    assert.equal(m.esperas[0].cancelada, true);
+    assert.equal(m.control.estado(), 'apagado');
+    m.esperas[0].f();
+    assert.equal(m.sockets.length, 1);
+  });
+  prueba('un socket viejo que se cierra tarde no cambia nada', async () => {
+    const m = armar();
+    m.control.conectar(null);
+    m.control.conectar(null);
+    m.llega(1, HELLO); await tic(); m.llega(1, { op: 2, d: {} });
+    m.sockets[0].onclose({ code: 1006 });
+    assert.equal(m.control.estado(), 'conectado');
+    assert.equal(m.esperas.length, 0);
+  });
+  prueba('sin forma de calcular la autenticación: sin_cifrado, sin reintento', async () => {
+    const m = armar({ sha256: () => Promise.reject(new Error('no hay crypto.subtle')) });
+    m.control.conectar(CLAVE);
+    m.llega(0, HELLO_CLAVE); await tic(); await tic(); await tic();
+    assert.equal(m.control.estado(), 'sin_cifrado');
+    m.sockets[0].onclose({ code: 1000 });
+    assert.equal(m.esperas.length, 0);
+  });
+  prueba('la clave no sale en ningún mensaje ni en ningún estado', async () => {
+    const m = armar();
+    m.control.conectar(CLAVE);
+    m.llega(0, HELLO_CLAVE); await tic(); await tic(); await tic();
+    m.llega(0, { op: 2, d: {} });
+    m.control.publicar({ a: 1 });
+    assert.ok(!JSON.stringify(m.sockets[0].enviados).includes(CLAVE));
+    assert.ok(!JSON.stringify(m.estados).includes(CLAVE));
+    assert.ok(!m.sockets[0].url.includes(CLAVE));
+  });
+});
+
 /* ---------- Resultado ---------- */
 cola.then(() => {
   console.log('\n' + (total - fallos) + '/' + total + ' pruebas pasan');
