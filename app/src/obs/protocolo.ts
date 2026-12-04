@@ -47,8 +47,8 @@ export async function autenticar(clave: string, salt: string, challenge: string,
 }
 
 export const OP = { hello: 0, identify: 1, identified: 2, event: 5, request: 6, response: 7 } as const;
-/** Scenes | Transitions | Outputs */
-export const SUSCRIPCION = (1 << 2) | (1 << 4) | (1 << 6);
+/** General (CustomEvent: los rótulos del panel) | Scenes | Transitions | Outputs */
+export const SUSCRIPCION = (1 << 0) | (1 << 2) | (1 << 4) | (1 << 6);
 export const RPC = 1;
 
 export function identify(auth: string | undefined): string {

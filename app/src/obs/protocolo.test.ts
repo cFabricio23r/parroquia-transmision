@@ -50,8 +50,8 @@ describe('autenticar', () => {
 });
 
 describe('mensajes que salen', () => {
-  it('la suscripción es Scenes | Transitions | Outputs', () => {
-    expect(SUSCRIPCION).toBe(4 | 16 | 64);
+  it('la suscripción es General | Scenes | Transitions | Outputs', () => {
+    expect(SUSCRIPCION).toBe(1 | 4 | 16 | 64);
   });
   it('identify sin autenticación', () => {
     expect(JSON.parse(identify(undefined))).toEqual({ op: OP.identify, d: { rpcVersion: 1, eventSubscriptions: SUSCRIPCION } });
