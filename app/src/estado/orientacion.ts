@@ -8,6 +8,8 @@ import type { Fase } from './transmision';
 
 export type Pantalla = 'preparar' | 'antes' | 'aire';
 export type Orientacion = 'vertical' | 'horizontal';
+/** Lo que se le pide al sistema: fija, o 'libre' para seguir el giro del celular. */
+export type Giro = Orientacion | 'libre';
 
 const alAire = (f: Fase): boolean =>
   f === 'iniciando' || f === 'en_vivo' || f === 'reconectando' || f === 'terminando';
@@ -20,6 +22,11 @@ export function pantallaPara(fase: Fase, listo: boolean): Pantalla {
 
 export function orientacionPara(p: Pantalla): Orientacion {
   return p === 'preparar' ? 'vertical' : 'horizontal';
+}
+
+/** El control de OBS sigue el giro del celular; al aire manda siempre la transmisión. */
+export function giroPara(p: Pantalla, enControl: boolean, alAire: boolean): Giro {
+  return enControl && !alAire ? 'libre' : orientacionPara(p);
 }
 
 /**

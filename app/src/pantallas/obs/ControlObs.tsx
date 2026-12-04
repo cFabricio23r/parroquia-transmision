@@ -27,6 +27,8 @@ interface Props {
   onRotulo: (id: string) => void;
   onSiguienteRotulo: () => void;
   onOcultarRotulo: () => void;
+  /** La ventana está acostada y es ancha: dos columnas. */
+  horizontal?: boolean;
   /** Vuelve a Preparar sin borrar nada. */
   onVolver: () => void;
   /** Ya confirmado: borra los datos guardados. */
@@ -64,6 +66,79 @@ export default function ControlObs(p: Props) {
     if (!listo) setHoja(false);
   }, [listo]);
 
+  const escenas = !listo ? null : (
+    <>
+      <Text style={e.ceja} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite">
+        {c.escenas.length === 0
+          ? 'Escenas de OBS'
+          : `Escenas de OBS · ${c.escenas.length} · ${pausa ? 'en pausa mientras cambia' : 'un toque la pasa al aire'}`}
+      </Text>
+      {c.escenas.length === 0 ? <Text style={e.vacio}>OBS no tiene escenas todavía.</Text> : null}
+      <View style={e.escenas}>
+        {c.escenas.map((x) => {
+          const alAire = x.nombre === c.alAire;
+          const pasando = x.nombre === c.pasandoA;
+          const apagada = pausa && !pasando && !alAire;
+          return (
+            <Pressable
+              key={x.nombre}
+              accessibilityRole="button"
+              accessibilityLabel={`Escena ${x.numero}: ${x.nombre}${alAire ? ', al aire' : pasando ? ', pasando' : ''}`}
+              accessibilityState={{ selected: alAire, disabled: pausa, busy: pasando }}
+              disabled={pausa}
+              onPress={() => p.onEscena(x.nombre)}
+              android_ripple={{ color: t.linea2 }}
+              style={[e.escena, alAire && e.escenaAlAire, pasando && e.escenaPasando, apagada && e.apagado]}
+            >
+              <View style={[e.numero, alAire && e.numeroAlAire, pasando && e.numeroPasando]}>
+                <Text style={[e.numeroTexto, (alAire || pasando) && e.numeroTextoFuerte]} maxFontSizeMultiplier={1.2}>
+                  {x.numero}
+                </Text>
+              </View>
+              <View style={e.escenaTextos}>
+                <Text style={e.escenaNombre} numberOfLines={2} maxFontSizeMultiplier={1.3}>
+                  {x.nombre}
+                </Text>
+                {alAire ? <Text style={e.marcaAlAire}>AL AIRE</Text> : pasando ? <Text style={e.marcaPasando}>PASANDO…</Text> : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {c.transicion ? (
+        <View style={[e.tarjeta, pausa && e.tarjetaPausa]}>
+          <View style={e.tarjetaTextos}>
+            {pausa ? (
+              <>
+                <Text style={e.tarjetaTitulo}>{`Pasando con ${c.transicion.nombre}`}</Text>
+                <Text style={e.tarjetaDetalle} numberOfLines={2}>{`A «${c.pasandoA}»… espera un momento`}</Text>
+              </>
+            ) : (
+              <>
+                <Text style={e.tarjetaCeja}>Transición de OBS</Text>
+                <Text style={e.tarjetaTitulo} numberOfLines={2}>
+                  {c.transicion.nombre}
+                </Text>
+                <Text style={e.tarjetaDetalle}>
+                  {c.transicion.fija ? 'duración fija' : c.transicion.duracionMs === null ? '' : textoDuracion(c.transicion.duracionMs)}
+                </Text>
+              </>
+            )}
+          </View>
+          <Boton texto="Cambiar" etiqueta="Cambiar la transición" grande desactivado={pausa} onPress={() => setHoja(true)} />
+        </View>
+      ) : null}
+    </>
+  );
+  const rotulos = <Rotulos rotulos={p.rotulos} onRotulo={p.onRotulo} onSiguiente={p.onSiguienteRotulo} onOcultar={p.onOcultarRotulo} />;
+  const pie = (
+    <View style={e.pie}>
+      {listo ? <Text style={e.pieTexto}>Para terminar la transmisión, usa OBS en la PC.</Text> : null}
+      <Boton texto="Desconectar" variante="fantasma" grande onPress={() => setConfirmar(true)} />
+    </View>
+  );
+
   return (
     <View style={e.raiz}>
       <View style={e.barra}>
@@ -83,6 +158,18 @@ export default function ControlObs(p: Props) {
         )}
       </View>
 
+      {p.horizontal && listo ? (
+        // Acostado: escenas a la izquierda y rótulos a la derecha, cada columna con su propio desplazamiento.
+        <View style={e.columnas}>
+          <ScrollView testID="columna-escenas" style={e.columnaEscenas} contentContainerStyle={e.cuerpoDentro}>
+            {escenas}
+            {pie}
+          </ScrollView>
+          <ScrollView testID="columna-rotulos" style={e.columnaRotulos} contentContainerStyle={e.cuerpoDentro}>
+            {rotulos}
+          </ScrollView>
+        </View>
+      ) : (
       <ScrollView style={e.cuerpo} contentContainerStyle={e.cuerpoDentro}>
         {p.cliente.fase === 'sin_conexion' ? (
           <SinConexion fallo={p.cliente.fallo} intento={p.cliente.intento} onEscanear={p.onEscanear} onCorregir={p.onCorregir} />
@@ -93,77 +180,14 @@ export default function ControlObs(p: Props) {
           </View>
         ) : (
           <>
-            <Text style={e.ceja} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite">
-              {c.escenas.length === 0
-                ? 'Escenas de OBS'
-                : `Escenas de OBS · ${c.escenas.length} · ${pausa ? 'en pausa mientras cambia' : 'un toque la pasa al aire'}`}
-            </Text>
-            {c.escenas.length === 0 ? <Text style={e.vacio}>OBS no tiene escenas todavía.</Text> : null}
-            <View style={e.escenas}>
-              {c.escenas.map((x) => {
-                const alAire = x.nombre === c.alAire;
-                const pasando = x.nombre === c.pasandoA;
-                const apagada = pausa && !pasando && !alAire;
-                return (
-                  <Pressable
-                    key={x.nombre}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Escena ${x.numero}: ${x.nombre}${alAire ? ', al aire' : pasando ? ', pasando' : ''}`}
-                    accessibilityState={{ selected: alAire, disabled: pausa, busy: pasando }}
-                    disabled={pausa}
-                    onPress={() => p.onEscena(x.nombre)}
-                    android_ripple={{ color: t.linea2 }}
-                    style={[e.escena, alAire && e.escenaAlAire, pasando && e.escenaPasando, apagada && e.apagado]}
-                  >
-                    <View style={[e.numero, alAire && e.numeroAlAire, pasando && e.numeroPasando]}>
-                      <Text style={[e.numeroTexto, (alAire || pasando) && e.numeroTextoFuerte]} maxFontSizeMultiplier={1.2}>
-                        {x.numero}
-                      </Text>
-                    </View>
-                    <View style={e.escenaTextos}>
-                      <Text style={e.escenaNombre} numberOfLines={2} maxFontSizeMultiplier={1.3}>
-                        {x.nombre}
-                      </Text>
-                      {alAire ? <Text style={e.marcaAlAire}>AL AIRE</Text> : pasando ? <Text style={e.marcaPasando}>PASANDO…</Text> : null}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {c.transicion ? (
-              <View style={[e.tarjeta, pausa && e.tarjetaPausa]}>
-                <View style={e.tarjetaTextos}>
-                  {pausa ? (
-                    <>
-                      <Text style={e.tarjetaTitulo}>{`Pasando con ${c.transicion.nombre}`}</Text>
-                      <Text style={e.tarjetaDetalle} numberOfLines={2}>{`A «${c.pasandoA}»… espera un momento`}</Text>
-                    </>
-                  ) : (
-                    <>
-                      <Text style={e.tarjetaCeja}>Transición de OBS</Text>
-                      <Text style={e.tarjetaTitulo} numberOfLines={2}>
-                        {c.transicion.nombre}
-                      </Text>
-                      <Text style={e.tarjetaDetalle}>
-                        {c.transicion.fija ? 'duración fija' : c.transicion.duracionMs === null ? '' : textoDuracion(c.transicion.duracionMs)}
-                      </Text>
-                    </>
-                  )}
-                </View>
-                <Boton texto="Cambiar" etiqueta="Cambiar la transición" grande desactivado={pausa} onPress={() => setHoja(true)} />
-              </View>
-            ) : null}
-
-            <Rotulos rotulos={p.rotulos} onRotulo={p.onRotulo} onSiguiente={p.onSiguienteRotulo} onOcultar={p.onOcultarRotulo} />
+            {escenas}
+            {rotulos}
           </>
         )}
 
-        <View style={e.pie}>
-          {listo ? <Text style={e.pieTexto}>Para terminar la transmisión, usa OBS en la PC.</Text> : null}
-          <Boton texto="Desconectar" variante="fantasma" grande onPress={() => setConfirmar(true)} />
-        </View>
+        {pie}
       </ScrollView>
+      )}
 
       <HojaTransicion
         visible={hoja && listo}
@@ -316,6 +340,9 @@ const usarEstilos = crearEstilos((t) =>
     titulo: { fontFamily: F.negrita, fontSize: 16, lineHeight: 21, color: t.tinta },
     subtitulo: { fontFamily: F.regular, fontSize: 12, lineHeight: 16, color: t.suave },
     cuerpo: { flex: 1 },
+    columnas: { flex: 1, flexDirection: 'row' },
+    columnaEscenas: { flex: 6, borderRightWidth: 1, borderRightColor: t.linea },
+    columnaRotulos: { flex: 5 },
     cuerpoDentro: { padding: 16, gap: 12, flexGrow: 1 },
     ceja: { fontFamily: F.negrita, fontSize: 11, lineHeight: 16, letterSpacing: 0.9, color: t.suave, textTransform: 'uppercase' },
     vacio: { fontFamily: F.regular, fontSize: 15, lineHeight: 21, color: t.texto2 },
@@ -361,7 +388,7 @@ const usarEstilos = crearEstilos((t) =>
     tarjetaCeja: { fontFamily: F.semi, fontSize: 11, lineHeight: 15, color: t.suave },
     tarjetaTitulo: { fontFamily: F.negrita, fontSize: 16, lineHeight: 21, color: t.tinta },
     tarjetaDetalle: { fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: t.texto2 },
-    seccion: { gap: 8, marginTop: 8 },
+    seccion: { gap: 8 },
     faltaPanel: { borderRadius: 12, borderWidth: 1, borderColor: t.avisoLinea, backgroundColor: t.avisoSuave, padding: 14, gap: 4 },
     rotulo: {
       minHeight: 56,

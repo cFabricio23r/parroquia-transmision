@@ -1,4 +1,4 @@
-import { ESPERA_GIRO_MS, listoTrasCambio, orientacionPara, pantallaPara, pantallaVisible } from './orientacion';
+import { ESPERA_GIRO_MS, giroPara, listoTrasCambio, orientacionPara, pantallaPara, pantallaVisible } from './orientacion';
 import type { Fase } from './transmision';
 
 const AL_AIRE: Fase[] = ['iniciando', 'en_vivo', 'reconectando', 'terminando'];
@@ -108,5 +108,19 @@ describe('pantallaVisible (review m3 de la 9c)', () => {
 
   it('el tope de espera es de 1,5 s', () => {
     expect(ESPERA_GIRO_MS).toBe(1500);
+  });
+});
+
+describe('giroPara: el control de OBS sigue el giro del celular', () => {
+  it('fuera del control, la orientación de la pantalla', () => {
+    expect(giroPara('preparar', false, false)).toBe('vertical');
+    expect(giroPara('antes', false, false)).toBe('horizontal');
+    expect(giroPara('aire', false, true)).toBe('horizontal');
+  });
+  it('en el control de OBS, libre', () => {
+    expect(giroPara('preparar', true, false)).toBe('libre');
+  });
+  it('al aire manda la transmisión, aunque el control haya quedado abierto', () => {
+    expect(giroPara('aire', true, true)).toBe('horizontal');
   });
 });

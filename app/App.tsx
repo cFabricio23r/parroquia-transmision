@@ -71,7 +71,7 @@ import { crearOrquestador, type Orquestador, type RespuestaVivo, type VivoVisibl
 import { crearClienteFacebook, type ClienteFacebook, type Destinos, type EstadoVivo } from './src/facebook/cliente';
 import { guardarElecciones, leerElecciones } from './src/facebook/elecciones';
 import { chipsFacebook, crearVivoFacebook, extrasElegidos, resumenTira } from './src/facebook/vivo';
-import { ESPERA_GIRO_MS, listoTrasCambio, orientacionPara, pantallaPara, pantallaVisible } from './src/estado/orientacion';
+import { ESPERA_GIRO_MS, giroPara, listoTrasCambio, orientacionPara, pantallaPara, pantallaVisible } from './src/estado/orientacion';
 import type { Escena, EstadoTransmision } from './src/estado/transmision';
 import { almacenReportes } from './src/reportes/almacen';
 import { subidaReportes } from './src/reportes/enApp';
@@ -282,9 +282,12 @@ export default function App(p: {
   }, [estado.fase]);
   const pantallaActual = pantallaPara(estado.fase, listoParaIniciar);
   const orientacion = orientacionPara(pantallaActual);
+  // En el control de OBS la pantalla sigue el giro del celular; en lo demás queda fija.
+  const controlAbierto = enControl && !enAire(estado);
+  const giro = giroPara(pantallaActual, enControl, enAire(estado));
   useEffect(() => {
-    fijarOrientacion(orientacion).catch(() => undefined);
-  }, [orientacion]);
+    fijarOrientacion(giro).catch(() => undefined);
+  }, [giro]);
   // La escena que se mira en Preparar. Empieza en Inicio, como el lienzo.
   const [escenaPrevia, setEscenaPrevia] = useState<Escena>('inicio');
   const ventana = useWindowDimensions();
@@ -299,11 +302,12 @@ export default function App(p: {
   // Se anota para qué orientación venció la espera: un pedido nuevo vuelve a esperar.
   const [giroVencidoPara, setGiroVencidoPara] = useState<string | null>(null);
   useEffect(() => {
-    if (formaLista) return;
+    if (formaLista || controlAbierto) return;
     const t = setTimeout(() => setGiroVencidoPara(orientacion), ESPERA_GIRO_MS);
     return () => clearTimeout(t);
-  }, [formaLista, orientacion]);
-  const visible = pantallaVisible(pantallaActual, lugaresNormales.vertical, giroVencidoPara === orientacion);
+  }, [formaLista, orientacion, controlAbierto]);
+  // Debajo del control de OBS queda la pantalla de siempre, tapada: que el celular gire no la cambia.
+  const visible = controlAbierto ? pantallaActual : pantallaVisible(pantallaActual, lugaresNormales.vertical, giroVencidoPara === orientacion);
 
   const panelRef = useRef<PanelRef | null>(null);
   // Calidad y micrófono con que se preparó la vista por última vez (null: hay que preparar).

@@ -1,7 +1,7 @@
 // La pantalla del control de OBS que monta App sobre «Preparar»: «Conectar» si este celular no tiene
 // guardados los datos del OBS de esta parroquia, y el control si los tiene.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { useTema } from '../../componentes/temaApp';
@@ -54,6 +54,9 @@ export default function PantallaControlObs({ slug, onVolver, almacen = almacenOb
   }, []);
 
   const enControl = conexion != null && conectando === null;
+  // Acostado y con ancho para dos columnas (un celular acostado pasa de 560 dp).
+  const ventana = useWindowDimensions();
+  const horizontal = ventana.width > ventana.height && ventana.width >= 560;
   const obs = usarControlObs(enControl ? conexion : null, slug, crearCliente);
 
   // OBS muestra la contraseña codificada como en una URL («a b» es «a%20b»). Si se copió así a mano y no
@@ -100,6 +103,7 @@ export default function PantallaControlObs({ slug, onVolver, almacen = almacenOb
           onEscena={obs.pasarEscena}
           onTransicion={obs.elegirTransicion}
           onDuracion={obs.cambiarDuracion}
+          horizontal={horizontal}
           rotulos={obs.rotulos}
           onRotulo={obs.mostrarRotulo}
           onSiguienteRotulo={obs.siguienteRotulo}

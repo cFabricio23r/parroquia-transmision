@@ -285,3 +285,37 @@ describe('ControlObs: rótulos', () => {
     expect(d.textos()).not.toContain('Falta conectar el panel de la PC');
   });
 });
+
+describe('ControlObs: horizontal', () => {
+  const columnas = (d: Awaited<ReturnType<typeof mostrar>>) => ['columna-escenas', 'columna-rotulos'].map((id) => d.todos((i) => i.props.testID === id).length > 0);
+  it('en vertical no hay columnas', async () => {
+    const d = await mostrar({}, { rotulos: ROTULOS });
+    expect(columnas(d)).toEqual([false, false]);
+  });
+  it('en horizontal: escenas a la izquierda y rótulos a la derecha, con todo lo de siempre', async () => {
+    const d = await mostrar({}, { rotulos: ROTULOS, horizontal: true });
+    expect(columnas(d)).toEqual([true, true]);
+    const dentro = (id: string, inicio: string) =>
+      d.todos((i) => i.props.testID === id)[0].queryAll((i) => typeof i.props.accessibilityLabel === 'string' && i.props.accessibilityLabel.startsWith(inicio)).length > 0;
+    expect(dentro('columna-escenas', 'Escena ')).toBe(true);
+    expect(dentro('columna-escenas', 'Rótulo: ')).toBe(false);
+    expect(dentro('columna-rotulos', 'Rótulo: ')).toBe(true);
+    expect(dentro('columna-rotulos', 'Escena ')).toBe(false);
+    expect(d.botones('Escena ')).toHaveLength(7);
+    expect(d.botones('Rótulo: ')).toHaveLength(4);
+    expect(d.boton('Cambiar la transición')).toBeDefined();
+    expect(d.boton('Desconectar')).toBeDefined();
+    await d.tocar('Siguiente: Evangelio');
+    expect(d.onSiguienteRotulo).toHaveBeenCalledTimes(1);
+  });
+  it('en horizontal y sin el panel, el aviso va en la columna de rótulos', async () => {
+    const d = await mostrar({}, { horizontal: true });
+    expect(columnas(d)).toEqual([true, true]);
+    expect(d.textos()).toContain('Falta conectar el panel de la PC');
+  });
+  it('en horizontal y sin conexión con OBS, una sola columna con el aviso', async () => {
+    const d = await mostrar({}, { horizontal: true, cliente: { fase: 'sin_conexion', fallo: 'cortada', intento: 1 } });
+    expect(columnas(d)).toEqual([false, false]);
+    expect(d.textos()).toContain('Se perdió la conexión con OBS');
+  });
+});

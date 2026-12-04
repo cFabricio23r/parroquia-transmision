@@ -200,6 +200,8 @@ class TransmisorModule : Module() {
       val pedida = when (orientacion) {
         "vertical" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         "horizontal" -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        // El control de OBS: sigue el giro del celular, respetando el bloqueo de giro del sistema.
+        "libre" -> ActivityInfo.SCREEN_ORIENTATION_USER
         else -> throw IllegalArgumentException("Orientación desconocida.")
       }
       if (actividad.requestedOrientation != pedida) actividad.requestedOrientation = pedida

@@ -2,7 +2,7 @@
 import { transicionValida, type Transicion } from '../../src/ajustes/origen';
 import { estiloFinalValido, type Calidad, type EstiloFinal, type Microfono } from '../../src/ajustes/ajustes';
 import Modulo from './src/TransmisorModule';
-import type { Orientacion } from '../../src/estado/orientacion';
+import type { Giro } from '../../src/estado/orientacion';
 import type { Escena } from '../../src/estado/transmision';
 import { esRutaDeMedio, esSlugValido, normalizarOrigen } from '../../src/plataforma/direcciones';
 import { zonasValidas } from '../../src/estado/zonas';
@@ -215,7 +215,7 @@ export function abrirNoMolestar(): Promise<boolean> {
 // --- Tarea 9c: orientación ---
 
 /** Vertical para Preparar; horizontal para Antes de iniciar y al aire. Queda fija hasta el próximo pedido. */
-export function fijarOrientacion(orientacion: Orientacion): Promise<void> {
+export function fijarOrientacion(orientacion: Giro): Promise<void> {
   // Dentro de una promesa, como zonasSeguras: con un dev client viejo, sin la función nativa, rechaza
   // en vez de tirar un TypeError dentro del useEffect de App (review m2 de la 9c).
   return Promise.resolve().then(() => Modulo.fijarOrientacion(orientacion));
