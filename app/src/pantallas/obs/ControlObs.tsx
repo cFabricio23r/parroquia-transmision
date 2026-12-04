@@ -215,7 +215,7 @@ function Rotulos(p: { rotulos: EstadoRotulos; onRotulo: (id: string) => void; on
         </Text>
         <View style={e.faltaPanel}>
           <Text style={e.tarjetaTitulo}>Falta conectar el panel de la PC</Text>
-          <Text style={e.tarjetaDetalle}>En la PC: panel, pestaña Preparar, “Control desde el celular”.</Text>
+          <Text style={e.tarjetaDetalle}>En la PC: panel, pestaña Preparar, «Control desde el celular».</Text>
         </View>
       </View>
     );

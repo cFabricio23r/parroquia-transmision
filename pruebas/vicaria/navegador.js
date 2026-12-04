@@ -3996,6 +3996,27 @@ async function casoControlObs() {
   revisar(!(await p.evaluate(() => document.body.innerText)).includes('supersecretpassword'), 'la contraseña no aparece escrita en el panel');
   await p.evaluate(() => { const w = window.__ws[window.__ws.length - 1]; w.onclose({ code: 4009 }); });
   revisar(/no es la de OBS/.test(await estado(p)), 'si OBS la rechaza, dice que no es la de OBS');
+  igual(await p.evaluate(() => localStorage.getItem('pev_ciudad-arce_control_obs_v1')), '{"activo":false}', 'y la contraseña rechazada ya no queda guardada');
+  await ctx.close();
+
+  // el rótulo que se va solo, y el panel no repite lo que ya contó
+  ctx = await nuevoContexto();
+  p = await abrir(ctx, `/${CA}/panel.html`, 420, 900, antes(HELLO));
+  await p.waitForSelector('#rotulos [data-rotulo]', { state: 'attached' });
+  await p.evaluate(() => { s.duracionSeg = 1; guardar(); });
+  await p.click('#det-control > summary');
+  await p.click('#control-conectar');
+  await p.waitForFunction(() => /Conectado a OBS\./.test(document.getElementById('control-estado').textContent));
+  const id0 = await p.evaluate(() => document.querySelector('#rotulos [data-rotulo]').dataset.rotulo);
+  await llega(p, { tipo: 'orden', orden: 'mostrar', id: id0 });
+  igual((await ultimo(p)).alAire, id0, 'con duración: la orden lo pone al aire');
+  await p.waitForFunction(() => { const e = window.__ws[0].enviados.filter((m) => m.op === 6); const u = e[e.length - 1]; return u && u.d.requestData.eventData.alAire === null; }, null, { timeout: 5000 });
+  e = await ultimo(p);
+  revisar(e.alAire === null && e.salieron.includes(id0), 'cuando el rótulo se va solo, el panel lo cuenta: nada al aire, y ya salió');
+  const cuenta = () => p.evaluate(() => window.__ws[0].enviados.filter((m) => m.op === 6).length);
+  const n = await cuenta();
+  await p.waitForTimeout(1200);
+  igual(await cuenta(), n, 'sin cambios, el panel no manda nada más');
   await ctx.close();
 
   // en la app el bloque no existe y no se conecta

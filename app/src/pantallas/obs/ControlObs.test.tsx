@@ -274,7 +274,7 @@ describe('ControlObs: rótulos', () => {
     const d = await mostrar();
     const t = d.textos();
     expect(t).toContain('Falta conectar el panel de la PC');
-    expect(t).toContain('En la PC: panel, pestaña Preparar, “Control desde el celular”.');
+    expect(t).toContain('En la PC: panel, pestaña Preparar, «Control desde el celular».');
     expect(d.botones('Rótulo: ')).toHaveLength(0);
     expect(d.boton('Ocultar el rótulo')).toBeUndefined();
     expect(d.botones('Siguiente')).toHaveLength(0);
