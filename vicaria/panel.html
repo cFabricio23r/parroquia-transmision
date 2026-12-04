@@ -484,6 +484,17 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
       <button type="button" class="secundario" id="restablecer" style="width:100%;margin-bottom:8px">Volver a los textos automáticos</button>
     </details>
 
+    <!-- Control desde el celular (solo en el dock de OBS; lo arma el script del final) -->
+    <details id="det-control" hidden>
+      <summary>Control desde el celular</summary>
+      <div class="ayuda" id="control-estado" role="status" style="margin-bottom:8px"></div>
+      <label>Contraseña de OBS (solo si OBS la pide)<input type="password" id="control-clave" autocomplete="off"></label>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button type="button" id="control-conectar" style="flex:1">Conectar</button>
+        <button type="button" class="secundario" id="control-desconectar" style="flex:1">Desconectar</button>
+      </div>
+    </details>
+
     <!-- Una transmisión que no estaba planeada. En la app, solo si la app lo sabe hacer (permitirAgregarSemana) -->
     <button type="button" class="secundario" id="agregar-semana" hidden>Agregar a la semana…</button>
     <span class="estado-agregar" id="estado-agregar" role="status"></span>
@@ -572,6 +583,7 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
 <script>if (typeof iniciarSincronizacion !== 'function') document.write('<script src="guardadas-sync.js"><\/script>');</script>
 <script src="semana.js"></script>
 <script src="semana-panel.js"></script>
+<script src="control-obs.js"></script>
 <script>
 /* Modo app: la app Android carga este panel con ?modo=app (o window.modoApp = true) para verlo compacto. */
 if (new URLSearchParams(location.search).get('modo') === 'app' || window.modoApp === true) document.documentElement.classList.add('modo-app');
@@ -880,12 +892,14 @@ $('restablecer').addEventListener('click', () => { s.textos = {}; llenar(); guar
 
 /* ---------- rótulos en vivo ---------- */
 let ultimoMostrado = null;
+const salieronControl = new Set();   // rótulos mostrados desde que se abrió el panel; solo para el control desde el celular
+let alRefrescarControl = null;
 let botonesDe = null;   // tipo para el que se armaron los botones
 const usos = () => rotulosDe(s);
 function visible() { return s.rotulo !== 'ninguno' && !(s.rotuloHasta && Date.now() > s.rotuloHasta) ? s.rotulo : null; }
 function mostrar(id) {
   if (!usos().some(u => u.id === id)) return;
-  s.rotulo = id; ultimoMostrado = id;
+  s.rotulo = id; ultimoMostrado = id; salieronControl.add(id);
   const seg = s.duracionSeg || 0; s.rotuloHasta = seg ? Date.now() + seg * 1000 : 0; s.rotuloDesde = Date.now();
   guardar();
 }
@@ -1446,6 +1460,7 @@ function refrescar() {
   $('barraTexto').placeholder = tituloCelebracion(s);
   pintarTitulosCamara();
   ocultarFueraDeCamara();   // al final: ocultar() vuelve a refrescar con el estado ya limpio
+  if (alRefrescarControl) alRefrescarControl();
 }
 
 /* «EN PANTALLA · se oculta en 9 s» */
@@ -1515,6 +1530,86 @@ iniciarSincronizacion({
   enVivo   // sin sincronización con En vivo abierta
 });
 pintarSesion();
+</script>
+<script>
+/* ---------- Control desde el celular (2026-12-04) ----------
+   Solo en el dock de OBS: ni en la app ni en la vista previa del editor. El panel se conecta al servidor
+   WebSocket de OBS de esta PC (control-obs.js), obedece las órdenes del celular con las funciones de siempre
+   y le cuenta su lista de rótulos. Es opcional: sin tocar «Conectar» no se abre ninguna conexión. */
+(function () {
+  if (typeof crearControlObs !== 'function' || typeof WebSocket !== 'function') return;
+  if (document.documentElement.classList.contains('modo-app') || VISTA_PREVIA || SLUG === null || PARROQUIA_NO_EXISTE) return;
+  const CLAVE_CONTROL = claveDe('control_obs_v1');
+  const CELULAR_MS = 25000;
+  const TEXTOS = {
+    apagado: 'Sin conectar. Sirve para manejar los rótulos desde el celular.',
+    conectando: 'Conectando con OBS…',
+    conectado: 'Conectado a OBS.',
+    falta_clave: 'OBS pide contraseña. Pégala aquí: está en Herramientas → Ajustes del servidor WebSocket → Mostrar información de conexión.',
+    clave_mala: 'La contraseña no es la de OBS. Cópiala de nuevo.',
+    sin_obs: 'No se encontró el servidor de OBS. Actívalo en Herramientas → Ajustes del servidor WebSocket.',
+    sin_cifrado: 'Abre el panel desde la dirección web para usar el control con contraseña.'
+  };
+  const leer = () => { try { const g = JSON.parse(localStorage.getItem(CLAVE_CONTROL) || 'null'); return g && typeof g === 'object' ? g : null; } catch (e) { return null; } };
+  const guardarControl = (g) => { try { if (g) localStorage.setItem(CLAVE_CONTROL, JSON.stringify(g)); else localStorage.removeItem(CLAVE_CONTROL); } catch (e) {} };
+  let ultimoCelular = 0;
+  let publicado = null;
+  let tipoSalieron = s.tipo;
+
+  function pintarControl() {
+    const e = control.estado();
+    const hayCelular = e === 'conectado' && Date.now() - ultimoCelular < CELULAR_MS;
+    const txt = TEXTOS[e] + (hayCelular ? ' Celular conectado.' : '');
+    if ($('control-estado').textContent !== txt) $('control-estado').textContent = txt;
+    $('control-desconectar').disabled = e === 'apagado';
+  }
+  function publicar(siempre) {
+    if (tipoSalieron !== s.tipo) { tipoSalieron = s.tipo; salieronControl.clear(); }
+    if (control.estado() !== 'conectado') { publicado = null; return; }
+    const sig = siguienteUso();
+    const m = mensajeEstado(SLUG, usos().map((u) => {
+      const t = String((u.texto && u.texto.t) || '').trim();
+      return { id: u.id, nombre: u.nombre, texto: t, falta: !t };
+    }), visible(), sig ? sig.id : null, salieronControl);
+    const texto = JSON.stringify(m);
+    if (!siempre && texto === publicado) return;
+    publicado = texto;
+    control.publicar(m);
+  }
+  const control = crearControlObs({
+    slug: SLUG,
+    crearSocket: (url) => new WebSocket(url),
+    sha256: (t) => (window.crypto && crypto.subtle ? crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)) : Promise.reject(new Error('sin crypto.subtle'))),
+    esperar: (ms, f) => { const id = setTimeout(f, ms); return () => clearTimeout(id); },
+    alOrden: (o) => {
+      ultimoCelular = Date.now();
+      if (o.orden === 'mostrar') mostrar(o.id);          // nunca alternar: la misma orden dos veces lo deja al aire
+      else if (o.orden === 'siguiente') { const u = siguienteUso(); if (u) mostrar(u.id); }
+      else if (o.orden === 'ocultar') ocultar();
+      publicar(!!o.hola);
+      pintarControl();
+    },
+    alEstado: (e) => {
+      if (e === 'clave_mala') { const g = leer(); if (g) guardarControl({ activo: false }); }   // la guardada no sirve: no se reintenta sola
+      if (e === 'conectado') publicar(true);
+      pintarControl();
+    }
+  });
+  $('det-control').hidden = false;
+  $('control-conectar').addEventListener('click', () => {
+    const g = leer() || {};
+    const clave = $('control-clave').value || g.clave || '';
+    $('control-clave').value = '';
+    guardarControl(clave ? { activo: true, clave } : { activo: true });
+    control.conectar(clave);
+  });
+  $('control-desconectar').addEventListener('click', () => { guardarControl(null); $('control-clave').value = ''; control.cerrar(); pintarControl(); });
+  alRefrescarControl = () => publicar(false);
+  setInterval(pintarControl, 5000);   // «Celular conectado» se apaga solo si el celular deja de saludar
+  pintarControl();
+  const g = leer();
+  if (g && g.activo) control.conectar(g.clave || '');
+})();
 </script>
 <script>
 if (document.documentElement.classList.contains('diseno-2')) document.write('<script src="panel-diseno2.js" onerror="quitarDiseno2()"><\/script>');

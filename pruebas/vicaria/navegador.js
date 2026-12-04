@@ -3916,6 +3916,98 @@ async function casoDiseno2() {
   }
 }
 
+/* Control desde el celular: el panel se conecta a un OBS de mentira (WebSocket reemplazado) y obedece las órdenes. */
+async function casoControlObs() {
+  console.log('Control desde el celular (panel)');
+  const obsFalso = (hello) => (p) => p.addInitScript((h) => {
+    window.__ws = [];
+    window.WebSocket = class {
+      constructor(url) { this.url = url; this.enviados = []; window.__ws.push(this); setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify(h) }), 0); }
+      send(x) { const m = JSON.parse(x); this.enviados.push(m); if (m.op === 1) setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ op: 2, d: {} }) }), 0); }
+      close() { this.cerrado = true; }
+    };
+  }, hello);
+  const HELLO = { op: 0, d: { rpcVersion: 1 } };
+  const antes = (hello) => async (p) => { await estadoCA({ tipo: 'dominical' })(p); await obsFalso(hello)(p); };
+  const llega = (p, datos) => p.evaluate((d) => { const w = window.__ws[window.__ws.length - 1]; w.onmessage({ data: JSON.stringify({ op: 5, d: { eventType: 'CustomEvent', eventData: Object.assign({ pev: 1, parroquia: 'ciudad-arce', de: 'celular' }, d) } }) }); }, datos);
+  const ultimo = (p) => p.evaluate(() => { const e = window.__ws[window.__ws.length - 1].enviados.filter((m) => m.op === 6); const u = e[e.length - 1]; return u ? u.d.requestData.eventData : null; });
+  const estado = (p) => texto(p, '#control-estado');
+  const alAire = (p) => p.evaluate(() => { const b = document.querySelector('#rotulos [aria-pressed="true"]'); return b ? b.dataset.rotulo : null; });
+
+  let ctx = await nuevoContexto();
+  let p = await abrir(ctx, `/${CA}/panel.html`, 420, 900, antes(HELLO));
+  await p.waitForSelector('#rotulos [data-rotulo]', { state: 'attached' });
+  const ids = await p.evaluate(() => [...document.querySelectorAll('#rotulos [data-rotulo]')].map((b) => b.dataset.rotulo));
+  revisar(ids.length >= 3, 'el panel de prueba tiene al menos 3 rótulos');
+  igual(await p.evaluate(() => window.__ws.length), 0, 'sin tocar «Conectar» no se abre ninguna conexión');
+  revisar(/Sin conectar/.test(await estado(p)), 'arranca «Sin conectar»');
+  await p.click('#det-control > summary');
+  await p.click('#control-conectar');
+  await p.waitForFunction(() => /Conectado a OBS\./.test(document.getElementById('control-estado').textContent));
+  igual(await p.evaluate(() => window.__ws[0].url), 'ws://localhost:4455', 'se conecta al OBS de esta PC');
+  revisar(!/Celular conectado/.test(await estado(p)), 'sin celular no dice «Celular conectado»');
+
+  await llega(p, { tipo: 'hola' });
+  let e = await ultimo(p);
+  revisar(!!e && e.tipo === 'estado' && e.de === 'panel' && e.rotulos.length === ids.length && e.alAire === null, 'al saludo contesta con su lista de rótulos');
+  revisar(/Celular conectado\./.test(await estado(p)), 'después del saludo dice «Celular conectado.»');
+
+  await llega(p, { tipo: 'orden', orden: 'mostrar', id: ids[1] });
+  igual(await alAire(p), ids[1], 'la orden «mostrar» deja ese rótulo al aire');
+  e = await ultimo(p);
+  revisar(e.alAire === ids[1] && e.salieron.includes(ids[1]) && e.sigue === ids[2], 'y el panel lo cuenta: al aire, ya salió y cuál sigue');
+  await llega(p, { tipo: 'orden', orden: 'mostrar', id: ids[1] });
+  igual(await alAire(p), ids[1], 'la misma orden otra vez no lo oculta');
+  await llega(p, { tipo: 'orden', orden: 'mostrar', id: 'no-existe' });
+  igual(await alAire(p), ids[1], 'un rótulo que no existe no cambia nada');
+  await llega(p, { tipo: 'orden', orden: 'siguiente' });
+  igual(await alAire(p), ids[2], '«siguiente» pasa al que sigue');
+  await llega(p, { tipo: 'orden', orden: 'ocultar' });
+  igual(await alAire(p), null, '«ocultar» lo quita');
+  e = await ultimo(p);
+  revisar(e.alAire === null && e.salieron.includes(ids[1]) && e.salieron.includes(ids[2]), 'y el estado queda sin rótulo al aire, con los dos que ya salieron');
+  await p.click('[data-hoja="vivo"]');
+  await p.click(`#rotulos [data-rotulo="${ids[0]}"]`);
+  igual((await ultimo(p)).alAire, ids[0], 'un toque en la PC también se le cuenta al celular');
+
+  await p.reload();
+  await p.waitForFunction(() => window.__ws && window.__ws.length === 1);
+  revisar(true, 'al recargar se reconecta solo');
+  await p.click('[data-hoja="preparar"]');   // el panel recuerda que estaba en «En vivo»
+  await p.click('#det-control > summary');
+  await p.click('#control-desconectar');
+  revisar(/Sin conectar/.test(await estado(p)), '«Desconectar» lo deja sin conectar');
+  igual(await p.evaluate(() => localStorage.getItem('pev_ciudad-arce_control_obs_v1')), null, 'y borra lo guardado');
+  await ctx.close();
+
+  // OBS pide contraseña
+  ctx = await nuevoContexto();
+  p = await abrir(ctx, `/${CA}/panel.html`, 420, 900, antes({ op: 0, d: { rpcVersion: 1, authentication: { salt: 'lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=', challenge: '+IxH4CnCiqpX1rM9scsNynZzbOe4KhDeYcTNS3PDaeY=' } } }));
+  await p.waitForSelector('#rotulos [data-rotulo]', { state: 'attached' });
+  await p.click('#det-control > summary');
+  await p.click('#control-conectar');
+  await p.waitForFunction(() => /OBS pide contraseña/.test(document.getElementById('control-estado').textContent));
+  revisar(true, 'sin contraseña y OBS la pide: lo dice');
+  await p.fill('#control-clave', 'supersecretpassword');
+  await p.click('#control-conectar');
+  await p.waitForFunction(() => /Conectado a OBS\./.test(document.getElementById('control-estado').textContent));
+  igual(await p.evaluate(() => window.__ws[window.__ws.length - 1].enviados[0].d.authentication), '1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4=', 'con contraseña manda la autenticación de obs-websocket');
+  igual(await p.inputValue('#control-clave'), '', 'el campo de la contraseña queda vacío después de conectar');
+  revisar(!(await p.evaluate(() => document.body.innerText)).includes('supersecretpassword'), 'la contraseña no aparece escrita en el panel');
+  await p.evaluate(() => { const w = window.__ws[window.__ws.length - 1]; w.onclose({ code: 4009 }); });
+  revisar(/no es la de OBS/.test(await estado(p)), 'si OBS la rechaza, dice que no es la de OBS');
+  await ctx.close();
+
+  // en la app el bloque no existe y no se conecta
+  ctx = await nuevoContexto();
+  p = await abrir(ctx, `/${CA}/panel.html?modo=app`, 400, 800, async (pg) => { await estadoCA({ tipo: 'dominical' })(pg); await pg.addInitScript(() => localStorage.setItem('pev_ciudad-arce_control_obs_v1', '{"activo":true}')); await obsFalso(HELLO)(pg); });
+  await p.waitForSelector('#rotulos [data-rotulo]', { state: 'attached' });
+  await p.waitForTimeout(300);
+  igual(await p.evaluate(() => window.__ws.length), 0, 'en la app no se abre ninguna conexión');
+  igual(await p.evaluate(() => document.getElementById('det-control').hidden), true, 'y el bloque no se ve');
+  await ctx.close();
+}
+
 (async () => {
   const servidor = crearServidor();
   await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
@@ -3924,7 +4016,7 @@ async function casoDiseno2() {
   // --solo=casoX corre solo ese caso (para trabajar en él); la corrida completa es sin la marca
   const solo = (process.argv.find((a) => a.startsWith('--solo=')) || '').slice(7);
   if (solo) {
-    const casos = { casoClasicoIgual, casoPantallasIgual, casoEstiloPantallas, casoEncuadre, casoRotulosDisenos, casoRotulosLugares, casoTipografiasNuevas, casoRevisionFinal, casoPantallasRediseno, casoLineaBase, casoDisenoDatos, casoDisenoFondo, casoDisenoColores, casoDisenoRotulo, casoDisenoProduccion, casoFaltasIguales, casoCuentaPanel, casoSemanaPanel, casoTransicion, casoLetraPorPantalla, casoModoAppSinAnimaciones, casoTitulosCamara, casoFieles, casoDiseno2, casoFiestaLejos, casoSanJoseCompleto };
+    const casos = { casoControlObs, casoClasicoIgual, casoPantallasIgual, casoEstiloPantallas, casoEncuadre, casoRotulosDisenos, casoRotulosLugares, casoTipografiasNuevas, casoRevisionFinal, casoPantallasRediseno, casoLineaBase, casoDisenoDatos, casoDisenoFondo, casoDisenoColores, casoDisenoRotulo, casoDisenoProduccion, casoFaltasIguales, casoCuentaPanel, casoSemanaPanel, casoTransicion, casoLetraPorPantalla, casoModoAppSinAnimaciones, casoTitulosCamara, casoFieles, casoDiseno2, casoFiestaLejos, casoSanJoseCompleto };
     try { await casos[solo](); } catch (e) { console.log('  ✘ la prueba se interrumpió: ' + (e && e.stack || e)); fallos++; }
     await browser.close(); servidor.close();
     console.log('\n(solo ' + solo + ') ' + (fallos + errores.length ? (fallos + errores.length) + ' fallo(s): ' + errores.join(' / ') : 'bien'));
@@ -3982,6 +4074,7 @@ async function casoDiseno2() {
     await casoFieles();
     await casoModoAppSinAnimaciones();
     await casoDiseno2();
+    await casoControlObs();
     if (!process.argv.includes('--sin-comparacion')) await comparacion();
   } catch (e) {
     console.log('  ✘ la prueba se interrumpió: ' + (e && e.stack || e));
