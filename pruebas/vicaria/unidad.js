@@ -4359,6 +4359,47 @@ grupo('panel-diseno2: rótulos que ya salieron y textos', () => {
   });
 });
 
+/* ---------- control-obs: el panel como destino del control desde el celular ---------- */
+const sha256Node = (texto) => Promise.resolve(new Uint8Array(require('node:crypto').createHash('sha256').update(texto, 'utf8').digest()));
+
+grupo('control-obs: mensajes', () => {
+  const c = cargar(['control-obs.js']);
+  const base = { pev: 1, parroquia: 'ciudad-arce', de: 'celular' };
+  const orden = (extra) => c.leerOrden(Object.assign({}, base, extra), 'ciudad-arce');
+
+  prueba('lo que no es una orden de este celular para esta parroquia se ignora', () => {
+    for (const d of [null, undefined, 'hola', 7, [], {}, { pev: 2, parroquia: 'ciudad-arce', de: 'celular', tipo: 'hola' },
+      { pev: 1, parroquia: 'san-jose', de: 'celular', tipo: 'hola' }, { pev: 1, parroquia: 'ciudad-arce', de: 'panel', tipo: 'hola' },
+      { pev: 1, parroquia: 'ciudad-arce', de: 'celular' }, { pev: 1, parroquia: 'ciudad-arce', de: 'celular', tipo: 'estado' }]) {
+      assert.equal(c.leerOrden(d, 'ciudad-arce'), null, JSON.stringify(d));
+    }
+  });
+  prueba('órdenes con forma rara se ignoran', () => {
+    assert.equal(orden({ tipo: 'orden' }), null);
+    assert.equal(orden({ tipo: 'orden', orden: 'terminar' }), null);
+    assert.equal(orden({ tipo: 'orden', orden: 'mostrar' }), null);
+    assert.equal(orden({ tipo: 'orden', orden: 'mostrar', id: 7 }), null);
+    assert.equal(orden({ tipo: 'orden', orden: 'mostrar', id: '' }), null);
+  });
+  prueba('las cuatro órdenes válidas', () => {
+    assert.deepEqual({ ...orden({ tipo: 'hola' }) }, { hola: true });
+    assert.deepEqual({ ...orden({ tipo: 'orden', orden: 'mostrar', id: 'evangelio' }) }, { orden: 'mostrar', id: 'evangelio' });
+    assert.deepEqual({ ...orden({ tipo: 'orden', orden: 'siguiente' }) }, { orden: 'siguiente' });
+    assert.deepEqual({ ...orden({ tipo: 'orden', orden: 'ocultar' }) }, { orden: 'ocultar' });
+  });
+  prueba('el estado lleva solo los campos del contrato', () => {
+    const m = c.mensajeEstado('ciudad-arce', [{ id: 'a', nombre: 'Celebrante', texto: 'Pbro. X', falta: false, otra: 1 }, { id: 'b', nombre: 'Salmo', texto: '', falta: true }], 'a', 'b', ['a']);
+    assert.deepEqual(JSON.parse(JSON.stringify(m)), {
+      pev: 1, parroquia: 'ciudad-arce', de: 'panel', tipo: 'estado',
+      rotulos: [{ id: 'a', nombre: 'Celebrante', texto: 'Pbro. X', falta: false }, { id: 'b', nombre: 'Salmo', texto: '', falta: true }],
+      alAire: 'a', sigue: 'b', salieron: ['a']
+    });
+  });
+  prueba('la autenticación es la del ejemplo de obs-websocket', () =>
+    c.autenticarObs('supersecretpassword', 'lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=', '+IxH4CnCiqpX1rM9scsNynZzbOe4KhDeYcTNS3PDaeY=', sha256Node)
+      .then((a) => assert.equal(a, '1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4=')));
+});
+
 /* ---------- Resultado ---------- */
 cola.then(() => {
   console.log('\n' + (total - fallos) + '/' + total + ' pruebas pasan');
