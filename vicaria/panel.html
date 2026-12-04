@@ -493,6 +493,8 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
         <button type="button" id="control-conectar" style="flex:1">Conectar</button>
         <button type="button" class="secundario" id="control-desconectar" style="flex:1">Desconectar</button>
       </div>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="control-ocultar" style="width:auto;margin:0"> Ocultar el rótulo al cambiar de escena</label>
+      <div class="ayuda">Funciona mientras el panel esté conectado a OBS, cambies la escena desde el celular o desde OBS.</div>
     </details>
 
     <!-- Una transmisión que no estaba planeada. En la app, solo si la app lo sabe hacer (permitirAgregarSemana) -->
@@ -1540,6 +1542,7 @@ pintarSesion();
   if (typeof crearControlObs !== 'function' || typeof WebSocket !== 'function') return;
   if (document.documentElement.classList.contains('modo-app') || VISTA_PREVIA || SLUG === null || PARROQUIA_NO_EXISTE) return;
   const CLAVE_CONTROL = claveDe('control_obs_v1');
+  const CLAVE_OCULTAR = claveDe('control_ocultar_v1');   // aparte: «Desconectar» no la borra
   const CELULAR_MS = 25000;
   const TEXTOS = {
     apagado: 'Sin conectar. Sirve para manejar los rótulos desde el celular.',
@@ -1589,6 +1592,10 @@ pintarSesion();
       publicar(!!o.hola);
       pintarControl();
     },
+    alCambioDeEscena: () => {
+      if (!$('control-ocultar').checked || !visible()) return;
+      ocultar();   // guardar() refresca y publica
+    },
     alEstado: (e) => {
       if (e === 'clave_mala') { const g = leer(); if (g) guardarControl({ activo: false }); }   // la guardada no sirve: no se reintenta sola
       if (e === 'conectado') publicar(true);
@@ -1604,6 +1611,10 @@ pintarSesion();
     control.conectar(clave);
   });
   $('control-desconectar').addEventListener('click', () => { guardarControl(null); $('control-clave').value = ''; control.cerrar(); pintarControl(); });
+  try { $('control-ocultar').checked = localStorage.getItem(CLAVE_OCULTAR) === '1'; } catch (e) {}
+  $('control-ocultar').addEventListener('change', () => {
+    try { if ($('control-ocultar').checked) localStorage.setItem(CLAVE_OCULTAR, '1'); else localStorage.removeItem(CLAVE_OCULTAR); } catch (e) {}
+  });
   alRefrescarControl = () => publicar(false);
   setInterval(pintarControl, 5000);   // «Celular conectado» se apaga solo si el celular deja de saludar
   pintarControl();

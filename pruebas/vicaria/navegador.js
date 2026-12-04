@@ -4019,6 +4019,32 @@ async function casoControlObs() {
   igual(await cuenta(), n, 'sin cambios, el panel no manda nada más');
   await ctx.close();
 
+  // ocultar el rótulo cuando OBS cambia de escena (casilla, apagada si nadie la toca)
+  ctx = await nuevoContexto();
+  p = await abrir(ctx, `/${CA}/panel.html`, 420, 900, antes(HELLO));
+  await p.waitForSelector('#rotulos [data-rotulo]', { state: 'attached' });
+  await p.click('#det-control > summary');
+  await p.click('#control-conectar');
+  await p.waitForFunction(() => /Conectado a OBS\./.test(document.getElementById('control-estado').textContent));
+  igual(await p.evaluate(() => window.__ws[0].enviados[0].d.eventSubscriptions), 5, 'el panel pide a OBS los avisos generales y los de escenas');
+  const cambiaEscena = () => p.evaluate(() => window.__ws[window.__ws.length - 1].onmessage({ data: JSON.stringify({ op: 5, d: { eventType: 'CurrentProgramSceneChanged', eventData: { sceneName: 'Coro' } } }) }));
+  const id1 = await p.evaluate(() => document.querySelector('#rotulos [data-rotulo]').dataset.rotulo);
+  igual(await p.isChecked('#control-ocultar'), false, 'la casilla «Ocultar el rótulo al cambiar de escena» arranca apagada');
+  await llega(p, { tipo: 'orden', orden: 'mostrar', id: id1 });
+  await cambiaEscena();
+  igual(await alAire(p), id1, 'con la casilla apagada, cambiar de escena no toca el rótulo');
+  await p.check('#control-ocultar');
+  await cambiaEscena();
+  igual(await alAire(p), null, 'con la casilla marcada, al cambiar de escena el rótulo se oculta');
+  e = await ultimo(p);
+  revisar(e.alAire === null && e.salieron.includes(id1), 'y el panel se lo cuenta al celular');
+  await cambiaEscena();
+  igual(await alAire(p), null, 'sin rótulo al aire, otro cambio de escena no hace nada');
+  await p.reload();
+  await p.waitForFunction(() => window.__ws && window.__ws.length === 1);
+  igual(await p.isChecked('#control-ocultar'), true, 'la casilla se recuerda al recargar');
+  await ctx.close();
+
   // en la app el bloque no existe y no se conecta
   ctx = await nuevoContexto();
   p = await abrir(ctx, `/${CA}/panel.html?modo=app`, 400, 800, async (pg) => { await estadoCA({ tipo: 'dominical' })(pg); await pg.addInitScript(() => localStorage.setItem('pev_ciudad-arce_control_obs_v1', '{"activo":true}')); await obsFalso(HELLO)(pg); });

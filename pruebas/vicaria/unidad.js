@@ -4422,6 +4422,27 @@ grupo('control-obs: conexión', () => {
   const HELLO_CLAVE = { op: 0, d: { rpcVersion: 1, authentication: { salt: 'lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=', challenge: '+IxH4CnCiqpX1rM9scsNynZzbOe4KhDeYcTNS3PDaeY=' } } };
   const evento = (eventData) => ({ op: 5, d: { eventType: 'CustomEvent', eventIntent: 1, eventData } });
 
+  prueba('avisa cuando OBS cambia de escena, y solo entonces', () => {
+    let cambios = 0;
+    const m = armar({ alCambioDeEscena: () => { cambios++; } });
+    m.control.conectar(null);
+    m.llega(0, HELLO); m.llega(0, { op: 2, d: {} });
+    m.llega(0, { op: 5, d: { eventType: 'SceneListChanged', eventData: {} } });
+    m.llega(0, { op: 5, d: { eventType: 'CurrentPreviewSceneChanged', eventData: { sceneName: 'x' } } });
+    assert.equal(cambios, 0);
+    m.llega(0, { op: 5, d: { eventType: 'CurrentProgramSceneChanged', eventData: { sceneName: 'Coro' } } });
+    assert.equal(cambios, 1);
+    m.llega(0, { op: 5, d: { eventType: 'CurrentProgramSceneChanged' } });
+    assert.equal(cambios, 2);
+    assert.equal(m.ordenes.length, 0);
+  });
+  prueba('si el aviso de cambio de escena revienta, la conexión sigue', () => {
+    const m = armar({ alCambioDeEscena: () => { throw new Error('x'); } });
+    m.control.conectar(null);
+    m.llega(0, HELLO); m.llega(0, { op: 2, d: {} });
+    m.llega(0, { op: 5, d: { eventType: 'CurrentProgramSceneChanged', eventData: {} } });
+    assert.equal(m.control.estado(), 'conectado');
+  });
   prueba('arranca apagado y no abre nada', () => {
     const m = armar();
     assert.equal(m.control.estado(), 'apagado');
@@ -4433,7 +4454,7 @@ grupo('control-obs: conexión', () => {
     assert.equal(m.control.estado(), 'conectando');
     assert.equal(m.sockets[0].url, 'ws://localhost:4455');
     m.llega(0, HELLO); await tic();
-    assert.deepEqual(m.sockets[0].enviados, [{ op: 1, d: { rpcVersion: 1, eventSubscriptions: 1 } }]);
+    assert.deepEqual(m.sockets[0].enviados, [{ op: 1, d: { rpcVersion: 1, eventSubscriptions: 5 } }]);
     m.llega(0, { op: 2, d: { negotiatedRpcVersion: 1 } });
     assert.equal(m.control.estado(), 'conectado');
     assert.deepEqual(m.estados, ['conectando', 'conectado']);
@@ -4453,7 +4474,7 @@ grupo('control-obs: conexión', () => {
     const m = armar();
     m.control.conectar('supersecretpassword');
     m.llega(0, HELLO_CLAVE); await tic(); await tic(); await tic();
-    assert.deepEqual(m.sockets[0].enviados, [{ op: 1, d: { rpcVersion: 1, eventSubscriptions: 1, authentication: '1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4=' } }]);
+    assert.deepEqual(m.sockets[0].enviados, [{ op: 1, d: { rpcVersion: 1, eventSubscriptions: 5, authentication: '1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4=' } }]);
   });
   prueba('cierre 4009: clave_mala y no reintenta', async () => {
     const m = armar();

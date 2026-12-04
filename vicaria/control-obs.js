@@ -81,7 +81,7 @@ function crearControlObs(o) {
   }
   function parar(e) { activo = false; soltar(); poner(e); }
   function identificar(s, auth) {
-    const d = { rpcVersion: 1, eventSubscriptions: 1 };   // 1: avisos generales, donde viaja CustomEvent
+    const d = { rpcVersion: 1, eventSubscriptions: 5 };   // 1: avisos generales, donde viaja CustomEvent; 4: escenas
     if (auth) d.authentication = auth;
     try { s.send(JSON.stringify({ op: 1, d })); } catch (err) {}
   }
@@ -103,6 +103,9 @@ function crearControlObs(o) {
     } else if (m.op === 5 && m.d.eventType === 'CustomEvent') {
       const orden = leerOrden(m.d.eventData, o.slug);
       if (orden) { try { o.alOrden && o.alOrden(orden); } catch (err) {} }
+    } else if (m.op === 5 && m.d.eventType === 'CurrentProgramSceneChanged') {
+      // La escena al aire cambió, la haya cambiado el celular, OBS o un atajo.
+      try { o.alCambioDeEscena && o.alCambioDeEscena(); } catch (err) {}
     }
   }
   function alCierre(s, codigo) {
