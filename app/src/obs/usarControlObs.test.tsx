@@ -6,6 +6,7 @@ import { createRoot } from 'test-renderer';
 import type { ClienteObs, EstadoCliente } from './cliente';
 import { PAUSA_MAXIMA_MS } from './estadoControl';
 import type { Conexion } from './protocolo';
+import { HOLA_MS, PANEL_AUSENTE_MS, ROTULOS_INICIAL } from './rotulosPanel';
 import { usarControlObs } from './usarControlObs';
 
 jest.mock('expo-crypto', () => ({ digestStringAsync: jest.fn(), CryptoDigestAlgorithm: { SHA256: 'SHA-256' }, CryptoEncoding: { BASE64: 'base64' } }));
@@ -83,7 +84,7 @@ async function montar(conexion: Conexion | null = CONEXION) {
   const f = clienteFalso();
   let visto!: ReturnType<typeof usarControlObs>;
   function Prueba({ c }: { c: Conexion | null }) {
-    visto = usarControlObs(c, () => f.cliente);
+    visto = usarControlObs(c, 'ciudad-arce', () => f.cliente);
     return null;
   }
   const raiz = createRoot();
@@ -110,7 +111,7 @@ describe('usarControlObs', () => {
     expect(t.f.conexiones).toEqual([CONEXION]);
     expect(t.v().cliente).toEqual({ fase: 'conectando' });
     await t.conectar();
-    expect(t.f.pedidos.map((p) => p.tipo).sort()).toEqual(['GetCurrentSceneTransition', 'GetSceneList', 'GetSceneTransitionList', 'GetStreamStatus']);
+    expect(t.f.pedidos.map((p) => p.tipo).filter((x) => x !== 'BroadcastCustomEvent').sort()).toEqual(['GetCurrentSceneTransition', 'GetSceneList', 'GetSceneTransitionList', 'GetStreamStatus']);
     expect(t.v().cliente).toEqual({ fase: 'conectado' });
     expect(t.v().control.cargado).toBe(true);
     expect(t.v().control.alAire).toBe('Altar');
@@ -261,5 +262,109 @@ describe('usarControlObs', () => {
     const otra: Conexion = { ip: '10.0.0.9', puerto: 4455, clave: null };
     await t.cambiar(otra);
     expect(t.f.conexiones).toEqual([CONEXION, otra]);
+  });
+});
+
+const HOLA = { eventData: { pev: 1, parroquia: 'ciudad-arce', de: 'celular', tipo: 'hola' } };
+const ESTADO = {
+  pev: 1,
+  parroquia: 'ciudad-arce',
+  de: 'panel',
+  tipo: 'estado',
+  rotulos: [
+    { id: 'lectura1', nombre: 'Primera lectura', texto: 'Isaías 40, 1-5', falta: false },
+    { id: 'evangelio', nombre: 'Evangelio', texto: '', falta: true },
+  ],
+  alAire: 'lectura1',
+  sigue: 'evangelio',
+  salieron: ['lectura1'],
+};
+
+describe('usarControlObs: rótulos', () => {
+  it('al conectar saluda al panel, y repite el saludo cada HOLA_MS', async () => {
+    const t = await montar();
+    expect(t.f.de('BroadcastCustomEvent')).toEqual([]);
+    await t.conectar();
+    expect(t.f.de('BroadcastCustomEvent')).toEqual([{ tipo: 'BroadcastCustomEvent', datos: HOLA }]);
+    await act(async () => jest.advanceTimersByTime(HOLA_MS));
+    expect(t.f.de('BroadcastCustomEvent')).toHaveLength(2);
+  });
+  it('sin estado del panel, el panel falta', async () => {
+    const t = await montar();
+    await t.conectar();
+    expect(t.v().rotulos).toEqual(ROTULOS_INICIAL);
+  });
+  it('el estado del panel llega tal cual', async () => {
+    const t = await montar();
+    await t.conectar();
+    await act(async () => t.f.evento('CustomEvent', ESTADO));
+    expect(t.v().rotulos).toEqual({
+      panel: 'conectado',
+      rotulos: ESTADO.rotulos,
+      alAire: 'lectura1',
+      sigue: 'evangelio',
+      salieron: ['lectura1'],
+    });
+  });
+  it('el estado de otra parroquia o un mensaje roto no cambian nada', async () => {
+    const t = await montar();
+    await t.conectar();
+    await act(async () => t.f.evento('CustomEvent', { ...ESTADO, parroquia: 'otra' }));
+    await act(async () => t.f.evento('CustomEvent', { pev: 1, cualquier: 'cosa' }));
+    await act(async () => t.f.evento('CustomEvent', HOLA.eventData));
+    expect(t.v().rotulos).toEqual(ROTULOS_INICIAL);
+  });
+  it('sin estado durante PANEL_AUSENTE_MS, el panel vuelve a faltar', async () => {
+    const t = await montar();
+    await t.conectar();
+    await act(async () => t.f.evento('CustomEvent', ESTADO));
+    await act(async () => jest.advanceTimersByTime(PANEL_AUSENTE_MS - 1000));
+    expect(t.v().rotulos.panel).toBe('conectado');
+    await act(async () => t.f.evento('CustomEvent', ESTADO));
+    await act(async () => jest.advanceTimersByTime(PANEL_AUSENTE_MS - 1000));
+    expect(t.v().rotulos.panel).toBe('conectado');
+    await act(async () => jest.advanceTimersByTime(1000));
+    expect(t.v().rotulos).toEqual(ROTULOS_INICIAL);
+  });
+  it('al perder la conexión con OBS, los rótulos se vacían y deja de saludar', async () => {
+    const t = await montar();
+    await t.conectar();
+    await act(async () => t.f.evento('CustomEvent', ESTADO));
+    await act(async () => t.f.estado({ fase: 'sin_conexion', fallo: 'cortada', intento: 1 }));
+    expect(t.v().rotulos).toEqual(ROTULOS_INICIAL);
+    const antes = t.f.de('BroadcastCustomEvent').length;
+    await act(async () => jest.advanceTimersByTime(HOLA_MS * 2));
+    expect(t.f.de('BroadcastCustomEvent')).toHaveLength(antes);
+  });
+  it('mostrar, siguiente y ocultar mandan la orden y no cambian el estado por su cuenta', async () => {
+    const t = await montar();
+    await t.conectar();
+    await act(async () => t.f.evento('CustomEvent', ESTADO));
+    const antes = t.v().rotulos;
+    await act(async () => {
+      t.v().mostrarRotulo('evangelio');
+      t.v().siguienteRotulo();
+      t.v().ocultarRotulo();
+    });
+    const base = { pev: 1, parroquia: 'ciudad-arce', de: 'celular', tipo: 'orden' };
+    expect(t.f.de('BroadcastCustomEvent').slice(1).map((p) => p.datos)).toEqual([
+      { eventData: { ...base, orden: 'mostrar', id: 'evangelio' } },
+      { eventData: { ...base, orden: 'siguiente' } },
+      { eventData: { ...base, orden: 'ocultar' } },
+    ]);
+    expect(t.v().rotulos).toBe(antes);
+  });
+  it('una orden que OBS rechaza no revienta', async () => {
+    const t = await montar();
+    await t.conectar();
+    t.f.fallan.add('BroadcastCustomEvent');
+    await act(async () => t.v().siguienteRotulo());
+    await act(async () => jest.advanceTimersByTime(HOLA_MS));
+    expect(t.v().cliente).toEqual({ fase: 'conectado' });
+  });
+  it('sin conexión con OBS, una orden no manda nada', async () => {
+    const t = await montar();
+    await act(async () => t.v().mostrarRotulo('evangelio'));
+    expect(t.f.de('BroadcastCustomEvent')).toEqual([]);
   });
 });

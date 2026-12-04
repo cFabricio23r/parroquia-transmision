@@ -7,6 +7,7 @@ import * as Crypto from 'expo-crypto';
 import { ClienteObs, crearClienteObs, EstadoCliente, SocketObs } from './cliente';
 import { cambiarDuracion as pasoDeDuracion, Accion, EstadoControl, INICIAL, PAUSA_MAXIMA_MS, reducir } from './estadoControl';
 import type { Conexion } from './protocolo';
+import { EstadoRotulos, HOLA_MS, leerEstadoPanel, mensajeHola, mensajeOrden, OrdenRotulo, PANEL_AUSENTE_MS, ROTULOS_INICIAL } from './rotulosPanel';
 
 /** Cada cuánto se pide el reloj de la transmisión (y se reintenta la carga si falló). */
 export const RELOJ_MS = 1000;
@@ -30,13 +31,20 @@ export interface ControlObs {
   pasarEscena(nombre: string): void;
   elegirTransicion(nombre: string): void;
   cambiarDuracion(sentido: 1 | -1): void;
+  /** Los rótulos del panel de la PC. El celular no decide nada: muestra lo que diga el panel. */
+  rotulos: EstadoRotulos;
+  mostrarRotulo(id: string): void;
+  siguienteRotulo(): void;
+  ocultarRotulo(): void;
 }
 
-export function usarControlObs(conexion: Conexion | null, crear: () => ClienteObs = crearClienteReal): ControlObs {
+export function usarControlObs(conexion: Conexion | null, slug: string, crear: () => ClienteObs = crearClienteReal): ControlObs {
   const [estadoCliente, setEstadoCliente] = useState<EstadoCliente | null>(conexion ? { fase: 'conectando' } : null);
   const [control, setControl] = useState<EstadoControl>(INICIAL);
+  const [rotulos, setRotulos] = useState<EstadoRotulos>(ROTULOS_INICIAL);
   const controlRef = useRef<EstadoControl>(INICIAL);
   const clienteRef = useRef<ClienteObs | null>(null);
+  const conectadoRef = useRef(false);
   const tope = useRef<ReturnType<typeof setTimeout> | null>(null);
   // La fábrica no es dependencia del efecto: una función nueva en cada dibujado no debe reconectar.
   const crearRef = useRef(crear);
@@ -71,6 +79,20 @@ export function usarControlObs(conexion: Conexion | null, crear: () => ClienteOb
     let conectado = false;
     let cargando = false;
     let reloj: ReturnType<typeof setInterval> | null = null;
+    let saludo: ReturnType<typeof setInterval> | null = null;
+    let ausente: ReturnType<typeof setTimeout> | null = null;
+
+    // Los rótulos: el celular saluda y el panel de la PC contesta con su estado.
+    function saludar() {
+      cliente.pedir('BroadcastCustomEvent', { eventData: mensajeHola(slug) }).catch(() => undefined);
+    }
+    function soltarRotulos() {
+      if (saludo) clearInterval(saludo);
+      saludo = null;
+      if (ausente) clearTimeout(ausente);
+      ausente = null;
+      setRotulos(ROTULOS_INICIAL);
+    }
 
     async function cargar() {
       if (cargando) return;
@@ -107,8 +129,10 @@ export function usarControlObs(conexion: Conexion | null, crear: () => ClienteOb
     }
     function desconectado() {
       conectado = false;
+      conectadoRef.current = false;
       pararReloj();
       soltarTope();
+      soltarRotulos();
       despachar({ tipo: 'desconectado' });
     }
 
@@ -117,15 +141,30 @@ export function usarControlObs(conexion: Conexion | null, crear: () => ClienteOb
       setEstadoCliente(e);
       if (e.fase === 'conectado') {
         conectado = true;
+        conectadoRef.current = true;
         void cargar();
         pararReloj();
         reloj = setInterval(alReloj, RELOJ_MS);
+        if (saludo) clearInterval(saludo);
+        saludo = setInterval(saludar, HOLA_MS);
+        saludar();
       } else {
         desconectado();
       }
     });
     const dejarEvento = cliente.alEvento((tipo, datos) => {
       if (!vivo) return;
+      if (tipo === 'CustomEvent') {
+        const estado = conectado ? leerEstadoPanel(datos, slug) : null;
+        if (!estado) return;
+        setRotulos(estado);
+        if (ausente) clearTimeout(ausente);
+        ausente = setTimeout(() => {
+          ausente = null;
+          if (vivo) setRotulos(ROTULOS_INICIAL);
+        }, PANEL_AUSENTE_MS);
+        return;
+      }
       despachar({ tipo: 'evento', nombre: tipo, datos });
       if (tipo === 'CurrentSceneTransitionChanged') {
         // El aviso no trae la duración ni si es fija: se vuelve a leer.
@@ -154,8 +193,10 @@ export function usarControlObs(conexion: Conexion | null, crear: () => ClienteOb
 
     return () => {
       vivo = false;
+      conectadoRef.current = false;
       pararReloj();
       soltarTope();
+      soltarRotulos();
       dejarEstado();
       dejarEvento();
       dejarApp.remove();
@@ -163,7 +204,7 @@ export function usarControlObs(conexion: Conexion | null, crear: () => ClienteOb
       if (clienteRef.current === cliente) clienteRef.current = null;
       despachar({ tipo: 'desconectado' });
     };
-  }, [ip, puerto, clave, despachar, soltarTope]);
+  }, [ip, puerto, clave, slug, despachar, soltarTope]);
 
   const pasarEscena = useCallback(
     (nombre: string) => {
@@ -202,8 +243,20 @@ export function usarControlObs(conexion: Conexion | null, crear: () => ClienteOb
     [despachar],
   );
 
+  // Las órdenes no cambian nada acá: el panel las ejecuta y manda su estado nuevo.
+  const ordenar = useCallback(
+    (orden: OrdenRotulo) => {
+      if (!conectadoRef.current) return;
+      clienteRef.current?.pedir('BroadcastCustomEvent', { eventData: mensajeOrden(slug, orden) }).catch(() => undefined);
+    },
+    [slug],
+  );
+  const mostrarRotulo = useCallback((id: string) => ordenar({ orden: 'mostrar', id }), [ordenar]);
+  const siguienteRotulo = useCallback(() => ordenar({ orden: 'siguiente' }), [ordenar]);
+  const ocultarRotulo = useCallback(() => ordenar({ orden: 'ocultar' }), [ordenar]);
+
   return useMemo(
-    () => ({ cliente: estadoCliente, control, pasarEscena, elegirTransicion, cambiarDuracion }),
-    [estadoCliente, control, pasarEscena, elegirTransicion, cambiarDuracion],
+    () => ({ cliente: estadoCliente, control, pasarEscena, elegirTransicion, cambiarDuracion, rotulos, mostrarRotulo, siguienteRotulo, ocultarRotulo }),
+    [estadoCliente, control, pasarEscena, elegirTransicion, cambiarDuracion, rotulos, mostrarRotulo, siguienteRotulo, ocultarRotulo],
   );
 }

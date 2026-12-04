@@ -54,7 +54,7 @@ export default function PantallaControlObs({ slug, onVolver, almacen = almacenOb
   }, []);
 
   const enControl = conexion != null && conectando === null;
-  const obs = usarControlObs(enControl ? conexion : null, crearCliente);
+  const obs = usarControlObs(enControl ? conexion : null, slug, crearCliente);
 
   // OBS muestra la contraseña codificada como en una URL («a b» es «a%20b»). Si se copió así a mano y no
   // coincide, se prueba una sola vez decodificada.
@@ -100,6 +100,10 @@ export default function PantallaControlObs({ slug, onVolver, almacen = almacenOb
           onEscena={obs.pasarEscena}
           onTransicion={obs.elegirTransicion}
           onDuracion={obs.cambiarDuracion}
+          rotulos={obs.rotulos}
+          onRotulo={obs.mostrarRotulo}
+          onSiguienteRotulo={obs.siguienteRotulo}
+          onOcultarRotulo={obs.ocultarRotulo}
           onVolver={onVolver}
           onDesconectar={desconectar}
           onEscanear={() => setConectando('escaner')}

@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import type { TestInstance } from 'test-renderer';
 
 import type { EstadoControl } from '../../obs/estadoControl';
+import { ROTULOS_INICIAL, type EstadoRotulos } from '../../obs/rotulosPanel';
 import { dibujar } from './ayudaPruebas';
 import ControlObs from './ControlObs';
 
@@ -23,8 +24,8 @@ const CONTROL: EstadoControl = {
 };
 
 function mostrar(control: Partial<EstadoControl> = {}, mas: Partial<ComponentProps<typeof ControlObs>> = {}) {
-  const f = { onEscena: jest.fn(), onTransicion: jest.fn(), onDuracion: jest.fn(), onVolver: jest.fn(), onDesconectar: jest.fn(), onEscanear: jest.fn(), onCorregir: jest.fn() };
-  return dibujar(<ControlObs cliente={{ fase: 'conectado' }} control={{ ...CONTROL, ...control }} {...f} {...mas} />).then((d) => ({ ...d, ...f }));
+  const f = { onRotulo: jest.fn(), onSiguienteRotulo: jest.fn(), onOcultarRotulo: jest.fn(), onEscena: jest.fn(), onTransicion: jest.fn(), onDuracion: jest.fn(), onVolver: jest.fn(), onDesconectar: jest.fn(), onEscanear: jest.fn(), onCorregir: jest.fn() };
+  return dibujar(<ControlObs cliente={{ fase: 'conectado' }} control={{ ...CONTROL, ...control }} rotulos={ROTULOS_INICIAL} {...f} {...mas} />).then((d) => ({ ...d, ...f }));
 }
 
 describe('ControlObs: escenas', () => {
@@ -194,5 +195,93 @@ describe('ControlObs: sin conexión', () => {
     const d = await mostrar({}, { cliente: { fase: 'sin_conexion', fallo: 'cortada', intento: 1 } });
     expect(d.boton('Volver a Preparar')).toBeDefined();
     expect(d.boton('Desconectar')).toBeDefined();
+  });
+});
+
+const ROTULOS: EstadoRotulos = {
+  panel: 'conectado',
+  rotulos: [
+    { id: 'lectura1', nombre: 'Primera lectura', texto: 'Isaías 40, 1-5', falta: false },
+    { id: 'salmo', nombre: 'Salmo', texto: 'Salmo 84', falta: false },
+    { id: 'evangelio', nombre: 'Evangelio', texto: 'Marcos 1, 1-8', falta: false },
+    { id: 'celebrante', nombre: 'Celebrante', texto: '', falta: true },
+  ],
+  alAire: 'salmo',
+  sigue: 'evangelio',
+  salieron: ['lectura1', 'salmo'],
+};
+
+describe('ControlObs: rótulos', () => {
+  it('con el panel conectado: un botón por rótulo, y su estado va en el nombre accesible', async () => {
+    const d = await mostrar({}, { rotulos: ROTULOS });
+    expect(d.botones('Rótulo: ').map((b) => b.props.accessibilityLabel)).toEqual([
+      'Rótulo: Primera lectura, ya salió',
+      'Rótulo: Salmo, al aire',
+      'Rótulo: Evangelio, sigue',
+      'Rótulo: Celebrante, falta el texto',
+    ]);
+    const t = d.textos();
+    expect(t).toContain('Rótulos · 4 · un toque lo muestra');
+    for (const x of ['Isaías 40, 1-5', 'YA SALIÓ', 'SIGUE', 'Falta el texto']) expect(t).toContain(x);
+    // «AL AIRE» una vez por la escena y otra por el rótulo.
+    expect(t.match(/AL AIRE/g)).toHaveLength(2);
+    expect(d.boton('Rótulo: Salmo, al aire')!.props.accessibilityState).toMatchObject({ selected: true });
+  });
+  it('tocar un rótulo lo pide por su id', async () => {
+    const d = await mostrar({}, { rotulos: ROTULOS });
+    await d.tocar('Rótulo: Evangelio, sigue');
+    expect(d.onRotulo).toHaveBeenCalledWith('evangelio');
+  });
+  it('cada botón de rótulo mide 52 dp o más', async () => {
+    const d = await mostrar({}, { rotulos: ROTULOS });
+    for (const b of d.botones('Rótulo: ')) {
+      const estilo = [b.props.style].flat(5).filter(Boolean);
+      expect(Math.max(...estilo.map((s: { minHeight?: number }) => s.minHeight ?? 0))).toBeGreaterThanOrEqual(52);
+    }
+  });
+  it('«Siguiente» dice cuál sigue, y «Ocultar» quita el que está', async () => {
+    const d = await mostrar({}, { rotulos: ROTULOS });
+    await d.tocar('Siguiente: Evangelio');
+    expect(d.onSiguienteRotulo).toHaveBeenCalledTimes(1);
+    await d.tocar('Ocultar el rótulo');
+    expect(d.onOcultarRotulo).toHaveBeenCalledTimes(1);
+  });
+  it('sin rótulo al aire «Ocultar» está apagado; sin siguiente, «Siguiente» también', async () => {
+    const d = await mostrar({}, { rotulos: { ...ROTULOS, alAire: null, sigue: null } });
+    expect(d.boton('Ocultar el rótulo')!.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(d.boton('Siguiente')!.props.accessibilityState).toMatchObject({ disabled: true });
+    await d.tocar('Ocultar el rótulo');
+    await d.tocar('Siguiente');
+    expect(d.onOcultarRotulo).not.toHaveBeenCalled();
+    expect(d.onSiguienteRotulo).not.toHaveBeenCalled();
+  });
+  it('mientras cambia la escena, los rótulos siguen activos', async () => {
+    const d = await mostrar({ pasandoA: 'Coro' }, { rotulos: ROTULOS });
+    await d.tocar('Rótulo: Evangelio, sigue');
+    await d.tocar('Siguiente: Evangelio');
+    await d.tocar('Ocultar el rótulo');
+    expect(d.onRotulo).toHaveBeenCalledWith('evangelio');
+    expect(d.onSiguienteRotulo).toHaveBeenCalledTimes(1);
+    expect(d.onOcultarRotulo).toHaveBeenCalledTimes(1);
+  });
+  it('panel conectado sin rótulos: lo dice, sin botones', async () => {
+    const d = await mostrar({}, { rotulos: { ...ROTULOS, rotulos: [], alAire: null, sigue: null, salieron: [] } });
+    expect(d.textos()).toContain('El panel de la PC no tiene rótulos para esta transmisión.');
+    expect(d.botones('Rótulo: ')).toHaveLength(0);
+    expect(d.boton('Ocultar el rótulo')).toBeUndefined();
+  });
+  it('sin el panel: dice qué falta y dónde, sin botones', async () => {
+    const d = await mostrar();
+    const t = d.textos();
+    expect(t).toContain('Falta conectar el panel de la PC');
+    expect(t).toContain('En la PC: panel, pestaña Preparar, “Control desde el celular”.');
+    expect(d.botones('Rótulo: ')).toHaveLength(0);
+    expect(d.boton('Ocultar el rótulo')).toBeUndefined();
+    expect(d.botones('Siguiente')).toHaveLength(0);
+  });
+  it('sin conexión con OBS no hay sección de rótulos', async () => {
+    const d = await mostrar({}, { rotulos: ROTULOS, cliente: { fase: 'sin_conexion', fallo: 'cortada', intento: 1 } });
+    expect(d.botones('Rótulo: ')).toHaveLength(0);
+    expect(d.textos()).not.toContain('Falta conectar el panel de la PC');
   });
 });
