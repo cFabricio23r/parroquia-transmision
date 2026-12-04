@@ -3942,9 +3942,14 @@ async function casoControlObs() {
   igual(await p.evaluate(() => window.__ws.length), 0, 'sin tocar «Conectar» no se abre ninguna conexión');
   revisar(/Sin conectar/.test(await estado(p)), 'arranca «Sin conectar»');
   await p.click('#det-control > summary');
+  const aLaVista = async () => [await visibleEl(p, '#control-clave'), await visibleEl(p, '#control-conectar'), await visibleEl(p, '#control-desconectar')].join();
+  igual(await aLaVista(), 'false,true,false', 'sin conectar solo se ve «Conectar»: ni contraseña ni «Desconectar»');
+  const cajas = await p.evaluate(() => { const c = document.getElementById('control-ocultar').getBoundingClientRect(); const t = document.getElementById('control-ocultar-texto').getBoundingClientRect(); return { dy: Math.abs((c.top + c.bottom) / 2 - (t.top + t.bottom) / 2), izq: c.right <= t.left }; });
+  revisar(cajas.dy <= 6 && cajas.izq, 'la casilla va en la misma línea que su texto, a la izquierda (' + JSON.stringify(cajas) + ')');
   await p.click('#control-conectar');
   await p.waitForFunction(() => /Conectado a OBS\./.test(document.getElementById('control-estado').textContent));
   igual(await p.evaluate(() => window.__ws[0].url), 'ws://localhost:4455', 'se conecta al OBS de esta PC');
+  igual(await aLaVista(), 'false,false,true', 'conectado solo se ve «Desconectar»: ya no pide contraseña ni ofrece «Conectar»');
   revisar(!/Celular conectado/.test(await estado(p)), 'sin celular no dice «Celular conectado»');
 
   await llega(p, { tipo: 'hola' });
@@ -3988,6 +3993,7 @@ async function casoControlObs() {
   await p.click('#control-conectar');
   await p.waitForFunction(() => /OBS pide contraseña/.test(document.getElementById('control-estado').textContent));
   revisar(true, 'sin contraseña y OBS la pide: lo dice');
+  igual([await visibleEl(p, '#control-clave'), await visibleEl(p, '#control-conectar')].join(), 'true,true', 'y recién entonces aparece el campo de la contraseña, con «Conectar»');
   await p.fill('#control-clave', 'supersecretpassword');
   await p.click('#control-conectar');
   await p.waitForFunction(() => /Conectado a OBS\./.test(document.getElementById('control-estado').textContent));
@@ -3996,6 +4002,7 @@ async function casoControlObs() {
   revisar(!(await p.evaluate(() => document.body.innerText)).includes('supersecretpassword'), 'la contraseña no aparece escrita en el panel');
   await p.evaluate(() => { const w = window.__ws[window.__ws.length - 1]; w.onclose({ code: 4009 }); });
   revisar(/no es la de OBS/.test(await estado(p)), 'si OBS la rechaza, dice que no es la de OBS');
+  igual([await visibleEl(p, '#control-clave'), await visibleEl(p, '#control-conectar')].join(), 'true,true', 'y vuelve a mostrar el campo para corregirla');
   igual(await p.evaluate(() => localStorage.getItem('pev_ciudad-arce_control_obs_v1')), '{"activo":false}', 'y la contraseña rechazada ya no queda guardada');
   await ctx.close();
 

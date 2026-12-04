@@ -488,12 +488,12 @@ dialog p{margin:0;font-size:14px;line-height:1.45}
     <details id="det-control" hidden>
       <summary>Control desde el celular</summary>
       <div class="ayuda" id="control-estado" role="status" style="margin-bottom:8px"></div>
-      <label>Contraseña de OBS (solo si OBS la pide)<input type="password" id="control-clave" autocomplete="off"></label>
-      <div style="display:flex;gap:8px;margin-bottom:8px">
+      <label id="control-clave-fila" hidden>Contraseña de OBS<input type="password" id="control-clave" autocomplete="off"></label>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
         <button type="button" id="control-conectar" style="flex:1">Conectar</button>
-        <button type="button" class="secundario" id="control-desconectar" style="flex:1">Desconectar</button>
+        <button type="button" class="secundario" id="control-desconectar" style="flex:1" hidden>Desconectar</button>
       </div>
-      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="control-ocultar" style="width:auto;margin:0"> Ocultar el rótulo al cambiar de escena</label>
+      <label style="flex-direction:row;gap:8px;align-items:center;justify-content:flex-start"><input type="checkbox" id="control-ocultar" style="width:auto;margin:0;flex:none"><span id="control-ocultar-texto">Ocultar el rótulo al cambiar de escena</span></label>
       <div class="ayuda">Funciona mientras el panel esté conectado a OBS, cambies la escena desde el celular o desde OBS.</div>
     </details>
 
@@ -1564,7 +1564,11 @@ pintarSesion();
     const hayCelular = e === 'conectado' && Date.now() - ultimoCelular < CELULAR_MS;
     const txt = TEXTOS[e] + (hayCelular ? ' Celular conectado.' : '');
     if ($('control-estado').textContent !== txt) $('control-estado').textContent = txt;
-    $('control-desconectar').disabled = e === 'apagado';
+    // Cada estado muestra solo lo que sirve: la contraseña aparece recién cuando OBS la pide o la rechaza.
+    const pideClave = e === 'falta_clave' || e === 'clave_mala';
+    $('control-clave-fila').hidden = !pideClave;
+    $('control-conectar').hidden = !(e === 'apagado' || pideClave);
+    $('control-desconectar').hidden = e === 'apagado';
   }
   function publicar(siempre) {
     if (tipoSalieron !== s.tipo) { tipoSalieron = s.tipo; salieronControl.clear(); }
