@@ -96,7 +96,7 @@ import { fechaLocal } from './src/semana/sincronizar';
 import { crearSeguimiento, scriptEditar, scriptUsar } from './src/semana/usar';
 import PrepararVertical from './src/pantallas/PrepararVertical';
 import PantallaControlObs from './src/pantallas/obs/PantallaControlObs';
-import { SCRIPT_AGREGADA, SCRIPT_EN_USO, SCRIPT_ESCENA, SCRIPT_GUARDADA, SCRIPT_SUELTA, type MensajeAgregar, type ModoPanel, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR } from './src/puente/puente';
+import { SCRIPT_AGREGADA, SCRIPT_EN_USO, SCRIPT_ESCENA, SCRIPT_GUARDADA, SCRIPT_SUELTA, type MensajeAgregar, type ModoPanel, SCRIPT_INICIAR_TRANSMISION, SCRIPT_IR_A_EN_VIVO, SCRIPT_IR_A_PREPARAR, SCRIPT_DESPLEGADO } from './src/puente/puente';
 import { guardiaEnVivo } from './src/sesion/guardia';
 import type { Cuenta, ParroquiaApp } from './src/sesion/tipos';
 import { limpiezas, type Momento } from './src/sincronizar/sincronizar';
@@ -294,7 +294,11 @@ export default function App(p: {
   // Barra de estado, recorte y navegación (Tareas 9c y 9i): el nativo avisa cada cambio.
   const zonas = useZonas();
   // Memoizado: si no, cada tic del reloj arma objetos nuevos y los componentes memoizados se redibujan igual.
-  const lugaresNormales = useMemo(() => armarLugares(ventana.width, ventana.height, zonas), [ventana.width, ventana.height, zonas]);
+  // Preparar, parado: al deslizar el panel, la vista previa y las escenas se pliegan y le dejan el lugar.
+  const [plegadoPedido, setPlegadoPedido] = useState(false);
+  // Nunca plegada fuera de Preparar ni sin la cámara lista (más abajo: tampoco con un aviso a la vista).
+  const plegado = plegadoPedido && pantallaActual === 'preparar' && vista === 'lista';
+  const lugaresNormales = useMemo(() => armarLugares(ventana.width, ventana.height, zonas, plegado), [ventana.width, ventana.height, zonas, plegado]);
   // Mientras gira, la ventana todavía tiene la forma vieja: las pantallas se ponen al terminar.
   const formaLista = lugaresNormales.vertical === (orientacion === 'vertical');
   // Si la ventana no gira en 1,5 s (fijarOrientacion falló o el sistema no hizo caso), la pantalla se
@@ -1034,6 +1038,17 @@ export default function App(p: {
   const resumenFb = destinosFb ? resumenTira(destinosFb, eleccionesFb) : null;
   const errorVisible = estado.error !== null && estado.error !== errorSuperado ? estado.error : null;
   const mensajeAntes = errorVisible ?? aviso ?? avisoEscena;
+  // Plegar y desplegar Preparar. El panel avisa al deslizarse; un toque en la franja despliega.
+  const alDeslizarPanel = useCallback((abajo: boolean) => setPlegadoPedido(abajo), []);
+  const desplegar = useCallback(() => {
+    setPlegadoPedido(false);
+    panelRef.current?.inyectar(SCRIPT_DESPLEGADO);
+  }, []);
+  // Un aviso, la cámara sin preparar o salir de Preparar despliegan solos: nada importante queda escondido.
+  const debeDesplegar = plegadoPedido && (pantallaActual !== 'preparar' || vista !== 'lista' || !!mensajeAntes);
+  useEffect(() => {
+    if (debeDesplegar) desplegar();
+  }, [debeDesplegar, desplegar]);
   const hoy = fechaLocal(new Date());
   const textoDatos = enPanel ? textoFaltan(enPanel.faltan) : null;
   const deLaSemana = enPanel !== null && sigueElegida(enPanel, elegida);
@@ -1094,6 +1109,7 @@ export default function App(p: {
             onIrACamara={irACamara}
             onEstado={alEstadoPanel}
             onAgregar={agregarALaSemana}
+            onDeslizado={alDeslizarPanel}
             onCargado={alCargarPanel}
             estilo={estiloPanel}
           />
@@ -1137,6 +1153,9 @@ export default function App(p: {
             zonaSemana={lugares.semana}
             zonaListo={lugares.listo}
             zonaControl={lugares.control}
+            zonaFranja={lugares.franja}
+            plegado={plegado}
+            onDesplegar={desplegar}
             onControlObs={() => setEnControl(true)}
           />
         ) : (

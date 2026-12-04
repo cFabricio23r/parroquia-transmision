@@ -11,7 +11,7 @@ import { memo, useEffect, useImperativeHandle, useRef, useState, type RefObject 
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { VistaPanel, type EventoMensaje, type VistaPanelNativa } from '../../modules/transmisor';
-import { SCRIPT_PERMITIR_AGREGAR, SCRIPT_TEMA, esMensajeDelPanel, leerMensaje, scriptPanel, urlPanelSiLista, type MensajeAgregar } from '../puente/puente';
+import { SCRIPT_AVISAR_DESLIZADO, SCRIPT_PERMITIR_AGREGAR, SCRIPT_TEMA, esMensajeDelPanel, leerMensaje, scriptPanel, urlPanelSiLista, type MensajeAgregar } from '../puente/puente';
 import { M, type NombreTema } from './tema';
 import { crearEstilos } from './temaApp';
 
@@ -36,13 +36,15 @@ interface Props {
   onEstado: (json: string) => void;
   /** «Agregar a la semana». */
   onAgregar: (m: MensajeAgregar) => void;
+  /** El panel se deslizó hacia abajo (true), o jalaron hacia abajo estando arriba de todo (false). */
+  onDeslizado: (abajo: boolean) => void;
   /** La página terminó de cargar (también después de una recarga). */
   onCargado: () => void;
   /** Lugar y tamaño de la columna (cambia al girar; la vista sigue montada). */
   estilo?: StyleProp<ViewStyle>;
 }
 
-function ColumnaPanelBase({ panelRef, origen, slug, lista, tema, onIrACamara, onEstado, onAgregar, onCargado, estilo }: Props) {
+function ColumnaPanelBase({ panelRef, origen, slug, lista, tema, onIrACamara, onEstado, onAgregar, onDeslizado, onCargado, estilo }: Props) {
   const estilos = usarEstilos();
   // Cada vez que se cae el proceso de la página se monta una vista nueva: un WebView cuyo
   // proceso murió no se puede volver a usar (review M1). El estado del panel queda en localStorage.
@@ -67,6 +69,7 @@ function ColumnaPanelBase({ panelRef, origen, slug, lista, tema, onIrACamara, on
     if (!m) return;
     if (m.tipo === 'estado') onEstado(m.json);
     else if (m.tipo === 'escena') onIrACamara();
+    else if (m.tipo === 'deslizado') onDeslizado(m.abajo);
     else onAgregar(m);
   }
 
@@ -96,7 +99,7 @@ function ColumnaPanelBase({ panelRef, origen, slug, lista, tema, onIrACamara, on
           ref={nativa}
           url={url}
           origen={origen}
-          scriptAlCargar={scriptPanel(slug) + '\n' + SCRIPT_PERMITIR_AGREGAR}
+          scriptAlCargar={scriptPanel(slug) + '\n' + SCRIPT_PERMITIR_AGREGAR + '\n' + SCRIPT_AVISAR_DESLIZADO}
           onMensaje={alMensaje}
           onCargado={alCargar}
           onProcesoCaido={(): void => {

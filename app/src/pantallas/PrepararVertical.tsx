@@ -36,8 +36,13 @@ interface Props {
   zonaTira: Rect;
   zonaSemana: Rect;
   zonaListo: Rect;
-  /** El botón del control de OBS, debajo de la franja. */
+  /** El botón del control de OBS, a la derecha en la fila de abajo. */
   zonaControl: Rect;
+  /** Plegada: la franja que queda en lugar de la vista previa, las escenas y la tarjeta de la semana. */
+  zonaFranja: Rect;
+  /** El panel se deslizó: la vista previa y las escenas le dejan el lugar. */
+  plegado: boolean;
+  onDesplegar: () => void;
   /** Abre el control del OBS de la PC (o «Conectar», la primera vez). */
   onControlObs: () => void;
 }
@@ -46,7 +51,63 @@ export default function PrepararVertical(p: Props) {
   const t = useTema();
   const e = usarEstilos();
   const sinCamara = p.vista === 'sin_permiso' || p.vista === 'error';
-  const conDetalle = p.zonaListo.height > 70;
+  const abajo = (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Gira el celular para transmitir"
+        accessibilityHint="Pasa la pantalla a horizontal, donde está Iniciar transmisión"
+        onPress={p.onListo}
+        style={({ pressed }) => [e.listo, p.zonaListo, pressed && e.apretado]}
+      >
+        <SvgXml
+          xml={`<svg viewBox="0 0 40 40" fill="none" stroke="${t.primarioTexto}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GIRAR}</svg>`}
+          width={32}
+          height={32}
+        />
+        <Text style={[e.listoTitulo, e.listoTextos]} numberOfLines={2} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.8}>
+          Gira para transmitir
+        </Text>
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Controlar OBS de la PC"
+        accessibilityHint="Cuando se transmite con la computadora: cambia las escenas de OBS desde este celular"
+        onPress={p.onControlObs}
+        style={({ pressed }) => [e.control, p.zonaControl, pressed && e.apretado]}
+      >
+        <Icono nombre="monitor" color={t.tinta} tamano={20} />
+        <Text style={e.controlTitulo} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+          OBS
+        </Text>
+      </Pressable>
+    </>
+  );
+  if (p.plegado) {
+    const escena = ESCENAS_PREPARAR.find((x) => x.id === p.escena)?.nombre ?? '';
+    return (
+      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Mostrar la vista previa y las escenas. Se ve: ${escena}. ${p.transmision.nombre}`}
+          accessibilityState={{ expanded: false }}
+          onPress={p.onDesplegar}
+          style={({ pressed }) => [e.franja, p.zonaFranja, pressed && e.apretado]}
+        >
+          <Icono nombre="video" color={t.tinta} tamano={18} />
+          <Text style={e.franjaEscena} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+            {escena}
+          </Text>
+          <Text style={e.franjaDetalle} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+            {p.transmision.nombre}
+          </Text>
+          <Icono nombre="chev" color={t.tinta} tamano={16} />
+        </Pressable>
+        {abajo}
+      </View>
+    );
+  }
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <View style={[e.sobreVista, p.zonaVista]} pointerEvents="box-none">
@@ -105,48 +166,7 @@ export default function PrepararVertical(p: Props) {
         <Icono nombre="chev" color={t.tinta} tamano={16} />
       </Pressable>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Gira el celular para transmitir"
-        accessibilityHint="Pasa la pantalla a horizontal, donde está Iniciar transmisión"
-        onPress={p.onListo}
-        style={({ pressed }) => [e.listo, p.zonaListo, pressed && e.apretado]}
-      >
-        <SvgXml
-          xml={`<svg viewBox="0 0 40 40" fill="none" stroke="${t.primarioTexto}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GIRAR}</svg>`}
-          width={40}
-          height={40}
-        />
-        <View style={e.listoTextos}>
-          <Text style={e.listoTitulo} numberOfLines={1} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.75}>
-            Gira el celular para transmitir
-          </Text>
-          {conDetalle ? (
-            <Text style={e.listoDetalle} numberOfLines={2} maxFontSizeMultiplier={1.2}>
-              Lo que falta también lo puedes completar en horizontal.
-            </Text>
-          ) : null}
-        </View>
-      </Pressable>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Controlar OBS de la PC"
-        accessibilityHint="Cuando se transmite con la computadora: cambia las escenas de OBS desde este celular"
-        onPress={p.onControlObs}
-        style={({ pressed }) => [e.control, p.zonaControl, pressed && e.apretado]}
-      >
-        <Icono nombre="monitor" color={t.tinta} tamano={22} />
-        <View style={e.listoTextos}>
-          <Text style={e.controlTitulo} numberOfLines={1} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.8}>
-            Controlar OBS de la PC
-          </Text>
-          <Text style={e.controlDetalle} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-            Cuando se transmite con la computadora
-          </Text>
-        </View>
-        <Icono nombre="chevr" color={t.tinta} tamano={16} />
-      </Pressable>
+      {abajo}
     </View>
   );
 }
@@ -178,9 +198,22 @@ const usarEstilos = crearEstilos((t) =>
       backgroundColor: t.primarioSuave,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 14,
-      paddingHorizontal: 16,
+      gap: 10,
+      paddingHorizontal: 14,
     },
+    franja: {
+      position: 'absolute',
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: t.linea2,
+      backgroundColor: t.superficie2,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingHorizontal: 14,
+    },
+    franjaEscena: { fontFamily: F.negrita, fontSize: 14, lineHeight: 19, color: t.tinta },
+    franjaDetalle: { flex: 1, fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: t.texto2 },
     control: {
       position: 'absolute',
       borderRadius: 12,
@@ -189,14 +222,13 @@ const usarEstilos = crearEstilos((t) =>
       backgroundColor: t.superficie2,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
-      paddingHorizontal: 16,
+      justifyContent: 'center',
+      gap: 8,
+      paddingHorizontal: 8,
     },
     controlTitulo: { fontFamily: F.negrita, fontSize: 15, lineHeight: 20, color: t.tinta },
-    controlDetalle: { fontFamily: F.regular, fontSize: 12, lineHeight: 16, color: t.suave },
     apretado: { transform: [{ scale: 0.98 }] },
     listoTextos: { flex: 1 },
     listoTitulo: { fontFamily: F.negrita, fontSize: 15, lineHeight: 20, color: t.tinta },
-    listoDetalle: { fontFamily: F.regular, fontSize: 13, lineHeight: 17, color: t.texto2 },
   }),
 );

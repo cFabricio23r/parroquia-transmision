@@ -55,6 +55,44 @@ export function scriptPanel(slug: string): string {
 true;`;
 }
 
+/**
+ * Preparar, parado: avisa a la app cuando el panel se desliza, para plegar la vista previa y las escenas.
+ * - {tipo:'deslizado', abajo:true} al pasar de arriba a más de 24 px, en la página o en una lista interna.
+ * - {tipo:'deslizado', abajo:false} solo al jalar hacia abajo estando arriba de todo: al plegar, el panel
+ *   crece y puede quedar sin nada que deslizar, así que «volvió arriba» no sirve de señal.
+ * La app llama window.pevPlegado(false) cuando despliega por su cuenta (un toque en la franja).
+ */
+export const SCRIPT_AVISAR_DESLIZADO = `(function () {
+  var plegado = false, blanco = null, antes = 0, y0 = 0, arriba = false;
+  function enviar(abajo) {
+    try { window.ReactNativeWebView.postMessage(JSON.stringify({ tipo: 'deslizado', abajo: abajo })); } catch (e) {}
+  }
+  function estaArriba() { return !blanco || !(blanco.scrollTop > 0); }
+  document.addEventListener('scroll', function (e) {
+    var el = e && e.target === document ? document.scrollingElement : e && e.target;
+    if (!el || !(el.scrollHeight > el.clientHeight + 24)) return;
+    var y = el.scrollTop || 0;
+    if (el !== blanco) { blanco = el; antes = 0; }
+    if (!plegado && antes <= 24 && y > 24) { plegado = true; enviar(true); }
+    antes = y;
+  }, true);
+  document.addEventListener('touchstart', function (e) {
+    var t = e && e.touches && e.touches[0];
+    y0 = t ? t.clientY : 0;
+    arriba = estaArriba();
+  }, { passive: true, capture: true });
+  document.addEventListener('touchend', function (e) {
+    var t = e && e.changedTouches && e.changedTouches[0];
+    if (!plegado || !arriba || !t || !estaArriba() || t.clientY - y0 <= 40) return;
+    plegado = false; antes = 0; enviar(false);
+  }, { passive: true, capture: true });
+  window.pevPlegado = function (v) { plegado = !!v; };
+})();
+true;`;
+
+/** La app desplegó por su cuenta: el panel vuelve a avisar la próxima vez que se deslice desde arriba. */
+export const SCRIPT_DESPLEGADO = 'window.pevPlegado && window.pevPlegado(false); true;';
+
 /** Cambia el modo del panel sin recargarlo. Un panel viejo no tiene la función: no pasa nada. */
 export function SCRIPT_TEMA(tema: NombreTema): string {
   if (tema !== 'oscuro' && tema !== 'claro') return 'true;';
@@ -122,7 +160,7 @@ export function SCRIPT_GUARDADA(ok: boolean): string {
  */
 export function leerMensaje(
   data: string,
-): { tipo: 'estado'; json: string } | { tipo: 'escena'; escena: 'camara' } | MensajeAgregar | null {
+): { tipo: 'estado'; json: string } | { tipo: 'escena'; escena: 'camara' } | { tipo: 'deslizado'; abajo: boolean } | MensajeAgregar | null {
   let m: unknown;
   try {
     m = JSON.parse(data);
@@ -130,13 +168,15 @@ export function leerMensaje(
     return null;
   }
   if (typeof m !== 'object' || m === null || Array.isArray(m)) return null;
-  const { tipo, json, escena, fecha, hora } = m as {
+  const { tipo, json, escena, fecha, hora, abajo } = m as {
+    abajo?: unknown;
     tipo?: unknown;
     json?: unknown;
     escena?: unknown;
     fecha?: unknown;
     hora?: unknown;
   };
+  if (tipo === 'deslizado') return typeof abajo === 'boolean' ? { tipo: 'deslizado', abajo } : null;
   if (tipo === 'escena') return escena === 'camara' ? { tipo: 'escena', escena: 'camara' } : null;
   if (tipo === 'agregar-semana') {
     if (!SEMANA.esFecha(fecha) || typeof hora !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora) || typeof json !== 'string') return null;

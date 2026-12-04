@@ -1,5 +1,6 @@
 import {
   SCRIPT_AGREGADA,
+  SCRIPT_AVISAR_DESLIZADO,
   SCRIPT_IR_A_EN_VIVO,
   SCRIPT_ESCENA,
   SCRIPT_INICIAR_TRANSMISION,
@@ -252,5 +253,83 @@ describe('esMensajeDelPanel', () => {
     expect(esMensajeDelPanel('https://p.app:8443/', 'https://p.app')).toBe(false);
     expect(esMensajeDelPanel('', 'https://p.app')).toBe(false);
     expect(esMensajeDelPanel(undefined, 'https://p.app')).toBe(false);
+  });
+});
+
+describe('el panel avisa cuando se desliza (Preparar plegada)', () => {
+  it('leerMensaje acepta el aviso y rechaza el que no dice hacia dónde', () => {
+    expect(leerMensaje('{"tipo":"deslizado","abajo":true}')).toEqual({ tipo: 'deslizado', abajo: true });
+    expect(leerMensaje('{"tipo":"deslizado","abajo":false}')).toEqual({ tipo: 'deslizado', abajo: false });
+    expect(leerMensaje('{"tipo":"deslizado","abajo":"si"}')).toBeNull();
+    expect(leerMensaje('{"tipo":"deslizado"}')).toBeNull();
+  });
+
+  function armar() {
+    const enviados: string[] = [];
+    const oyentes: Record<string, (e: unknown) => void> = {};
+    const raiz = { scrollTop: 0, scrollHeight: 2000, clientHeight: 400 };
+    const documento = { scrollingElement: raiz, addEventListener: (t: string, f: (e: unknown) => void) => (oyentes[t] = f) };
+    const ventana = { ReactNativeWebView: { postMessage: (m: string) => enviados.push(m) } };
+    new Function('window', 'document', SCRIPT_AVISAR_DESLIZADO)(ventana, documento);
+    const leidos = () => enviados.map((m) => leerMensaje(m));
+    const tocar = (desde: number, hasta: number) => {
+      oyentes.touchstart({ touches: [{ clientY: desde }] });
+      oyentes.touchend({ changedTouches: [{ clientY: hasta }] });
+    };
+    return { documento, raiz, oyentes, leidos, tocar };
+  }
+
+  it('al deslizar hacia abajo avisa una sola vez', () => {
+    const t = armar();
+    t.raiz.scrollTop = 10;
+    t.oyentes.scroll({ target: t.documento });
+    expect(t.leidos()).toEqual([]);
+    t.raiz.scrollTop = 60;
+    t.oyentes.scroll({ target: t.documento });
+    t.raiz.scrollTop = 200;
+    t.oyentes.scroll({ target: t.documento });
+    expect(t.leidos()).toEqual([{ tipo: 'deslizado', abajo: true }]);
+  });
+  it('una lista interna que se desliza también cuenta; una fila que solo va de lado, no', () => {
+    const t = armar();
+    t.oyentes.scroll({ target: { scrollTop: 0, scrollLeft: 80, scrollHeight: 40, clientHeight: 40 } });
+    expect(t.leidos()).toEqual([]);
+    t.oyentes.scroll({ target: { scrollTop: 90, scrollHeight: 900, clientHeight: 300 } });
+    expect(t.leidos()).toEqual([{ tipo: 'deslizado', abajo: true }]);
+  });
+  it('volver arriba no despliega solo: hace falta jalar hacia abajo estando arriba', () => {
+    const t = armar();
+    t.raiz.scrollTop = 60;
+    t.oyentes.scroll({ target: t.documento });
+    t.raiz.scrollTop = 0;
+    t.oyentes.scroll({ target: t.documento });
+    expect(t.leidos()).toEqual([{ tipo: 'deslizado', abajo: true }]);
+    t.tocar(100, 120);
+    expect(t.leidos()).toHaveLength(1);
+    t.tocar(100, 180);
+    expect(t.leidos()).toEqual([{ tipo: 'deslizado', abajo: true }, { tipo: 'deslizado', abajo: false }]);
+  });
+  it('jalar hacia abajo a mitad de la lista no despliega', () => {
+    const t = armar();
+    t.raiz.scrollTop = 300;
+    t.oyentes.scroll({ target: t.documento });
+    t.tocar(100, 260);
+    expect(t.leidos()).toEqual([{ tipo: 'deslizado', abajo: true }]);
+  });
+  it('sin haber plegado, jalar hacia abajo no manda nada', () => {
+    const t = armar();
+    t.tocar(100, 260);
+    expect(t.leidos()).toEqual([]);
+  });
+  it('se puede volver a plegar después de desplegar', () => {
+    const t = armar();
+    t.raiz.scrollTop = 60;
+    t.oyentes.scroll({ target: t.documento });
+    t.raiz.scrollTop = 0;
+    t.oyentes.scroll({ target: t.documento });
+    t.tocar(100, 180);
+    t.raiz.scrollTop = 60;
+    t.oyentes.scroll({ target: t.documento });
+    expect(t.leidos().map((m) => (m as { abajo: boolean }).abajo)).toEqual([true, false, true]);
   });
 });

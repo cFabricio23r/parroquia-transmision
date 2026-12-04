@@ -84,9 +84,10 @@ describe('armarLugares parado', () => {
     expect(l.barra).toEqual({ left: 0, top: 0, width: 390, height: 56 });
     expect(l.vista).toEqual({ left: 16, top: 70, width: 358, height: 201 });
     expect(l.tira).toEqual({ left: 16, top: 307, width: 358, height: 94 });
-    // La franja sube para dejarle lugar al botón «Controlar OBS de la PC» (2026-12-03).
-    expect(l.listo).toEqual({ left: 16, top: 652, width: 358, height: 82 });
-    expect(l.control).toEqual({ left: 16, top: 742, width: 358, height: 60 });
+    // Una sola fila abajo: «Gira…» al 70 % y el control de OBS al 30 % (2026-12-04).
+    expect(l.listo).toEqual({ left: 16, top: 742, width: 245, height: 60 });
+    expect(l.control).toEqual({ left: 269, top: 742, width: 105, height: 60 });
+    expect(l.panel).toEqual({ left: 16, top: 479, width: 358, height: 251 });
   });
 
   it('el botón Listo queda arriba de la barra de abajo', () => {
@@ -121,39 +122,65 @@ describe('la tarjeta de la semana en Preparar', () => {
     expect(abajo(l.panel)).toBeLessThan(l.listo.top);
   });
 
-  it('en un celular bajo cede la vista previa, en 16:9 y centrada; el panel cede el lugar del botón de OBS', () => {
+  it('en un celular bajo cede la vista previa, en 16:9 y centrada', () => {
     const l = armarLugares(360, 640, SIN);
-    // Eran 157 dp; el botón «Controlar OBS de la PC» (60 + 8) sale del panel (plan 2026-12-03).
-    expect(l.panel.height).toBeGreaterThanOrEqual(80);
+    expect(l.panel.height).toBeGreaterThanOrEqual(110);
     expect(l.vista.width / l.vista.height).toBeCloseTo(16 / 9, 1);
     expect(l.vista.left + l.vista.width / 2).toBeCloseTo(180, 0);
   });
 });
 
-describe('el botón «Controlar OBS de la PC» en Preparar', () => {
-  it.each([[390, 844], [360, 780], [411, 891], [360, 640]])('a %d×%d mide 60 dp, va debajo de la franja y dentro del lienzo', (w, h) => {
+describe('la fila de abajo de Preparar: «Gira…» al 70 % y OBS al 30 %', () => {
+  it.each([[390, 844], [360, 780], [411, 891], [360, 640]])('a %d×%d los dos van en una fila de 60 dp, dentro del lienzo', (w, h) => {
     const l = armarLugares(w, h, SIN);
+    expect(l.listo.height).toBe(60);
     expect(l.control.height).toBe(60);
-    expect(l.control.left).toBe(l.listo.left);
-    expect(l.control.width).toBe(l.listo.width);
-    expect(l.control.top).toBeGreaterThan(abajo(l.listo));
+    expect(l.control.top).toBe(l.listo.top);
+    expect(l.control.left).toBeGreaterThan(derecha(l.listo));
+    expect(derecha(l.control)).toBe(w - 16);
+    expect(l.listo.width / (l.listo.width + l.control.width)).toBeCloseTo(0.7, 1);
+    // El de OBS sigue siendo un blanco cómodo.
+    expect(l.control.width).toBeGreaterThanOrEqual(96);
     expect(abajo(l.panel)).toBeLessThan(l.listo.top);
     expect(abajo(l.control)).toBeLessThanOrEqual(l.lienzo.height);
-    expect(l.panel.height).toBeGreaterThan(0);
   });
 
-  it('con barra de navegación abajo, no queda tapado', () => {
+  it('con barra de navegación abajo, no queda tapada', () => {
     const l = armarLugares(360, 640, { top: 24, bottom: 48, left: 0, right: 0 });
     expect(l.lienzo.top + abajo(l.control)).toBeLessThanOrEqual(640 - 48);
-    expect(l.control.top).toBeGreaterThan(abajo(l.listo));
+  });
+});
+
+describe('Preparar plegada: la cámara y las escenas le dejan el lugar al panel', () => {
+  it.each([[390, 844], [360, 780], [411, 891], [360, 640]])('a %d×%d queda una franja de 48 dp y el panel hasta la fila de abajo', (w, h) => {
+    const abierta = armarLugares(w, h, SIN);
+    const l = armarLugares(w, h, SIN, true);
+    expect(l.franja).toEqual({ left: 16, top: 64, width: w - 32, height: 48 });
+    expect(l.panel.top).toBe(abajo(l.franja) + 12);
+    expect(abajo(l.panel)).toBe(abierta.listo.top - 12);
+    expect(l.panel.height).toBeGreaterThan(abierta.panel.height + 250);
+    expect(l.listo).toEqual(abierta.listo);
+    expect(l.control).toEqual(abierta.control);
+  });
+  it('la vista previa sale de la pantalla sin cambiar de tamaño (la cámara no se reinicia)', () => {
+    const abierta = armarLugares(390, 844, SIN);
+    const l = armarLugares(390, 844, SIN, true);
+    expect(l.vista.width).toBe(abierta.vista.width);
+    expect(l.vista.height).toBe(abierta.vista.height);
+    expect(derecha(l.vista)).toBeLessThan(0);
+  });
+  it('desplegada no hay franja', () => {
+    expect(armarLugares(390, 844, SIN).franja.height).toBe(0);
+  });
+  it('acostado no se pliega nada', () => {
+    expect(armarLugares(844, 390, SIN, true)).toEqual(armarLugares(844, 390, SIN));
   });
 });
 
 describe('el panel de Preparar con el botón de OBS y las barras del sistema', () => {
-  it.each([[360, 800], [360, 780], [390, 844], [411, 891]])('a %d×%d con barra de estado y de navegación, el panel conserva 110 dp o más', (w, h) => {
+  it.each([[360, 800], [360, 780], [390, 844], [411, 891]])('a %d×%d con barra de estado y de navegación, el panel conserva 150 dp o más', (w, h) => {
     const l = armarLugares(w, h, { top: 24, bottom: 48, left: 0, right: 0 });
-    expect(l.panel.height).toBeGreaterThanOrEqual(110);
+    expect(l.panel.height).toBeGreaterThanOrEqual(150);
     expect(abajo(l.panel)).toBeLessThan(l.listo.top);
-    expect(l.control.top).toBeGreaterThan(abajo(l.listo));
   });
 });

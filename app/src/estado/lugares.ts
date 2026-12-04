@@ -14,10 +14,12 @@ export type Lugares = {
   etiqueta: Rect;
   /** Lo que va debajo de la vista previa: la tira de escenas, o los botones de Antes de iniciar. */
   tira: Rect;
-  /** Parado: la franja de abajo, que pasa a horizontal. Acostado no se usa. */
+  /** Parado: el botón de abajo que pasa a horizontal (70 % de la fila). Acostado no se usa. */
   listo: Rect;
-  /** Parado: el botón «Controlar OBS de la PC», debajo de la franja. Acostado no se usa. */
+  /** Parado: el botón del control de OBS, en la misma fila (30 %). Acostado no se usa. */
   control: Rect;
+  /** Parado y plegada: la franja que queda en lugar de la vista previa y las escenas. Si no, mide 0. */
+  franja: Rect;
   /** Parado: la tarjeta de las transmisiones de la semana, entre la tira y el panel. Acostado no se usa. */
   semana: Rect;
   panel: Rect;
@@ -33,18 +35,19 @@ const V = {
   etiquetaAlto: 22,
   tiraAlto: 2 * TIRA_VERTICAL.filaAlto + TIRA_VERTICAL.hueco,
   semanaAlto: 54,
-  listoAlto: 82,
-  listoBajo: 60,
-  controlAlto: 60,
-  controlHueco: 8,
+  // Una sola fila abajo (2026-12-04): «Gira…» al 70 % y el control de OBS al 30 %.
+  filaAlto: 60,
+  filaHueco: 8,
+  listoParte: 0.7,
+  // Plegada: la franja que queda arriba.
+  franjaArriba: 8,
+  franjaAlto: 48,
   abajo: 14,
   hueco: 12,
 } as const;
-// Con menos alto que esto, la franja de abajo va sin su segunda línea y le deja lugar al panel;
-// el lugar de la tarjeta de la semana lo cede la vista previa.
-// Incluye el lugar del botón del control de OBS (60 + 8): sin eso, un celular de 360×800 con las barras del
-// sistema quedaba con el panel en 89 dp.
-const ALTO_FRANJA = 700 + V.controlAlto + V.controlHueco;
+// Con menos alto que esto, el lugar de la tarjeta de la semana lo cede la vista previa.
+const ALTO_FRANJA = 700;
+const NADA: Rect = { left: 0, top: 0, width: 0, height: 0 };
 
 // Acostado (tableros P-envivo y P-antes: 844×390 dp).
 const LADO = 10;
@@ -59,7 +62,7 @@ const enDieciseisNovenos = (alto: number): number => Math.round((alto * M.vistaA
  * Dónde va cada cosa, en dp, dentro del lienzo de App (toda la ventana menos las zonas seguras: barra
  * de estado, recorte de la cámara y barra de navegación; nada queda debajo de ellas).
  */
-export function armarLugares(anchoVentana: number, altoVentana: number, z: ZonasSeguras): Lugares {
+export function armarLugares(anchoVentana: number, altoVentana: number, z: ZonasSeguras, plegado = false): Lugares {
   const ancho = anchoVentana - z.left - z.right;
   const alto = altoVentana - z.top - z.bottom;
   const lienzo: Rect = { left: z.left, top: z.top, width: ancho, height: alto };
@@ -73,14 +76,36 @@ export function armarLugares(anchoVentana: number, altoVentana: number, z: Zonas
     const vista: Rect = { left: V.lado + (w - vistaAncho) / 2, top: V.barraAlto + V.arriba, width: vistaAncho, height: vistaAlto };
     const etiqueta: Rect = { left: V.lado, top: vista.top + vistaAlto + 10, width: w, height: V.etiquetaAlto };
     const tira: Rect = { left: V.lado, top: etiqueta.top + V.etiquetaAlto + 4, width: w, height: V.tiraAlto };
-    const listoAlto = bajo ? V.listoBajo : V.listoAlto;
-    // Abajo de todo, el botón del control de OBS; la franja va encima y el panel cede ese alto.
-    const control: Rect = { left: V.lado, top: alto - V.abajo - V.controlAlto, width: w, height: V.controlAlto };
-    const listo: Rect = { left: V.lado, top: control.top - V.controlHueco - listoAlto, width: w, height: listoAlto };
+    // Abajo de todo, una fila: el botón que pasa a horizontal y, a su derecha, el del control de OBS.
+    const filaArriba = alto - V.abajo - V.filaAlto;
+    const listoAncho = Math.round((w - V.filaHueco) * V.listoParte);
+    const listo: Rect = { left: V.lado, top: filaArriba, width: listoAncho, height: V.filaAlto };
+    const control: Rect = { left: V.lado + listoAncho + V.filaHueco, top: filaArriba, width: w - listoAncho - V.filaHueco, height: V.filaAlto };
     const semana: Rect = { left: V.lado, top: tira.top + V.tiraAlto + V.hueco, width: w, height: V.semanaAlto };
+    if (plegado) {
+      // La vista previa y las escenas le dejan el lugar al panel. La vista sale de la pantalla con su
+      // mismo tamaño: achicar la superficie de la cámara la reiniciaría.
+      const franja: Rect = { left: V.lado, top: V.barraAlto + V.franjaArriba, width: w, height: V.franjaAlto };
+      const arriba = franja.top + franja.height + V.hueco;
+      const panel: Rect = { left: V.lado, top: arriba, width: w, height: Math.max(0, filaArriba - V.hueco - arriba) };
+      const fuera = -2 * ancho;
+      return {
+        vertical: true,
+        lienzo,
+        barra,
+        vista: { ...vista, left: fuera },
+        etiqueta: { ...etiqueta, left: fuera },
+        tira: { ...tira, left: fuera },
+        listo,
+        control,
+        franja,
+        semana: { ...semana, left: fuera },
+        panel,
+      };
+    }
     const panelArriba = semana.top + semanaLugar;
-    const panel: Rect = { left: V.lado, top: panelArriba, width: w, height: Math.max(0, listo.top - V.hueco - panelArriba) };
-    return { vertical: true, lienzo, barra, vista, etiqueta, tira, listo, control, semana, panel };
+    const panel: Rect = { left: V.lado, top: panelArriba, width: w, height: Math.max(0, filaArriba - V.hueco - panelArriba) };
+    return { vertical: true, lienzo, barra, vista, etiqueta, tira, listo, control, franja: NADA, semana, panel };
   }
   // Primero el alto: si no entran los 256 dp de la vista previa, se achica en 16:9. Después el ancho: lo que
   // falta lo cede el panel hasta PANEL_MINIMO, y recién entonces se achica más la vista previa.
@@ -101,7 +126,7 @@ export function armarLugares(anchoVentana: number, altoVentana: number, z: Zonas
   const vista: Rect = { left: x, top: y, width: vistaAncho, height: vistaAlto };
   const tira: Rect = { left: x, top: y + vistaAlto + M.separacion, width: vistaAncho, height: M.abajoAlto };
   const panel: Rect = { left: x + vistaAncho + M.separacion, top: y, width: panelAncho, height: bloqueAlto };
-  return { vertical: false, lienzo, barra, vista, etiqueta: tira, tira, listo: tira, control: tira, semana: tira, panel };
+  return { vertical: false, lienzo, barra, vista, etiqueta: tira, tira, listo: tira, control: tira, franja: NADA, semana: tira, panel };
 }
 
 /** Antes de iniciar con los datos a la vista: el panel deja abajo el lugar del botón «Iniciar transmisión». */
