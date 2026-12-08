@@ -94,11 +94,14 @@ export async function leerAppTransmision(
   if (a.error) return falloSinDetalle('leerAppTransmision');
   const k = await sesion.from('claves_transmision').select('guardada_en').eq('parroquia_id', acceso.parroquiaId).maybeSingle();
   if (k.error) return falloSinDetalle('leerAppTransmision');
+  const y = await sesion.from('claves_youtube').select('guardada_en').eq('parroquia_id', acceso.parroquiaId).maybeSingle();
+  if (y.error) return falloSinDetalle('leerAppTransmision');
   return {
     estado: 200,
     cuerpo: {
       ajustes: a.data ? aEditor(a.data as FilaAjustes) : null,
       clave: k.data ? { guardadaEn: k.data.guardada_en as string } : null,
+      youtube: y.data ? { guardadaEn: y.data.guardada_en as string } : null,
       facebook: servicio ? await leerFacebook(servicio, acceso.parroquiaId) : null,
     },
   };
@@ -189,6 +192,51 @@ export async function quitarClave(d: DepsAppTransmision, slug: string): Promise<
       d.servicio,
       { parroquia_id: acceso.parroquiaId, usuario_id: acceso.usuarioId, accion: 'cambiar_clave_transmision', detalle: { slug, nombre, cambio: 'quitar' } },
       'quitarClave',
+    );
+  }
+  return { estado: 200, cuerpo: {} };
+}
+
+// La clave de YouTube: igual que la de Facebook, en su propia tabla. Nunca se devuelve ni se registra.
+export async function guardarClaveYoutube(d: DepsAppTransmision, slug: string, entrada: unknown): Promise<Respuesta<{ guardadaEn: string } | ConError>> {
+  const acceso = await comprobarAcceso(d.sesion, slug);
+  if (!acceso.ok) return acceso.respuesta;
+  const v = validarClave(entrada);
+  if (!v.ok) return conError(422, v.error);
+  const nombre = await nombreDe(d.sesion, acceso.parroquiaId);
+  if (nombre === null) return falloSinDetalle('guardarClaveYoutube');
+  const previa = await d.sesion.from('claves_youtube').select('guardada_en').eq('parroquia_id', acceso.parroquiaId).maybeSingle();
+  if (previa.error) return falloSinDetalle('guardarClaveYoutube');
+  const guardadaEn = new Date().toISOString();
+  const { error } = await d.sesion
+    .from('claves_youtube')
+    .upsert({ parroquia_id: acceso.parroquiaId, clave: v.clave, guardada_en: guardadaEn, guardada_por: acceso.usuarioId }, { onConflict: 'parroquia_id' });
+  if (error) return falloSinDetalle('guardarClaveYoutube');
+  await registrarSinFallar(
+    d.servicio,
+    {
+      parroquia_id: acceso.parroquiaId,
+      usuario_id: acceso.usuarioId,
+      accion: 'cambiar_clave_youtube',
+      detalle: { slug, nombre, cambio: previa.data ? 'reemplazar' : 'guardar' },
+    },
+    'guardarClaveYoutube',
+  );
+  return { estado: 200, cuerpo: { guardadaEn } };
+}
+
+export async function quitarClaveYoutube(d: DepsAppTransmision, slug: string): Promise<Respuesta<Record<string, never> | ConError>> {
+  const acceso = await comprobarAcceso(d.sesion, slug);
+  if (!acceso.ok) return acceso.respuesta;
+  const nombre = await nombreDe(d.sesion, acceso.parroquiaId);
+  if (nombre === null) return falloSinDetalle('quitarClaveYoutube');
+  const { data, error } = await d.sesion.from('claves_youtube').delete().eq('parroquia_id', acceso.parroquiaId).select('guardada_en');
+  if (error) return falloSinDetalle('quitarClaveYoutube');
+  if (data && data.length) {
+    await registrarSinFallar(
+      d.servicio,
+      { parroquia_id: acceso.parroquiaId, usuario_id: acceso.usuarioId, accion: 'cambiar_clave_youtube', detalle: { slug, nombre, cambio: 'quitar' } },
+      'quitarClaveYoutube',
     );
   }
   return { estado: 200, cuerpo: {} };

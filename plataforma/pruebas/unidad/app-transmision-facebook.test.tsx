@@ -30,7 +30,7 @@ const RECONECTAR: Fb = { ...CONECTADO, estado: 'reconectar' };
 const dibujar = (facebook: Fb | null, error: string | null = null, guardada = true) =>
   renderToStaticMarkup(
     <SeccionAppTransmision
-      inicial={{ ajustes: null, clave: guardada ? { guardadaEn: '2026-11-14T18:00:00Z' } : null, facebook }}
+      inicial={{ ajustes: null, clave: guardada ? { guardadaEn: '2026-11-14T18:00:00Z' } : null, youtube: null, facebook }}
       errorFacebook={error}
     />,
   ).replace(/<!-- -->/g, '');

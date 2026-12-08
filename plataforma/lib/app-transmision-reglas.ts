@@ -28,6 +28,7 @@ export interface FacebookApp {
 export interface EstadoAppTransmision {
   ajustes: AjustesAppEditor | null;
   clave: { guardadaEn: string } | null;
+  youtube: { guardadaEn: string } | null;
   facebook: FacebookApp | null;
 }
 

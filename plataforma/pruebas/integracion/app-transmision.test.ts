@@ -11,7 +11,7 @@ import {
   sufijo,
   type UsuarioPrueba,
 } from './ayudas';
-import { guardarAjustesApp, guardarClave, leerAppTransmision, quitarClave, type DepsAppTransmision } from '../../lib/app-transmision';
+import { guardarAjustesApp, guardarClave, guardarClaveYoutube, leerAppTransmision, quitarClave, quitarClaveYoutube, type DepsAppTransmision } from '../../lib/app-transmision';
 import { MENSAJE_CLAVE_ESPACIOS } from '../../lib/app-transmision-reglas';
 
 const servicio = clienteServicio();
@@ -217,5 +217,100 @@ describe('editor', () => {
     expect(JSON.stringify(respuestas)).not.toContain('FB-CLAVE-FALSA');
     const filas = (await servicio.from('registro').select('*').eq('parroquia_id', A.id)).data;
     expect(JSON.stringify(filas)).not.toContain('FB-CLAVE-FALSA');
+  });
+});
+
+describe('clave de YouTube', () => {
+  const YT = 'abcd-1234';
+  const deps = (u: UsuarioPrueba): DepsAppTransmision => ({ sesion: u.cliente, servicio });
+  let P: Parroquia;
+  let Q: Parroquia;
+  let miembro: UsuarioPrueba;
+  let ajeno: UsuarioPrueba;
+  const filaYt = async (id: string) =>
+    (await servicio.from('claves_youtube').select('clave, guardada_en, guardada_por').eq('parroquia_id', id).maybeSingle()).data;
+  const filaFb = async (id: string) => (await servicio.from('claves_transmision').select('clave').eq('parroquia_id', id).maybeSingle()).data;
+
+  beforeAll(async () => {
+    P = await crearParroquia('apt-yt');
+    Q = await crearParroquia('apt-yt');
+    miembro = await crearUsuario(`apt-yt-a-${sufijo()}@prueba.local`, CLAVE);
+    ajeno = await crearUsuario(`apt-yt-b-${sufijo()}@prueba.local`, CLAVE);
+    await hacerMiembro(P.id, miembro.id);
+    await hacerMiembro(Q.id, ajeno.id);
+  }, 60_000);
+
+  it('guarda la clave, devuelve guardadaEn y la fila existe', async () => {
+    const r = await guardarClaveYoutube(deps(miembro), P.slug, { clave: YT });
+    expect(r.estado).toBe(200);
+    expect(typeof (r.cuerpo as { guardadaEn: string }).guardadaEn).toBe('string');
+    expect(await filaYt(P.id)).toMatchObject({ clave: YT, guardada_por: miembro.id });
+    const reg = (await servicio.from('registro').select('detalle').eq('parroquia_id', P.id).eq('accion', 'cambiar_clave_youtube').order('id')).data ?? [];
+    expect(reg.map((f) => (f.detalle as { cambio: string }).cambio)).toEqual(['guardar']);
+    expect(JSON.stringify(reg)).not.toContain(YT);
+    expect((await guardarClaveYoutube(deps(miembro), P.slug, { clave: 'otra-5678' })).estado).toBe(200);
+    const reg2 = (await servicio.from('registro').select('detalle').eq('parroquia_id', P.id).eq('accion', 'cambiar_clave_youtube').order('id')).data ?? [];
+    expect(reg2.map((f) => (f.detalle as { cambio: string }).cambio)).toEqual(['guardar', 'reemplazar']);
+    expect((await guardarClaveYoutube(deps(miembro), P.slug, { clave: YT })).estado).toBe(200);
+  });
+
+  it('rechaza una clave con espacios (422)', async () => {
+    const r = await guardarClaveYoutube(deps(miembro), P.slug, { clave: 'a b' });
+    expect(r.estado).toBe(422);
+    expect(JSON.stringify(r)).not.toContain('a b');
+  });
+
+  it('un miembro de otra parroquia recibe el mismo código que guardarClave', async () => {
+    const fb = await guardarClave(deps(ajeno), P.slug, { clave: 'FB-CLAVE-FALSA-9999' });
+    const yt = await guardarClaveYoutube(deps(ajeno), P.slug, { clave: 'xyz-9999' });
+    expect([403, 404]).toContain(yt.estado);
+    expect(yt.estado).toBe(fb.estado);
+    expect((await quitarClaveYoutube(deps(ajeno), P.slug)).estado).toBe(fb.estado);
+    expect((await filaYt(P.id))?.clave).toBe(YT);
+  });
+
+  it('un anónimo no lee claves_youtube', async () => {
+    expect((await clienteAnonimo().from('claves_youtube').select('clave')).error).not.toBeNull();
+    expect((await guardarClaveYoutube({ sesion: clienteAnonimo(), servicio }, P.slug, { clave: 'zzz-1' })).estado).toBe(401);
+  });
+
+  it('leerAppTransmision trae guardadaEn y nunca la clave', async () => {
+    const r = await leerAppTransmision(miembro.cliente, P.slug);
+    expect(r.estado).toBe(200);
+    const cuerpo = r.cuerpo as { youtube: { guardadaEn: string } | null };
+    expect(cuerpo.youtube?.guardadaEn).toBeTruthy();
+    expect(Object.keys(cuerpo.youtube ?? {})).toEqual(['guardadaEn']);
+    expect(JSON.stringify(r)).not.toContain(YT);
+  });
+
+  it('guardar la de YouTube no toca la de Facebook, y al revés', async () => {
+    expect(await filaFb(P.id)).toBeNull();
+    expect((await guardarClave(deps(miembro), P.slug, { clave: 'FB-CLAVE-FALSA-0001' })).estado).toBe(200);
+    expect((await filaYt(P.id))?.clave).toBe(YT);
+    expect((await quitarClaveYoutube(deps(miembro), P.slug)).estado).toBe(200);
+    expect(await filaYt(P.id)).toBeNull();
+    expect((await filaFb(P.id))?.clave).toBe('FB-CLAVE-FALSA-0001');
+    expect((await guardarClaveYoutube(deps(miembro), P.slug, { clave: YT })).estado).toBe(200);
+    expect((await quitarClave(deps(miembro), P.slug)).estado).toBe(200);
+    expect(await filaFb(P.id)).toBeNull();
+    expect((await filaYt(P.id))?.clave).toBe(YT);
+  });
+
+  it('quitarClaveYoutube borra la fila y lo anota una sola vez', async () => {
+    expect(await quitarClaveYoutube(deps(miembro), P.slug)).toEqual({ estado: 200, cuerpo: {} });
+    expect(await filaYt(P.id)).toBeNull();
+    expect(await quitarClaveYoutube(deps(miembro), P.slug)).toEqual({ estado: 200, cuerpo: {} });
+    const reg = (await servicio.from('registro').select('detalle').eq('parroquia_id', P.id).eq('accion', 'cambiar_clave_youtube').order('id')).data ?? [];
+    expect(reg.filter((f) => (f.detalle as { cambio: string }).cambio === 'quitar')).toHaveLength(1);
+  });
+
+  it('RLS: el coordinador no ve ni toca la clave de otra parroquia', async () => {
+    expect((await servicio.from('claves_youtube').insert({ parroquia_id: P.id, clave: YT })).error).toBeNull();
+    expect((await ajeno.cliente.from('claves_youtube').select('clave').eq('parroquia_id', P.id)).data).toEqual([]);
+    await ajeno.cliente.from('claves_youtube').delete().eq('parroquia_id', P.id);
+    expect((await filaYt(P.id))?.clave).toBe(YT);
+    for (const clave of ['con espacio', '', 'x'.repeat(201)]) {
+      expect((await servicio.from('claves_youtube').insert({ parroquia_id: Q.id, clave })).error).not.toBeNull();
+    }
   });
 });

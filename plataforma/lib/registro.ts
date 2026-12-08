@@ -22,6 +22,7 @@ export const ACCIONES_VISIBLES = [
   'reactivar',
   'cambiar_visible',
   'cambiar_clave_transmision',
+  'cambiar_clave_youtube',
   'cambiar_ajustes_app',
   'borrar_reporte',
 ] as const;
@@ -39,6 +40,7 @@ const CHIPS: Record<string, { texto: 'Publicación' | 'Acceso' | 'Parroquia'; to
   reactivar: { texto: 'Parroquia', tono: 'gris' },
   cambiar_visible: { texto: 'Parroquia', tono: 'gris' },
   cambiar_clave_transmision: { texto: 'Parroquia', tono: 'gris' },
+  cambiar_clave_youtube: { texto: 'Parroquia', tono: 'gris' },
   cambiar_ajustes_app: { texto: 'Parroquia', tono: 'gris' },
   borrar_reporte: { texto: 'Parroquia', tono: 'ambar' },
 };
@@ -86,6 +88,10 @@ export function fraseRegistro(
     case 'cambiar_clave_transmision': {
       const verbo = d.cambio === 'quitar' ? 'Quitó' : d.cambio === 'reemplazar' ? 'Cambió' : 'Guardó';
       return `${verbo} la clave de transmisión`;
+    }
+    case 'cambiar_clave_youtube': {
+      const verbo = d.cambio === 'quitar' ? 'Quitó' : d.cambio === 'reemplazar' ? 'Cambió' : 'Guardó';
+      return `${verbo} la clave de YouTube`;
     }
     case 'cambiar_ajustes_app': {
       const campos = (Array.isArray(d.campos) ? d.campos : [])

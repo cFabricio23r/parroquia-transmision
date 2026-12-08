@@ -56,8 +56,8 @@ describe('chipRegistro', () => {
     expect(chipRegistro('borrar_reporte')).toEqual({ texto: 'Parroquia', tono: 'ambar' });
     expect(chipRegistro('guardar_borrador')).toBeNull();
   });
-  it('ACCIONES_VISIBLES son las 14 y todas tienen chip', () => {
-    expect(ACCIONES_VISIBLES).toHaveLength(14);
+  it('ACCIONES_VISIBLES son las 15 y todas tienen chip', () => {
+    expect(ACCIONES_VISIBLES).toHaveLength(15);
     expect(ACCIONES_VISIBLES).toContain('cambiar_visible');
     for (const a of ACCIONES_VISIBLES) expect(chipRegistro(a)).not.toBeNull();
     expect(ACCIONES_VISIBLES).not.toContain('guardar_borrador');
@@ -74,6 +74,14 @@ describe('App y transmisión (3c)', () => {
     expect(f('cambiar_ajustes_app', { campos: ['servidor', 'calidadDefecto', 'estiloFinal'] })).toBe(
       'Cambió los ajustes de la app: servidor, calidad por defecto y pantalla final',
     );
+  });
+  it('frases de la clave de YouTube', () => {
+    const f = (accion: string, detalle: Record<string, unknown>) => fraseRegistro({ accion, detalle }, sinNadie);
+    expect(f('cambiar_clave_youtube', { nombre: 'X', cambio: 'guardar' })).toBe('Guardó la clave de YouTube');
+    expect(f('cambiar_clave_youtube', { nombre: 'X', cambio: 'reemplazar' })).toBe('Cambió la clave de YouTube');
+    expect(f('cambiar_clave_youtube', { nombre: 'X', cambio: 'quitar' })).toBe('Quitó la clave de YouTube');
+    expect(chipRegistro('cambiar_clave_youtube')).toEqual(chipRegistro('cambiar_clave_transmision'));
+    expect(chipRegistro('cambiar_clave_youtube')).toEqual({ texto: 'Parroquia', tono: 'gris' });
   });
   it('chips grises de Parroquia', () => {
     expect(chipRegistro('cambiar_clave_transmision')).toEqual({ texto: 'Parroquia', tono: 'gris' });
