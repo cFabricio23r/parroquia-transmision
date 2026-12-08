@@ -297,11 +297,15 @@ describe('clave de YouTube', () => {
   });
 
   it('quitarClaveYoutube borra la fila y lo anota una sola vez', async () => {
+    // Las pruebas de arriba ya anotaron otros «quitar» en esta parroquia: se cuenta lo que suma esta.
+    const quitados = async () =>
+      ((await servicio.from('registro').select('detalle').eq('parroquia_id', P.id).eq('accion', 'cambiar_clave_youtube')).data ?? [])
+        .filter((f) => (f.detalle as { cambio: string }).cambio === 'quitar').length;
+    const antes = await quitados();
     expect(await quitarClaveYoutube(deps(miembro), P.slug)).toEqual({ estado: 200, cuerpo: {} });
     expect(await filaYt(P.id)).toBeNull();
     expect(await quitarClaveYoutube(deps(miembro), P.slug)).toEqual({ estado: 200, cuerpo: {} });
-    const reg = (await servicio.from('registro').select('detalle').eq('parroquia_id', P.id).eq('accion', 'cambiar_clave_youtube').order('id')).data ?? [];
-    expect(reg.filter((f) => (f.detalle as { cambio: string }).cambio === 'quitar')).toHaveLength(1);
+    expect(await quitados()).toBe(antes + 1);
   });
 
   it('RLS: el coordinador no ve ni toca la clave de otra parroquia', async () => {
