@@ -53,3 +53,31 @@ describe('App y transmisión: Chrome no autocompleta', () => {
     expect(css).toMatch(/\.pv-campo-oculto\s*\{[^}]*-webkit-text-security:\s*disc/);
   });
 });
+
+describe('App y transmisión: tarjeta «Clave de YouTube»', () => {
+  const conYoutube = (youtube: { guardadaEn: string } | null) =>
+    renderToStaticMarkup(<SeccionAppTransmision inicial={{ ajustes: null, clave: null, youtube } as never} />);
+
+  it('sin clave guardada: campo vacío tapado y «Guardar clave», debajo de la clave de respaldo', () => {
+    const h = conYoutube(null);
+    expect(h).toContain('id="apt-youtube"');
+    expect(h).toContain('Clave de YouTube');
+    expect(h).toContain('La clave de transmisión de YouTube Studio. Usa una clave reutilizable, con inicio y fin automáticos. El título y la privacidad se eligen en YouTube Studio.');
+    const campo = h.match(/<input[^>]*id="app-youtube-clave"[^>]*>/)?.[0] ?? '';
+    expect(campo).toContain('type="text"');
+    expect(campo).toMatch(/class="[^"]*\bpv-campo-oculto\b/);
+    expect(campo).toContain('autoComplete="off"');
+    expect(campo).not.toMatch(/value="[^"]/);
+    expect(h.slice(h.indexOf('id="apt-youtube"'))).toContain('Guardar clave');
+    expect(h.indexOf('id="apt-youtube"')).toBeGreaterThan(h.indexOf('id="apt-clave"'));
+  });
+
+  it('con clave guardada: puntos fijos y «guardada el …», nunca la clave', () => {
+    const h = conYoutube({ guardadaEn: '2026-12-08T15:00:00Z' });
+    const parte = h.slice(h.indexOf('id="apt-youtube"'));
+    expect(parte).toContain('••••••••••••');
+    expect(parte).toContain('Clave guardada el');
+    expect(parte).not.toContain('id="app-youtube-clave"');
+    expect(parte).toContain('Quitar');
+  });
+});

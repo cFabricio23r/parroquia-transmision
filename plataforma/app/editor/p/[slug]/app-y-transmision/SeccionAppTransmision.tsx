@@ -137,8 +137,18 @@ export function SeccionAppTransmision({
   const envioAjustes = useEnvio();
   const envioClave = useEnvio();
 
+  // Clave de YouTube: mismo comportamiento que la de respaldo, con su propio estado y envío.
+  const [guardadaEnYoutube, setGuardadaEnYoutube] = useState<string | null>(inicial?.youtube?.guardadaEn ?? null);
+  const [reemplazandoYoutube, setReemplazandoYoutube] = useState(false);
+  const [claveYoutube, setClaveYoutube] = useState('');
+  const [errorClaveYoutube, setErrorClaveYoutube] = useState<string | undefined>();
+  const [errorGeneralYoutube, setErrorGeneralYoutube] = useState<string | null>(null);
+  const [quitandoYoutube, setQuitandoYoutube] = useState(false);
+  const enfocarReemplazarYoutube = useRef(false);
+  const envioYoutube = useEnvio();
+
   const sucio =
-    servidor.trim() !== guardados.servidor || calidad !== guardados.calidadDefecto || estilo !== guardados.estiloFinal || clave !== '';
+    servidor.trim() !== guardados.servidor || calidad !== guardados.calidadDefecto || estilo !== guardados.estiloFinal || clave !== '' || claveYoutube !== '';
   useEffect(() => {
     recordarFormulario(CLAVE_FORMULARIO, sucio ? { valor: null, sucio: true } : undefined);
     // recordarFormulario hace siempre lo mismo, pero cambia de identidad en cada render del proveedor.
@@ -154,6 +164,13 @@ export function SeccionAppTransmision({
       document.getElementById('app-reemplazar')?.focus();
     }
   }, [guardadaEn, reemplazando]);
+
+  useEffect(() => {
+    if (enfocarReemplazarYoutube.current && guardadaEnYoutube && !reemplazandoYoutube) {
+      enfocarReemplazarYoutube.current = false;
+      document.getElementById('app-youtube-reemplazar')?.focus();
+    }
+  }, [guardadaEnYoutube, reemplazandoYoutube]);
 
   useEffect(() => {
     if (enfocarConectar.current && facebook?.estado === 'sin-conectar') {
@@ -247,6 +264,38 @@ export function SeccionAppTransmision({
     } else setErrorGeneralClave(r.valor.cuerpo.error ?? MENSAJE_SIN_CONEXION);
   }
 
+  async function guardarLaClaveYoutube() {
+    setErrorGeneralYoutube(null);
+    const r = await envioYoutube.enviar(() => pedir(`${base}/youtube`, 'PUT', { clave: claveYoutube }));
+    if (r.tipo === 'ocupado') return;
+    if (r.tipo === 'fallo') return setErrorGeneralYoutube(MENSAJE_SIN_CONEXION);
+    const { estado, cuerpo } = r.valor;
+    if (estado === 200 && typeof cuerpo.guardadaEn === 'string') {
+      setClaveYoutube('');
+      setErrorClaveYoutube(undefined);
+      setReemplazandoYoutube(false);
+      enfocarReemplazarYoutube.current = true;
+      setGuardadaEnYoutube(cuerpo.guardadaEn);
+    } else if (estado === 422) {
+      setErrorClaveYoutube(cuerpo.error);
+    } else {
+      setErrorGeneralYoutube(cuerpo.error ?? MENSAJE_SIN_CONEXION);
+    }
+  }
+
+  async function quitarLaClaveYoutube() {
+    setErrorGeneralYoutube(null);
+    const r = await envioYoutube.enviar(() => pedir(`${base}/youtube`, 'DELETE'));
+    if (r.tipo === 'ocupado') return;
+    setQuitandoYoutube(false);
+    if (r.tipo === 'fallo') return setErrorGeneralYoutube(MENSAJE_SIN_CONEXION);
+    if (r.valor.estado === 200) {
+      setGuardadaEnYoutube(null);
+      setReemplazandoYoutube(false);
+      setClaveYoutube('');
+    } else setErrorGeneralYoutube(r.valor.cuerpo.error ?? MENSAJE_SIN_CONEXION);
+  }
+
   async function desconectarFacebook() {
     setErrorFb(null);
     const r = await envioFb.enviar(() => pedir(`${base}/facebook/conexion`, 'DELETE'));
@@ -260,6 +309,7 @@ export function SeccionAppTransmision({
   }
 
   const conCampo = !guardadaEn || reemplazando;
+  const conCampoYoutube = !guardadaEnYoutube || reemplazandoYoutube;
   const estadoFb = facebook?.estado ?? null;
   const textoRespaldo = !facebook
     ? undefined
@@ -475,6 +525,77 @@ export function SeccionAppTransmision({
               </Caja>
             )}
           </Grupo>
+          <Grupo
+            id="apt-youtube"
+            titulo="Clave de YouTube"
+            texto="La clave de transmisión de YouTube Studio. Usa una clave reutilizable, con inicio y fin automáticos. El título y la privacidad se eligen en YouTube Studio."
+          >
+            {conCampoYoutube ? (
+              <>
+                <CampoTexto
+                  id="app-youtube-clave"
+                  etiqueta="Clave"
+                  icono="lock"
+                  type="text"
+                  className="pv-campo-oculto"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  ayuda="Cópiala de YouTube Studio › Transmitir en vivo. Se pega una vez y no se vuelve a mostrar."
+                  error={errorClaveYoutube}
+                  value={claveYoutube}
+                  onChange={(e) => {
+                    setClaveYoutube(e.target.value);
+                    setErrorClaveYoutube(undefined);
+                  }}
+                />
+                <div className="apt-acciones apt-acciones--fin">
+                  {reemplazandoYoutube && (
+                    <Boton
+                      variante="fantasma"
+                      onClick={() => {
+                        setReemplazandoYoutube(false);
+                        setClaveYoutube('');
+                        setErrorClaveYoutube(undefined);
+                        enfocarReemplazarYoutube.current = true;
+                      }}
+                    >
+                      Cancelar
+                    </Boton>
+                  )}
+                  <Boton ocupado={envioYoutube.ocupado} onClick={guardarLaClaveYoutube}>
+                    {reemplazandoYoutube ? 'Guardar clave nueva' : 'Guardar clave'}
+                  </Boton>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="pv-campo">
+                  <span className="pv-campo-etiqueta">Clave</span>
+                  {/* Puntos fijos: la clave nunca vuelve al navegador. */}
+                  <div className="apt-clave-guardada">
+                    <Icono nombre="lock" />
+                    <span aria-hidden="true">••••••••••••</span>
+                    <Boton id="app-youtube-reemplazar" variante="fantasma" compacto onClick={() => setReemplazandoYoutube(true)}>
+                      Reemplazar
+                    </Boton>
+                  </div>
+                  <span className="pv-campo-ayuda">Clave guardada el {fechaCompleta(guardadaEnYoutube as string)}</span>
+                </div>
+                <div className="apt-acciones">
+                  <Boton variante="fantasma-peligro" onClick={() => setQuitandoYoutube(true)}>
+                    Quitar
+                  </Boton>
+                </div>
+              </>
+            )}
+            {errorGeneralYoutube && (
+              <Caja tono="error" rol="alert">
+                {errorGeneralYoutube}
+              </Caja>
+            )}
+          </Grupo>
           <CajaInfo icono="phone">Estos ajustes llegan a la app al abrirla.</CajaInfo>
         </div>
       </div>
@@ -516,6 +637,18 @@ export function SeccionAppTransmision({
             Cancelar
           </Boton>
           <Boton variante="peligro" ocupado={envioClave.ocupado} onClick={quitarLaClave}>
+            Quitar la clave
+          </Boton>
+        </div>
+      </Dialogo>
+
+      <Dialogo abierto={quitandoYoutube} titulo="¿Quitar la clave de YouTube?" onCerrar={() => setQuitandoYoutube(false)}>
+        <p className="pv-dialogo-texto">La app deja de transmitir a YouTube hasta que guardes una clave nueva.</p>
+        <div className="pv-dialogo-acciones">
+          <Boton variante="fantasma" onClick={() => setQuitandoYoutube(false)}>
+            Cancelar
+          </Boton>
+          <Boton variante="peligro" ocupado={envioYoutube.ocupado} onClick={quitarLaClaveYoutube}>
             Quitar la clave
           </Boton>
         </div>
