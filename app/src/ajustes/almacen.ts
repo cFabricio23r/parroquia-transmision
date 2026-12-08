@@ -25,8 +25,8 @@ export interface AlmacenAjustes {
   /** Las cuatro llaves de la parroquia, y la saca del índice. */
   borrarParroquia(slug: string): Promise<void>;
   /**
-   * Cierre de sesión: de cada slug del índice borra lo bajado, lo del celular y la clave; además el
-   * micrófono y el índice. No deja nada de la sesión anterior en el celular.
+   * Cierre de sesión: de cada slug del índice borra lo bajado, lo del celular, la clave de Facebook
+   * y la de YouTube; además el micrófono y el índice. No deja nada de la sesión anterior en el celular.
    */
   borrarTodo(): Promise<void>;
   /** parroquia_ajustes_v1 (spec, decisión 11). */
@@ -154,7 +154,6 @@ export function crearAlmacenAjustes(store: Store): AlmacenAjustes {
         await store.deleteItemAsync(l.clave);
         await store.deleteItemAsync(l.celular);
         await store.deleteItemAsync(l.youtube);
-      await store.deleteItemAsync(l.youtube);
       }
       await store.deleteItemAsync(MICROFONO);
       await store.deleteItemAsync(INDICE);
