@@ -541,11 +541,14 @@ object Motor : ConnectChecker {
     private var reintentoPendiente = false
     // Último estado avisado a JS en esta salida al aire; null = ninguno todavía.
     private var ultimo: String? = null
+    // true después del primer onConnectionSuccess de YouTube en esta salida al aire.
+    private var conectoAlgunaVez = false
 
     fun arrancar() {
       activo = true
       reintentoPendiente = false
       ultimo = null
+      conectoAlgunaVez = false
     }
 
     fun parar() {
@@ -569,6 +572,7 @@ object Motor : ConnectChecker {
       if (!activo) return
       // Como Facebook: el cupo de reintentos es por corte, no por transmisión.
       stream?.let { yt(it).setReTries(REINTENTOS) }
+      conectoAlgunaVez = true
       Log.w(TAG, "youtube conectado")
       avisar("conectado")
     }
@@ -576,6 +580,12 @@ object Motor : ConnectChecker {
     override fun onConnectionFailed(reason: String) {
       if (!activo || reintentoPendiente) return
       Log.w(TAG, "youtube falla de conexion (${redactar(reason)})")
+      // Igual que Facebook: una clave mala casi siempre llega como falla de conexión antes del
+      // primer «conectado» (publish rechazado o «End of stream»), no como onAuthError. Es una
+      // inferencia, no una respuesta explícita de YouTube; no se reintenta.
+      if (!conectoAlgunaVez && (clasificar(reason) == "clave" || reason.contains("End of stream"))) {
+        return rechazar()
+      }
       val s = stream ?: return
       if (yt(s).reTry(ESPERA_MS, reason)) {
         reintentoPendiente = true
@@ -590,8 +600,13 @@ object Motor : ConnectChecker {
 
     override fun onAuthError() {
       if (!activo) return
+      rechazar()
+    }
+
+    // Apaga solo el destino 1 (Facebook sigue) y avisa «rechazo».
+    private fun rechazar() {
       activo = false
-      Log.w(TAG, "youtube rechazo la autenticacion")
+      Log.w(TAG, "youtube rechazo la clave")
       stream?.let { s -> runCatching { s.stopStream(MultiType.RTMP, 1) } }
       avisar("rechazo")
     }
