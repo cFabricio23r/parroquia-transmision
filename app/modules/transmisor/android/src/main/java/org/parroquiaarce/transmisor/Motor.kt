@@ -13,11 +13,16 @@ import com.pedro.encoder.input.sources.OrientationForced
 import com.pedro.encoder.input.sources.audio.MicrophoneSource
 import com.pedro.encoder.input.sources.video.Camera2Source
 import com.pedro.encoder.input.video.CameraHelper
-import com.pedro.library.rtmp.RtmpStream
+import com.pedro.library.multiple.MultiStream
+import com.pedro.library.multiple.MultiType
+import com.pedro.library.util.streamclient.StreamBaseClient
 import com.pedro.library.util.FpsListener
 import expo.modules.kotlin.exception.CodedException
 
 // Motor de la transmisión: cámara + micrófono → RTMPS (RootEncoder 2.8.1).
+// Un solo codificador (MultiStream) con dos destinos RTMP. El 0 es Facebook (este objeto es su
+// ConnectChecker, con toda la lógica de siempre); el 1 es YouTube (objeto Youtube, abajo), que
+// reintenta por su cuenta y nunca corta la transmisión. Su estado va a JS en «onYoutube».
 // Todo corre en el hilo principal: las funciones del módulo usan Queues.MAIN y
 // RootEncoder llama a ConnectChecker en el hilo principal.
 //
@@ -27,7 +32,8 @@ import expo.modules.kotlin.exception.CodedException
 //    escribiría la clave en logcat;
 //  - RootEncoder no reintenta solo (Tarea 1, punto 8): se reintenta desde
 //    onConnectionFailed con reTry(ESPERA_MS), hasta REINTENTOS veces por corte;
-//  - si Facebook rechaza la clave no se reintenta.
+//  - si Facebook rechaza la clave no se reintenta;
+//  - un problema de YouTube nunca corta Facebook; un corte definitivo de Facebook para también YouTube.
 @SuppressLint("StaticFieldLeak")
 object Motor : ConnectChecker {
   private const val TAG = "Transmisor"
@@ -53,7 +59,7 @@ object Motor : ConnectChecker {
   // Si onDisconnect no llega tras stopStream, se libera igual a los 3 s.
   private const val MAX_CIERRE_MS = 3000L
 
-  private var stream: RtmpStream? = null
+  private var stream: MultiStream? = null
   private var superficie: SurfaceView? = null
   private var preparado = false
 
@@ -73,6 +79,8 @@ object Motor : ConnectChecker {
   // @Volatile: Registro (otro hilo) los mira con contieneSecreto().
   @Volatile private var url: String? = null
   @Volatile private var clave: String? = null
+  // URL completa de YouTube (servidor + clave) de esta salida al aire; null = solo Facebook.
+  @Volatile private var urlYt: String? = null
   private var muestrasFps = 0
   // Contexto de la app (para el servicio y el estado térmico). Se guarda en prepararVista.
   private var contexto: Context? = null
@@ -98,7 +106,7 @@ object Motor : ConnectChecker {
     val s = stream ?: return emptyMap()
     if (!s.isStreaming) return emptyMap()
     return try {
-      val c = s.getStreamClient()
+      val c = fb(s)
       val enviados = c.getSentVideoFrames()
       val descartados = c.getDroppedVideoFrames()
       c.resetSentVideoFrames()
@@ -126,6 +134,9 @@ object Motor : ConnectChecker {
   // hilo, en el acto (review M3 de la Tarea 9).
   @Volatile var alEvento: ((Map<String, Any?>) -> Unit)? = null
 
+  // Lo fija el módulo: manda «onYoutube» a JS ({ estado }) cuando cambia el estado de YouTube.
+  @Volatile var alYoutube: ((Map<String, Any?>) -> Unit)? = null
+
   // Lo fija el módulo: manda «onServicio» a JS ({ ok }) cuando el servicio arranca o falla (review M4).
   @Volatile var alServicio: ((Boolean) -> Unit)? = null
 
@@ -135,10 +146,15 @@ object Motor : ConnectChecker {
     alServicio?.invoke(ok)
   }
 
-  private fun obtener(ctx: Context): RtmpStream {
+  private fun fb(s: MultiStream): StreamBaseClient = s.getStreamClient(MultiType.RTMP, 0)
+  private fun yt(s: MultiStream): StreamBaseClient = s.getStreamClient(MultiType.RTMP, 1)
+
+  private fun obtener(ctx: Context): MultiStream {
     stream?.let { return it }
-    val s = RtmpStream(ctx.applicationContext, this)
-    s.getStreamClient().setReTries(REINTENTOS)
+    // Igual que RtmpStream(ctx, checker): Camera2Source + MicrophoneSource (constructor secundario).
+    val s = MultiStream(ctx.applicationContext, arrayOf<ConnectChecker>(this, Youtube), null, null, null)
+    fb(s).setReTries(REINTENTOS)
+    yt(s).setReTries(REINTENTOS)
     s.setFpsListener(object : FpsListener.Callback {
       override fun onFps(fps: Int) {
         fpsVideo = fps
@@ -185,7 +201,7 @@ object Motor : ConnectChecker {
   }
 
   // No verificado con un micrófono USB-C real (Tarea 1, punto 6).
-  private fun elegirMicrofono(ctx: Context, s: RtmpStream, microfono: String) {
+  private fun elegirMicrofono(ctx: Context, s: MultiStream, microfono: String) {
     if (microfono != "externo") return
     val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     val usb = am.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull {
@@ -215,7 +231,7 @@ object Motor : ConnectChecker {
    * la imagen queda en la rotación vertical. forceOrientation(NONE) vuelve a leer la rotación
    * actual (leído en el bytecode de RootEncoder 2.8.1, GlStreamInterface.forceOrientation).
    */
-  private fun seguirPantalla(s: RtmpStream) {
+  private fun seguirPantalla(s: MultiStream) {
     s.getGlInterface().forceOrientation(OrientationForced.NONE)
     contexto?.let { Log.w(TAG, "rotacion de pantalla para la camara=${CameraHelper.getCameraOrientation(it)}") }
   }
@@ -242,7 +258,8 @@ object Motor : ConnectChecker {
     Log.w(TAG, "vista previa iniciada")
   }
 
-  fun iniciar(urlCompleta: String, laClave: String) {
+  /** `urlYoutube` es la URL completa de YouTube; vacía = solo Facebook. */
+  fun iniciar(urlCompleta: String, laClave: String, urlYoutube: String) {
     // Falla cerrada: sin el piso WARN, RootEncoder escribiría la clave en logcat.
     if (!RegistroSeguro.activo) {
       throw CodedException("ERR_REGISTRO_INSEGURO", "Registro seguro inactivo.", null)
@@ -254,6 +271,7 @@ object Motor : ConnectChecker {
     }
     url = urlCompleta
     clave = laClave
+    urlYt = urlYoutube.ifBlank { null }
     alAire = true
     conectoAlgunaVez = false
     conectado = false
@@ -264,14 +282,19 @@ object Motor : ConnectChecker {
     bitrateActual = bitrateInicio
     segundosSinCongestion = 0
     // La cola está vacía antes de startStream: agrandarla no puede fallar por lo que ya tiene.
-    runCatching { s.getStreamClient().resizeCache(COLA_PAQUETES) }
+    runCatching { fb(s).resizeCache(COLA_PAQUETES); yt(s).resizeCache(COLA_PAQUETES) }
       .onFailure { Log.w(TAG, "no se pudo agrandar la cola: ${it.javaClass.simpleName}") }
     Log.w(TAG, "iniciando transmision")
     // Con la app en primer plano y antes de salir al aire (Tarea 1, punto 7).
     contexto?.let { ServicioTransmision.arrancar(it) }
     // Ya en horizontal: la imagen que sale al aire sigue la rotación actual de la pantalla.
     seguirPantalla(s)
-    s.startStream(urlCompleta)
+    s.startStream(MultiType.RTMP, 0, urlCompleta)
+    urlYt?.let {
+      Youtube.arrancar()
+      Log.w(TAG, "iniciando tambien YouTube")
+      s.startStream(MultiType.RTMP, 1, it)
+    }
     // Sin vista previa, startStream arranca el GL: la capa tiene que ir también en el video.
     Capa.asegurarFiltro(s)
   }
@@ -283,6 +306,7 @@ object Motor : ConnectChecker {
     val ok = soltar()
     url = null
     clave = null
+    urlYt = null
     Log.w(TAG, "transmision terminada")
     if (!ok) emitir("cortado", "preparar", null)
   }
@@ -295,6 +319,7 @@ object Motor : ConnectChecker {
     val ok = soltar()
     url = null
     clave = null
+    urlYt = null
     // Si no se pudo volver a preparar, eso es lo que el operador tiene que resolver primero.
     val final = if (ok) motivo else "preparar"
     Log.w(TAG, "cortado motivo=$final")
@@ -321,7 +346,13 @@ object Motor : ConnectChecker {
     // un bitrate bajado por calor pasaría a la próxima transmisión, y JS ya lo da por vuelto al base
     // (no vuelve a llamar a fijarBitrate si calidad y micrófono no cambiaron). Se restaura antes de parar.
     if (bitrateInicio > 0) runCatching { s.setVideoBitrateOnFly(bitrateInicio) }
-    val ok = s.stopStream()
+    // MultiStream.stopStream(tipo, índice) decide si apaga el codificador ANTES de desconectar ese destino
+    // (MultiStream.kt@2.8.1): al parar el último, el codificador queda prendido y el próximo startStream lanza
+    // «Stream already started». Se desconectan los dos destinos y después se para la base a mano.
+    Youtube.parar()
+    runCatching { s.stopStream(MultiType.RTMP, 1) }
+    runCatching { s.stopStream(MultiType.RTMP, 0) }
+    val ok = if (s.isStreaming) s.stopStream() else true
     // Sin vista previa, stopStream también para el GL y suelta los filtros.
     if (!s.isOnPreview) Capa.filtroPerdido()
     if (!ok) {
@@ -343,6 +374,7 @@ object Motor : ConnectChecker {
   fun redactar(texto: String): String {
     val secretos = mutableListOf<String>()
     url?.let { secretos += it; secretos += it.substringBefore('?') }
+    urlYt?.let { secretos += it; secretos += it.substringAfterLast('/') }
     clave?.let { c ->
       secretos += c
       secretos += c.substringBefore('?')
@@ -404,8 +436,10 @@ object Motor : ConnectChecker {
   }
 
   /** Una vez por segundo (onNewBitrate): baja con congestión, sube de a poco sin ella. */
-  private fun adaptar(s: RtmpStream) {
-    if (s.getStreamClient().hasCongestion(CONGESTION_PCT)) {
+  private fun adaptar(s: MultiStream) {
+    // Un solo codificador para los dos destinos: manda el más lento.
+    val congestion = fb(s).hasCongestion(CONGESTION_PCT) || (Youtube.activo && yt(s).hasCongestion(CONGESTION_PCT))
+    if (congestion) {
       segundosSinCongestion = 0
       val nuevo = maxOf(bitratePiso, (bitrateActual * BAJADA).toInt())
       if (nuevo < bitrateActual) ponerBitrate(s, nuevo)
@@ -416,7 +450,7 @@ object Motor : ConnectChecker {
     ponerBitrate(s, minOf(bitrateTecho, (bitrateActual * SUBIDA).toInt()))
   }
 
-  private fun ponerBitrate(s: RtmpStream, bps: Int) {
+  private fun ponerBitrate(s: MultiStream, bps: Int) {
     s.setVideoBitrateOnFly(bps)
     bitrateActual = bps
     Log.w(TAG, "bitrate ${bps / 1000} kbps (techo ${bitrateTecho / 1000})")
@@ -452,7 +486,7 @@ object Motor : ConnectChecker {
     conectado = true
     // RtmpClient solo restablece el cupo en disconnect(true) (stopStream), no al reconectar:
     // sin esto, en una misa larga con varios cortes, el cupo se agotaría sin reintentar.
-    stream?.getStreamClient()?.setReTries(REINTENTOS)
+    stream?.let { fb(it).setReTries(REINTENTOS) }
     Log.w(TAG, "conectado")
     emitir("conectado", null, null)
   }
@@ -470,7 +504,7 @@ object Motor : ConnectChecker {
     // tiempo de espera o «Handshake failed»). Es una inferencia, no una respuesta explícita.
     if (!conectoAlgunaVez) return cortar(if (reason.contains("End of stream")) "clave" else "inicio")
     val s = stream ?: return cortar("agotado")
-    if (s.getStreamClient().reTry(ESPERA_MS, reason)) {
+    if (fb(s).reTry(ESPERA_MS, reason)) {
       reintentoPendiente = true
       emitir("reconectando", "red", null)
     } else {
@@ -497,5 +531,74 @@ object Motor : ConnectChecker {
     val s = stream
     if (s != null && s.isStreaming) runCatching { adaptar(s) }
     emitir("conectado", null, bitrate / 1000.0)
+  }
+
+  // --- YouTube, el destino 1 ---
+  // Reintenta solo, con el mismo cupo que Facebook; si se rinde o rechaza la clave, se apaga ese
+  // destino y Facebook sigue. A JS solo le llega cuando el estado cambia (no en cada reintento).
+  private object Youtube : ConnectChecker {
+    @Volatile var activo = false
+    private var reintentoPendiente = false
+    // Último estado avisado a JS en esta salida al aire; null = ninguno todavía.
+    private var ultimo: String? = null
+
+    fun arrancar() {
+      activo = true
+      reintentoPendiente = false
+      ultimo = null
+    }
+
+    fun parar() {
+      activo = false
+      reintentoPendiente = false
+    }
+
+    // estado: «conectado», «reconectando», «rechazo» o «perdido». Nunca lleva la URL ni la clave.
+    private fun avisar(estado: String) {
+      if (estado == ultimo) return
+      ultimo = estado
+      alYoutube?.invoke(mapOf("estado" to estado))
+    }
+
+    // Recibe la URL completa: no se registra.
+    override fun onConnectionStarted(url: String) {
+      reintentoPendiente = false
+    }
+
+    override fun onConnectionSuccess() {
+      if (!activo) return
+      // Como Facebook: el cupo de reintentos es por corte, no por transmisión.
+      stream?.let { yt(it).setReTries(REINTENTOS) }
+      Log.w(TAG, "youtube conectado")
+      avisar("conectado")
+    }
+
+    override fun onConnectionFailed(reason: String) {
+      if (!activo || reintentoPendiente) return
+      Log.w(TAG, "youtube falla de conexion (${redactar(reason)})")
+      val s = stream ?: return
+      if (yt(s).reTry(ESPERA_MS, reason)) {
+        reintentoPendiente = true
+        avisar("reconectando")
+      } else {
+        activo = false
+        Log.w(TAG, "youtube agotado")
+        runCatching { s.stopStream(MultiType.RTMP, 1) }
+        avisar("perdido")
+      }
+    }
+
+    override fun onAuthError() {
+      if (!activo) return
+      activo = false
+      Log.w(TAG, "youtube rechazo la autenticacion")
+      stream?.let { s -> runCatching { s.stopStream(MultiType.RTMP, 1) } }
+      avisar("rechazo")
+    }
+
+    override fun onAuthSuccess() {}
+    override fun onDisconnect() {}
+    // El bitrate lo informa Facebook (destino 0); el de YouTube no se manda.
+    override fun onNewBitrate(bitrate: Long) {}
   }
 }

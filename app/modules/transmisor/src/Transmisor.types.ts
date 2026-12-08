@@ -9,4 +9,6 @@ export type TransmisorModuleEvents = {
   onServicio: (evento: { ok: boolean }) => void;
   /** Cambiaron las barras del sistema o el recorte (Tarea 9i): { top, bottom, left, right } en dp. */
   onZonas: (evento: { top: number; bottom: number; left: number; right: number }) => void;
+  /** Cambió el estado de YouTube (Tarea 6): { estado }. Se valida con normalizarYoutube. */
+  onYoutube: (evento: { estado: string }) => void;
 };

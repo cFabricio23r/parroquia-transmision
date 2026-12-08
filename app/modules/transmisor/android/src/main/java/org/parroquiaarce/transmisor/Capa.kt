@@ -14,7 +14,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import com.pedro.library.rtmp.RtmpStream
+import com.pedro.library.base.StreamBase
 import expo.modules.kotlin.exception.CodedException
 import org.json.JSONObject
 
@@ -191,7 +191,7 @@ object Capa {
    * Pone el filtro de la capa en el GL de RootEncoder si no está. RootEncoder suelta los filtros
    * cuando para el GL (MainRender.release), así que se llama después de cada startPreview.
    */
-  fun asegurarFiltro(stream: RtmpStream) {
+  fun asegurarFiltro(stream: StreamBase) {
     val c = contenedor ?: return
     val f = filtro
     if (f != null && !f.liberado) return

@@ -17,8 +17,11 @@ export type MedidaAvisos = {
 declare class TransmisorModule extends NativeModule<TransmisorModuleEvents> {
   version(): Promise<string>;
   prepararVista(calidad: Calidad, microfono: Microfono): Promise<void>;
-  /** `url` es servidor + clave. La clave va aparte solo para taparla si aparece en un texto. */
-  iniciar(url: string, clave: string): Promise<void>;
+  /**
+   * `url` es servidor + clave. La clave va aparte solo para taparla si aparece en un texto.
+   * `urlYoutube` es la URL completa de YouTube (servidor + clave); '' = solo Facebook (Tarea 6).
+   */
+  iniciar(url: string, clave: string, urlYoutube: string): Promise<void>;
   terminar(): Promise<void>;
   /** Transición del logo a la escena; resuelve al terminar (unos 2 s). */
   cambiarEscena(escena: Escena): Promise<void>;

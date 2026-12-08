@@ -21,6 +21,18 @@ export type EventoNativo = {
   termico?: number | null;
 };
 
+/** Estado del segundo destino (YouTube, Tarea 6). Lo manda Kotlin en «onYoutube» solo cuando cambia. */
+export type EstadoYoutube = 'conectado' | 'reconectando' | 'rechazo' | 'perdido';
+
+const ESTADOS_YOUTUBE: readonly EstadoYoutube[] = ['conectado', 'reconectando', 'rechazo', 'perdido'];
+
+/** El estado de un evento «onYoutube» ({ estado }), o null si no es uno de los cuatro. */
+export function normalizarYoutube(e: unknown): EstadoYoutube | null {
+  if (typeof e !== 'object' || e === null) return null;
+  const estado = (e as { estado?: unknown }).estado;
+  return ESTADOS_YOUTUBE.find((x) => x === estado) ?? null;
+}
+
 export const MENSAJES = {
   reconectando: 'Se cortó la señal. Reconectando…',
   clave: 'Facebook no aceptó la clave. Revísala en Ajustes.',

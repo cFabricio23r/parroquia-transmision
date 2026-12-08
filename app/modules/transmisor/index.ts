@@ -1,4 +1,4 @@
-// API del transmisor (cámara a Facebook por RTMPS).
+// API del transmisor (cámara a Facebook por RTMPS y, si la parroquia lo pide, también a YouTube).
 import { transicionValida, type Transicion } from '../../src/ajustes/origen';
 import { estiloFinalValido, type Calidad, type EstiloFinal, type Microfono } from '../../src/ajustes/ajustes';
 import Modulo from './src/TransmisorModule';
@@ -7,14 +7,14 @@ import type { Escena } from '../../src/estado/transmision';
 import { esRutaDeMedio, esSlugValido, normalizarOrigen } from '../../src/plataforma/direcciones';
 import { zonasValidas } from '../../src/estado/zonas';
 import { crearColaEscenas } from './src/escenas';
-import { EventoEstado, MENSAJES, aEventoEstado, armarUrl, traducirError } from './src/eventos';
+import { EventoEstado, EstadoYoutube, MENSAJES, aEventoEstado, armarUrl, normalizarYoutube, traducirError } from './src/eventos';
 export { MENSAJES } from './src/eventos';
 
 export { default as VistaTransmisor } from './src/TransmisorView';
 export { default as VistaPanel } from './src/VistaPanel';
 export type { EventoCargado, EventoMensaje, PropsVistaPanel, VistaPanelNativa } from './src/VistaPanel';
-export type { Conexion, EventoEstado } from './src/eventos';
-export { ErrorTransmisor, pideVolverAPreparar } from './src/eventos';
+export type { Conexion, EstadoYoutube, EventoEstado } from './src/eventos';
+export { ErrorTransmisor, normalizarYoutube, pideVolverAPreparar } from './src/eventos';
 
 /** Si en este tiempo no llega «conectado» ni un corte, se da el inicio por fallido. */
 export const ESPERA_INICIO_MS = 20_000;
@@ -52,9 +52,10 @@ export function prepararVista(calidad: Calidad, microfono: Microfono): Promise<v
 
 /**
  * Sale al aire. El servidor y la clave se recortan; la clave nunca se registra.
+ * `urlYoutube` es la URL completa de YouTube (servidor + clave), o '' para salir solo a Facebook.
  * Rechaza con ErrorTransmisor (mensaje en español) si el nativo no puede empezar.
  */
-export async function iniciar(servidor: string, clave: string): Promise<void> {
+export async function iniciar(servidor: string, clave: string, urlYoutube: string): Promise<void> {
   const url = armarUrl(servidor, clave);
   asegurarSuscripcion();
   cancelarEspera();
@@ -72,7 +73,7 @@ export async function iniciar(servidor: string, clave: string): Promise<void> {
       });
   }, ESPERA_INICIO_MS);
   try {
-    await Modulo.iniciar(url, clave.trim());
+    await Modulo.iniciar(url, clave.trim(), urlYoutube.trim());
   } catch (e) {
     cancelarEspera();
     throw traducirError(e);
@@ -88,6 +89,25 @@ export function addEstadoListener(cb: (e: EventoEstado) => void): { remove(): vo
   asegurarSuscripcion();
   oyentes.add(cb);
   return { remove: () => oyentes.delete(cb) };
+}
+
+/**
+ * Avisa cuando cambia el estado de YouTube (Tarea 6). Lo nativo solo lo manda cuando cambia, y un
+ * problema de YouTube nunca corta Facebook. Una sola suscripción al nativo, como addEstadoListener.
+ */
+const oyentesYoutube = new Set<(e: EstadoYoutube) => void>();
+let suscripcionYoutube: { remove(): void } | null = null;
+
+export function addYoutubeListener(cb: (e: EstadoYoutube) => void): { remove(): void } {
+  if (!suscripcionYoutube) {
+    suscripcionYoutube = Modulo.addListener('onYoutube', (n) => {
+      const e = normalizarYoutube(n);
+      if (e === null) return;
+      for (const f of [...oyentesYoutube]) f(e);
+    });
+  }
+  oyentesYoutube.add(cb);
+  return { remove: () => oyentesYoutube.delete(cb) };
 }
 
 // La escena actual la sabe el nativo (Capa.kt): si el JS se recarga, la capa sigue como estaba.

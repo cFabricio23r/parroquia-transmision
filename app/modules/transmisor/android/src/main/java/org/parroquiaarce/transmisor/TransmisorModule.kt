@@ -24,13 +24,15 @@ class TransmisorModule : Module() {
 
     // Cambios de conexión: { conexion, motivo, kbps, termico }.
     // Cambios de las barras del sistema o del recorte: { top, bottom, left, right } en dp (Tarea 9i).
-    Events("onEstado", "onServicio", "onZonas")
+    // Cambios del estado de YouTube: { estado } («conectado», «reconectando», «rechazo», «perdido»).
+    Events("onEstado", "onServicio", "onZonas", "onYoutube")
 
     OnCreate {
       // Antes de cualquier conexión: RootEncoder escribe la clave con Log.i.
       RegistroSeguro.activar()
       Motor.alEvento = { cuerpo -> sendEvent("onEstado", cuerpo) }
       Motor.alServicio = { ok -> sendEvent("onServicio", mapOf("ok" to ok)) }
+      Motor.alYoutube = { cuerpo -> sendEvent("onYoutube", cuerpo) }
     }
 
     // Todo en el hilo principal, como el resto de Motor y Capa (review de la Tarea 7). El hilo
@@ -40,6 +42,7 @@ class TransmisorModule : Module() {
       // posterior no debe llegarle (review M3 de la Tarea 9).
       Motor.alEvento = null
       Motor.alServicio = null
+      Motor.alYoutube = null
       Zonas.olvidarAviso()
       val enPrincipal = Looper.myLooper() == Looper.getMainLooper()
       Log.w("Transmisor", "destroy en principal=$enPrincipal")
@@ -68,11 +71,12 @@ class TransmisorModule : Module() {
       Motor.prepararVista(ctx, calidad, microfono)
     }.runOnQueue(Queues.MAIN)
 
-    AsyncFunction("iniciar") { url: String, clave: String ->
+    // urlYoutube: la URL completa de YouTube, o '' para salir solo a Facebook.
+    AsyncFunction("iniciar") { url: String, clave: String, urlYoutube: String ->
       // En vivo, todo fijo (etapa 3a): la copia guardada se congela antes de salir al aire. La
       // suelta el JS con fijarEnVivo(false) al terminar.
       Copias.fijarEnVivo(true)
-      Motor.iniciar(url, clave)
+      Motor.iniciar(url, clave, urlYoutube)
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("terminar") {

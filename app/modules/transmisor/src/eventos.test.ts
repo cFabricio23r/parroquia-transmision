@@ -1,4 +1,4 @@
-import { ErrorTransmisor, MENSAJES, aEventoEstado, armarUrl, pideVolverAPreparar, traducirError } from './eventos';
+import { ErrorTransmisor, MENSAJES, aEventoEstado, armarUrl, normalizarYoutube, pideVolverAPreparar, traducirError } from './eventos';
 
 // Marca falsa: nunca una clave real en los tests.
 const CLAVE = 'FB-PRUEBA-MARCA-0000';
@@ -188,5 +188,22 @@ describe('motivo en EventoEstado (review M6 de la Tarea 8)', () => {
   it('pideVolverAPreparar mira el motivo, no el texto', () => {
     expect(pideVolverAPreparar({ conexion: 'cortado', mbps: null, mensaje: 'otro texto', motivo: 'preparar' })).toBe(true);
     expect(pideVolverAPreparar({ conexion: 'cortado', mbps: null, mensaje: MENSAJES.preparar, motivo: null })).toBe(false);
+  });
+});
+
+describe('normalizarYoutube (Tarea 6)', () => {
+  it('acepta los cuatro estados', () => {
+    expect(normalizarYoutube({ estado: 'rechazo' })).toBe('rechazo');
+    expect(normalizarYoutube({ estado: 'conectado' })).toBe('conectado');
+    expect(normalizarYoutube({ estado: 'reconectando' })).toBe('reconectando');
+    expect(normalizarYoutube({ estado: 'perdido' })).toBe('perdido');
+  });
+  it('con cualquier otra cosa da null', () => {
+    expect(normalizarYoutube({ estado: 'x' })).toBeNull();
+    expect(normalizarYoutube(null)).toBeNull();
+    expect(normalizarYoutube(undefined)).toBeNull();
+    expect(normalizarYoutube('rechazo')).toBeNull();
+    expect(normalizarYoutube({ estado: 1 })).toBeNull();
+    expect(normalizarYoutube({ estado: 'toString' })).toBeNull();
   });
 });

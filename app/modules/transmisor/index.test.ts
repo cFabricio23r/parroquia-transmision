@@ -8,6 +8,7 @@ function cargar() {
   let alEvento: ((n: Nativo) => void) | null = null;
   let alServicio: ((n: { ok: boolean }) => void) | null = null;
   let alZonas: ((n: Zonas) => void) | null = null;
+  let alYoutube: ((n: unknown) => void) | null = null;
   const modulo = {
     medirAvisos: jest.fn(() => Promise.resolve({ termico: 2, temperatura: 40, fpsVideo: 30, bateria: { nivel: 70, escala: 100, estado: 3, enchufe: 0 } })),
     rangoZoom: jest.fn(() => Promise.resolve({ min: 1, max: 8 })),
@@ -15,7 +16,7 @@ function cargar() {
     fijarBitrate: jest.fn((_kbps: number) => Promise.resolve()),
     fijarBrillo: jest.fn((_nivel: number) => Promise.resolve()),
     silenciarMicrofono: jest.fn((_si: boolean) => Promise.resolve()),
-    iniciar: jest.fn((_url: string, _clave: string) => Promise.resolve()),
+    iniciar: jest.fn((_url: string, _clave: string, _youtube: string) => Promise.resolve()),
     terminar: jest.fn(() => Promise.resolve()),
     prepararVista: jest.fn(() => Promise.resolve()),
     cambiarEscena: jest.fn((_escena: string) => Promise.resolve()),
@@ -24,6 +25,7 @@ function cargar() {
     addListener: jest.fn((nombre: string, cb: (n: never) => void) => {
       if (nombre === 'onServicio') alServicio = cb as (n: { ok: boolean }) => void;
       else if (nombre === 'onZonas') alZonas = cb as (n: Zonas) => void;
+      else if (nombre === 'onYoutube') alYoutube = cb as (n: unknown) => void;
       else alEvento = cb as (n: Nativo) => void;
       return { remove: jest.fn() };
     }),
@@ -36,7 +38,8 @@ function cargar() {
   const emitir = (n: Nativo) => alEvento?.(n);
   const emitirServicio = (n: { ok: boolean }) => alServicio?.(n);
   const emitirZonas = (n: Zonas) => alZonas?.(n);
-  return { api, modulo, emitir, emitirServicio, emitirZonas };
+  const emitirYoutube = (n: unknown) => alYoutube?.(n);
+  return { api, modulo, emitir, emitirServicio, emitirZonas, emitirYoutube };
 }
 
 // Deja correr las promesas ya resueltas (con temporizadores falsos).
@@ -57,7 +60,7 @@ describe('iniciar', () => {
     const { api, modulo } = cargar();
     let p: Promise<void> | undefined;
     expect(() => {
-      p = api.iniciar('rtmps://x.com/rtmp/', '   ');
+      p = api.iniciar('rtmps://x.com/rtmp/', '   ', '');
     }).not.toThrow();
     await expect(p).rejects.toBeInstanceOf(Error);
     expect(modulo.iniciar).not.toHaveBeenCalled();
@@ -65,8 +68,14 @@ describe('iniciar', () => {
 
   it('pasa la URL armada y la clave recortada', async () => {
     const { api, modulo } = cargar();
-    await api.iniciar(' rtmps://x.com/rtmp ', ' ' + CLAVE + '\n');
-    expect(modulo.iniciar).toHaveBeenCalledWith('rtmps://x.com/rtmp/' + CLAVE, CLAVE);
+    await api.iniciar(' rtmps://x.com/rtmp ', ' ' + CLAVE + '\n', '');
+    expect(modulo.iniciar).toHaveBeenCalledWith('rtmps://x.com/rtmp/' + CLAVE, CLAVE, '');
+  });
+
+  it('pasa también la URL de YouTube (Tarea 6)', async () => {
+    const { api, modulo } = cargar();
+    await api.iniciar('rtmps://s', ' k ', 'rtmps://a.rtmps.youtube.com/live2/y');
+    expect(modulo.iniciar).toHaveBeenCalledWith('rtmps://s/k', 'k', 'rtmps://a.rtmps.youtube.com/live2/y');
   });
 
   it('el rechazo nativo se traduce a español y no lleva la clave', async () => {
@@ -74,7 +83,7 @@ describe('iniciar', () => {
     modulo.iniciar.mockImplementationOnce(() =>
       Promise.reject(Object.assign(new Error('nativo ' + CLAVE), { code: 'ERR_REGISTRO_INSEGURO' })),
     );
-    const e = await api.iniciar('rtmps://x.com/rtmp/', CLAVE).catch((x: Error) => x);
+    const e = await api.iniciar('rtmps://x.com/rtmp/', CLAVE, '').catch((x: Error) => x);
     expect((e as Error).message).toBe('No se puede transmitir de forma segura en este celular.');
     expect((e as Error).message).not.toContain(CLAVE);
   });
@@ -103,7 +112,7 @@ describe('tiempo máximo de inicio', () => {
     const { api, modulo } = cargar();
     const cb = jest.fn();
     api.addEstadoListener(cb);
-    await api.iniciar('rtmps://x.com/rtmp/', CLAVE);
+    await api.iniciar('rtmps://x.com/rtmp/', CLAVE, '');
     jest.advanceTimersByTime(19_999);
     expect(cb).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1);
@@ -121,7 +130,7 @@ describe('tiempo máximo de inicio', () => {
     const { api, modulo, emitir } = cargar();
     const cb = jest.fn();
     api.addEstadoListener(cb);
-    await api.iniciar('rtmps://x.com/rtmp/', CLAVE);
+    await api.iniciar('rtmps://x.com/rtmp/', CLAVE, '');
     emitir({ conexion: 'conectado', motivo: null, kbps: null });
     jest.advanceTimersByTime(60_000);
     expect(modulo.terminar).not.toHaveBeenCalled();
@@ -135,7 +144,7 @@ describe('tiempo máximo de inicio', () => {
       emitir({ conexion: 'conectado', motivo: null, kbps: null });
       return Promise.resolve();
     });
-    await api.iniciar('rtmps://x.com/rtmp/', CLAVE);
+    await api.iniciar('rtmps://x.com/rtmp/', CLAVE, '');
     jest.advanceTimersByTime(60_000);
     expect(modulo.terminar).not.toHaveBeenCalled();
   });
@@ -144,7 +153,7 @@ describe('tiempo máximo de inicio', () => {
     const { api, modulo } = cargar();
     const cb = jest.fn();
     api.addEstadoListener(cb);
-    await api.iniciar('rtmps://x.com/rtmp/', CLAVE);
+    await api.iniciar('rtmps://x.com/rtmp/', CLAVE, '');
     await api.terminar();
     jest.advanceTimersByTime(60_000);
     expect(modulo.terminar).toHaveBeenCalledTimes(1);
@@ -158,7 +167,7 @@ describe('tiempo máximo de inicio', () => {
     );
     const cb = jest.fn();
     api.addEstadoListener(cb);
-    await api.iniciar('rtmps://x.com/rtmp/', CLAVE).catch(() => undefined);
+    await api.iniciar('rtmps://x.com/rtmp/', CLAVE, '').catch(() => undefined);
     jest.advanceTimersByTime(60_000);
     expect(modulo.terminar).not.toHaveBeenCalled();
     expect(cb).not.toHaveBeenCalled();
@@ -172,7 +181,7 @@ describe('tiempo máximo de inicio: «conectado» tardío (review N1)', () => {
     modulo.terminar.mockImplementationOnce(() => new Promise<void>((r) => (soltar = r)));
     const vistos: string[] = [];
     api.addEstadoListener((e) => vistos.push(e.conexion));
-    await api.iniciar('rtmps://x.com/rtmp/', CLAVE);
+    await api.iniciar('rtmps://x.com/rtmp/', CLAVE, '');
     jest.advanceTimersByTime(20_000);
     // El nativo emitió «conectado» justo antes de procesar terminar().
     emitir({ conexion: 'conectado', motivo: null, kbps: null });
@@ -187,10 +196,10 @@ describe('tiempo máximo de inicio: «conectado» tardío (review N1)', () => {
     modulo.terminar.mockImplementationOnce(() => new Promise<void>((r) => (soltar = r)));
     const cb = jest.fn();
     api.addEstadoListener(cb);
-    await api.iniciar('rtmps://x.com/rtmp/', CLAVE);
+    await api.iniciar('rtmps://x.com/rtmp/', CLAVE, '');
     jest.advanceTimersByTime(20_000);
     // Antes de que termine el terminar() del timeout, el operador vuelve a iniciar.
-    await api.iniciar('rtmps://x.com/rtmp/', CLAVE);
+    await api.iniciar('rtmps://x.com/rtmp/', CLAVE, '');
     soltar();
     await vaciarMicrotareas();
     expect(cb).not.toHaveBeenCalled();
@@ -201,7 +210,7 @@ describe('tiempo máximo de inicio: «conectado» tardío (review N1)', () => {
     modulo.terminar.mockImplementationOnce(() => Promise.reject(new Error('x')));
     const cb = jest.fn();
     api.addEstadoListener(cb);
-    await api.iniciar('rtmps://x.com/rtmp/', CLAVE);
+    await api.iniciar('rtmps://x.com/rtmp/', CLAVE, '');
     jest.advanceTimersByTime(20_000);
     await vaciarMicrotareas();
     expect(cb).toHaveBeenCalledWith(expect.objectContaining({ conexion: 'cortado' }));
@@ -285,6 +294,37 @@ describe('limpiarTodo', () => {
     await expect(api.limpiarTodo()).rejects.toThrow('EN_VIVO');
     api.actualizarEstado('{"a":1}');
     expect(modulo.actualizarEstado).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('addYoutubeListener (Tarea 6)', () => {
+  it('traduce los eventos nativos de YouTube', () => {
+    const { api, emitirYoutube } = cargar();
+    const cb = jest.fn();
+    api.addYoutubeListener(cb);
+    emitirYoutube({ estado: 'rechazo' });
+    expect(cb).toHaveBeenCalledWith('rechazo');
+  });
+
+  it('ignora un evento que no es un estado de YouTube', () => {
+    const { api, emitirYoutube } = cargar();
+    const cb = jest.fn();
+    api.addYoutubeListener(cb);
+    emitirYoutube({ estado: 'x' });
+    emitirYoutube(null);
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it('una sola suscripción al nativo y remove deja de avisar', () => {
+    const { api, modulo, emitirYoutube } = cargar();
+    const a = jest.fn();
+    const b = jest.fn();
+    api.addYoutubeListener(a).remove();
+    api.addYoutubeListener(b);
+    emitirYoutube({ estado: 'conectado' });
+    expect(a).not.toHaveBeenCalled();
+    expect(b).toHaveBeenCalledWith('conectado');
+    expect(modulo.addListener.mock.calls.filter((c) => c[0] === 'onYoutube')).toHaveLength(1);
   });
 });
 

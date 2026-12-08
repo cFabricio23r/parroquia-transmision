@@ -166,7 +166,8 @@ const orq: Orquestador = crearOrquestador({
   // Los ajustes efectivos de la parroquia elegida (plan 3c): rechaza si no hay parroquia.
   leerAjustes: () => leerAjustesDe(controlSesion.tienda.obtener().parroquia),
   cambiarEscena,
-  iniciar,
+  // Sin YouTube todavía ('' = solo Facebook): la Tarea 7 pasa la URL de YouTube de la parroquia.
+  iniciar: (servidor, clave) => iniciar(servidor, clave, ''),
   terminar,
   alArrancar: () => pantalla.alArrancar(),
   abrirAjustes: () => pantalla.abrirAjustes(),
