@@ -122,8 +122,9 @@ function Fila(p: {
           accessibilityLabel={p.interruptor.etiqueta}
           accessibilityState={{ checked: p.interruptor.valor, disabled: p.interruptor.desactivado === true }}
           trackColor={{ false: t.linea2, true: t.bien }}
-          // tinta: el color del texto, con contraste alto contra el fondo en los dos temas.
-          thumbColor={t.tinta}
+          // Un color por estado, con contraste de al menos 3:1 contra su riel en los dos temas
+          // (WCAG 1.4.11): superficie sobre «bien» si está encendido, tinta sobre linea2 si no.
+          thumbColor={p.interruptor.valor ? t.superficie : t.tinta}
         />
       ) : null}
     </View>
