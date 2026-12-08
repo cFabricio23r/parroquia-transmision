@@ -1,6 +1,7 @@
 // Arma el reporte de una transmisión (TypeScript puro). Cada función devuelve un EnCurso nuevo, o el mismo
 // si no cambió nada: así se sabe cuándo hay que guardar.
 // Todo sale de la hora, nunca del contador de segundos: en segundo plano los relojes de la app se detienen.
+import type { EstadoYoutube } from '../../modules/transmisor/src/eventos';
 import { ESCENAS } from '../componentes/TiraEscenas';
 import type { EstadoTransmision, Evento } from '../estado/transmision';
 import type { Medida } from '../registro/registro';
@@ -182,6 +183,25 @@ export function alMicrofono(c: EnCurso, silenciado: boolean, ahora: Date): EnCur
   if (c.silenciado === silenciado) return c;
   const t = iso(ms(ahora));
   return anotar({ ...c, silenciado, ultimaHora: t }, { t, tipo: 'microfono', texto: silenciado ? 'Se silenció' : 'Se volvió a abrir' });
+}
+
+const TEXTO_YOUTUBE: Record<EstadoYoutube, string> = {
+  conectado: 'En vivo',
+  reconectando: 'Reconectando',
+  rechazo: 'Rechazó la clave',
+  perdido: 'Se perdió',
+};
+
+/** Un cambio de YouTube. Si es igual al último de YouTube anotado, no se repite. Nunca lleva la clave. */
+export function alYoutubeReporte(c: EnCurso, e: EstadoYoutube, ahora: Date): EnCurso {
+  const texto = TEXTO_YOUTUBE[e];
+  let ultimo: Suceso | undefined;
+  for (let i = c.sucesos.length - 1; i >= 0 && ultimo === undefined; i--) {
+    if (c.sucesos[i].tipo === 'youtube') ultimo = c.sucesos[i];
+  }
+  if (ultimo?.texto === texto) return c;
+  const t = iso(ms(ahora));
+  return anotar({ ...c, ultimaHora: t }, { t, tipo: 'youtube', texto });
 }
 
 /** Cómo va a terminar, según los eventos: la fase sola no alcanza para saberlo. */

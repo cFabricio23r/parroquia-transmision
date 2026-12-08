@@ -1,5 +1,6 @@
 // Sigue cada transmisión y arma su reporte: anota, guarda en el celular y, al terminar, lo deja en la cola.
 // Nada de lo que falle acá sale de este archivo: anotar nunca frena la transmisión.
+import type { EstadoYoutube } from '../../modules/transmisor/src/eventos';
 import type { AlPaso } from '../estado/tienda';
 import type { Medida } from '../registro/registro';
 import type { AlmacenReportes } from './almacen';
@@ -15,6 +16,8 @@ export interface Seguidor {
   alReloj(): void;
   alMedida(m: Medida): void;
   alMicrofono(silenciado: boolean): void;
+  /** Un aviso de YouTube (Tarea 7). */
+  alYoutube(e: EstadoYoutube): void;
   /** Este arranque sale con la clave de respaldo. */
   alRespaldo(): void;
   /** Una limpieza borró los datos (de todo, o de una parroquia): lo que se seguía ya no se escribe. */
@@ -96,6 +99,7 @@ export function crearSeguidor(d: {
     alReloj: () => cambiar((c) => anotador.alReloj(c, d.ahora())),
     alMedida: (m) => cambiar((c) => anotador.alMedida(c, m, d.ahora())),
     alMicrofono: (s) => cambiar((c) => anotador.alMicrofono(c, s, d.ahora())),
+    alYoutube: (e) => cambiar((c) => anotador.alYoutubeReporte(c, e, d.ahora())),
     alRespaldo() {
       respaldo = true;
     },

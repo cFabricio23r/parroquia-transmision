@@ -3,7 +3,7 @@ import type { Escena } from '../estado/transmision';
 import type { PanelVisto } from './panel';
 
 export type TipoSuceso =
-  | 'empezo' | 'escena' | 'rotulo' | 'titulo' | 'transmision' | 'corte' | 'facebook' | 'calor' | 'bateria' | 'microfono' | 'termino';
+  | 'empezo' | 'escena' | 'rotulo' | 'titulo' | 'transmision' | 'corte' | 'facebook' | 'calor' | 'bateria' | 'microfono' | 'youtube' | 'termino';
 
 /** `t`: hora ISO del celular. `seg`: cuánto duró (rótulo o corte). */
 export interface Suceso { t: string; tipo: TipoSuceso; texto?: string; seg?: number }

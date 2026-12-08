@@ -151,3 +151,18 @@ describe('seguidor', () => {
     expect(x.s.ultimo()).toBeNull();
   });
 });
+
+describe('YouTube (Tarea 7)', () => {
+  it('alYoutube anota en el reporte en curso, sin repetir, y fuera del aire no anota', () => {
+    const x = armar();
+    x.s.alYoutube('conectado');
+    x.alAire();
+    x.s.alYoutube('conectado');
+    x.s.alYoutube('conectado');
+    x.s.alYoutube('rechazo');
+    x.terminar();
+    x.s.alYoutube('perdido');
+    expect(x.terminados).toHaveLength(1);
+    expect(x.terminados[0].sucesos.filter((s) => s.tipo === 'youtube').map((s) => s.texto)).toEqual(['En vivo', 'Rechazó la clave']);
+  });
+});

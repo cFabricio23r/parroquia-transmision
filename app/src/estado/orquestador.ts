@@ -6,6 +6,7 @@ import {
   MENSAJES,
   pideVolverAPreparar,
   type Conexion,
+  type EstadoYoutube,
   type EventoEstado,
 } from '../../modules/transmisor/src/eventos';
 import { validar, type Ajustes } from '../ajustes/ajustes';
@@ -40,8 +41,11 @@ export interface VivoVisible {
 export interface DepsOrquestador {
   leerAjustes(): Promise<Ajustes>;
   cambiarEscena(escena: Escena): Promise<void>;
-  iniciar(servidor: string, clave: string): Promise<void>;
+  /** `urlYoutube`: la URL completa de YouTube (servidor + clave), o '' para salir solo a Facebook. */
+  iniciar(servidor: string, clave: string, urlYoutube: string): Promise<void>;
   terminar(): Promise<void>;
+  /** La URL de YouTube de la parroquia si el interruptor está encendido y hay clave; si no, ''. */
+  leerYoutube?(): Promise<string>;
   /** Se despachó 'iniciar': cerrar Ajustes, limpiar Mbps y pasar el panel a En vivo. */
   alArrancar(): void;
   abrirAjustes(): void;
@@ -80,6 +84,8 @@ export interface Orquestador {
   alLimpiarCuenta(): void;
   /** Un evento de la conexión nativa. */
   alEvento(e: EventoEstado): void;
+  /** Un aviso de YouTube: solo cambia el campo `youtube` de la tienda, nunca la fase. */
+  alYoutube(e: EstadoYoutube): void;
 }
 
 export function crearOrquestador(d: DepsOrquestador): Orquestador {
@@ -193,8 +199,18 @@ export function crearOrquestador(d: DepsOrquestador): Orquestador {
       d.abrirAjustes();
       return;
     }
+    // La URL de YouTube (lleva la clave): solo pasa de aquí a d.iniciar, nunca se guarda ni se muestra.
+    // Si no se puede leer, sale solo Facebook.
+    let urlYoutube = '';
+    if (d.leerYoutube) {
+      try {
+        urlYoutube = (await d.leerYoutube()) || '';
+      } catch {
+        urlYoutube = '';
+      }
+    }
     const antes = tienda.obtener();
-    tienda.despachar({ tipo: 'iniciar' });
+    tienda.despachar({ tipo: 'iniciar', youtube: urlYoutube !== '' });
     // Un segundo toque mientras arranca no hace nada.
     if (tienda.obtener() === antes) return;
     const mio = ++intento;
@@ -234,7 +250,8 @@ export function crearOrquestador(d: DepsOrquestador): Orquestador {
       }
     }
     try {
-      await d.iniciar(servidor, clave);
+      // YouTube sale igual con el vivo de Facebook que con la clave de respaldo.
+      await d.iniciar(servidor, clave, urlYoutube);
     } catch (e) {
       if (mio !== intento) return;
       const err = e instanceof ErrorTransmisor ? e : null;
@@ -294,6 +311,9 @@ export function crearOrquestador(d: DepsOrquestador): Orquestador {
         if (perdido !== null) void alPerderVivo(perdido, intento);
         if (pideVolverAPreparar(e)) d.volverAPreparar();
       }
+    },
+    alYoutube(e) {
+      tienda.despachar({ tipo: 'youtube', estado: e });
     },
   };
 }

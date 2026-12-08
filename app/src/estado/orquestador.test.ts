@@ -75,7 +75,7 @@ describe('iniciar', () => {
     expect(d.iniciar).not.toHaveBeenCalled();
     escenas[0].resolver();
     await vaciar();
-    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave);
+    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave, '');
     inicios[0].resolver();
     await fin;
     o.alEvento({ conexion: 'conectado', mbps: 2.5, mensaje: null, motivo: null });
@@ -386,8 +386,8 @@ describe('Facebook en vivo (pedirVivo / terminarVivo)', () => {
 
   it('con un vivo, iniciar recibe el servidor y la clave del vivo, no los de Ajustes', async () => {
     const { d, fin, inicios } = await conVivo(async () => VIVO);
-    expect(d.iniciar).toHaveBeenCalledWith(VIVO.servidor, VIVO.clave);
-    expect(d.iniciar).not.toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave);
+    expect(d.iniciar).toHaveBeenCalledWith(VIVO.servidor, VIVO.clave, '');
+    expect(d.iniciar).not.toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave, '');
     inicios[0].resolver();
     await fin;
   });
@@ -396,7 +396,7 @@ describe('Facebook en vivo (pedirVivo / terminarVivo)', () => {
     const { d, fin, inicios } = await conVivo(async () => ({ error: true }));
     expect(d.avisar).toHaveBeenLastCalledWith(MENSAJE_FACEBOOK_RESPALDO);
     expect(MENSAJE_FACEBOOK_RESPALDO).toBe('Facebook no respondió: se usa la clave de transmisión de la parroquia.');
-    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave);
+    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave, '');
     inicios[0].resolver();
     await fin;
   });
@@ -404,7 +404,7 @@ describe('Facebook en vivo (pedirVivo / terminarVivo)', () => {
   it('si pedirVivo rechaza, se trata como {error:true}', async () => {
     const { d, fin, inicios } = await conVivo(() => Promise.reject(new Error('x')));
     expect(d.avisar).toHaveBeenLastCalledWith(MENSAJE_FACEBOOK_RESPALDO);
-    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave);
+    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave, '');
     inicios[0].resolver();
     await fin;
   });
@@ -424,7 +424,7 @@ describe('Facebook en vivo (pedirVivo / terminarVivo)', () => {
 
   it('con null usa los Ajustes como hoy, sin aviso', async () => {
     const { d, fin, inicios } = await conVivo(async () => null);
-    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave);
+    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave, '');
     expect(d.avisar).not.toHaveBeenCalledWith(MENSAJE_FACEBOOK_RESPALDO);
     inicios[0].resolver();
     await fin;
@@ -530,7 +530,7 @@ describe('Facebook colgado: tope de 15 s', () => {
     jest.advanceTimersByTime(PLAZO_CREAR_MS);
     await vaciar();
     expect(d.avisar).toHaveBeenLastCalledWith(MENSAJE_FACEBOOK_RESPALDO);
-    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave);
+    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave, '');
   });
 });
 
@@ -756,5 +756,129 @@ describe('reportes', () => {
     b.escenas[0].resolver();
     await vaciar();
     expect(otro).not.toHaveBeenCalled();
+  });
+});
+
+describe('YouTube (Tarea 7)', () => {
+  // URL falsa: nunca una clave real en los tests.
+  const URL_YT = 'rtmps://a.rtmps.youtube.com/live2/y';
+  const VIVO = { servidor: 'rtmps://vivo.example:443/rtmp/', clave: 'VIVO-PRUEBA-0000', id: 'vivo-1' };
+
+  async function hastaIniciar(extra: Partial<DepsOrquestador>) {
+    const x = armar(extra);
+    const fin = x.o.iniciar();
+    await vaciar();
+    x.escenas[0].resolver();
+    await vaciar();
+    return { ...x, fin };
+  }
+
+  it('con leerYoutube, iniciar recibe la URL de YouTube como tercer argumento', async () => {
+    const { o, d, fin, inicios } = await hastaIniciar({ leerYoutube: jest.fn(async () => URL_YT) });
+    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave, URL_YT);
+    expect(o.tienda.obtener().youtube).toBe('conectando');
+    inicios[0].resolver();
+    await fin;
+  });
+
+  it('con el vivo de Facebook, YouTube sale igual', async () => {
+    const { d, fin, inicios } = await hastaIniciar({
+      leerYoutube: jest.fn(async () => URL_YT),
+      pedirVivo: jest.fn(async () => VIVO),
+      terminarVivo: jest.fn(async () => {}),
+    });
+    expect(d.iniciar).toHaveBeenCalledWith(VIVO.servidor, VIVO.clave, URL_YT);
+    inicios[0].resolver();
+    await fin;
+  });
+
+  it('por el camino de la clave de respaldo, YouTube sale igual', async () => {
+    const { d, fin, inicios } = await hastaIniciar({
+      leerYoutube: jest.fn(async () => URL_YT),
+      pedirVivo: jest.fn(async () => ({ error: true as const })),
+    });
+    expect(d.avisar).toHaveBeenLastCalledWith(MENSAJE_FACEBOOK_RESPALDO);
+    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave, URL_YT);
+    inicios[0].resolver();
+    await fin;
+  });
+
+  it("sin leerYoutube el tercer argumento es '' y la tienda no espera YouTube", async () => {
+    const { o, d, fin, inicios } = await hastaIniciar({});
+    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave, '');
+    expect(o.tienda.obtener().youtube).toBeNull();
+    inicios[0].resolver();
+    await fin;
+  });
+
+  it("con leerYoutube que da '' el tercer argumento es ''", async () => {
+    const { o, d, fin, inicios } = await hastaIniciar({ leerYoutube: jest.fn(async () => '') });
+    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave, '');
+    expect(o.tienda.obtener().youtube).toBeNull();
+    inicios[0].resolver();
+    await fin;
+  });
+
+  it("si leerYoutube rechaza, sale solo Facebook ('')", async () => {
+    const { d, fin, inicios } = await hastaIniciar({ leerYoutube: jest.fn(() => Promise.reject(new Error('x'))) });
+    expect(d.iniciar).toHaveBeenCalledWith(AJUSTES.servidor, AJUSTES.clave, '');
+    inicios[0].resolver();
+    await fin;
+  });
+
+  it("leerYoutube se lee antes de despachar 'iniciar'", async () => {
+    const leerYoutube = jest.fn(async () => URL_YT);
+    const { o } = armar({ leerYoutube });
+    void o.iniciar();
+    expect(o.tienda.obtener().fase).toBe('preparando');
+    await vaciar();
+    expect(leerYoutube).toHaveBeenCalledTimes(1);
+    expect(o.tienda.obtener().fase).toBe('iniciando');
+  });
+
+  async function alAireConYoutube() {
+    const x = await hastaIniciar({ leerYoutube: jest.fn(async () => URL_YT) });
+    x.inicios[0].resolver();
+    await x.fin;
+    x.o.alEvento({ conexion: 'conectado', mbps: 2.5, mensaje: null, motivo: null });
+    return x;
+  }
+
+  it('alYoutube actualiza el campo youtube de la tienda', async () => {
+    const { o } = await alAireConYoutube();
+    o.alYoutube('conectado');
+    expect(o.tienda.obtener().youtube).toBe('conectado');
+    o.alYoutube('reconectando');
+    expect(o.tienda.obtener().youtube).toBe('reconectando');
+  });
+
+  it("alYoutube('rechazo') en vivo no cambia la fase ni corta", async () => {
+    const { o, d } = await alAireConYoutube();
+    o.alYoutube('rechazo');
+    expect(o.tienda.obtener().fase).toBe('en_vivo');
+    expect(o.tienda.obtener().youtube).toBe('rechazo');
+    await vaciar();
+    expect(d.terminar).not.toHaveBeenCalled();
+  });
+
+  it("alYoutube('rechazo') mientras Facebook reconecta no cambia la fase ni corta", async () => {
+    const { o, d } = await alAireConYoutube();
+    o.alEvento({ conexion: 'reconectando', mbps: null, mensaje: null, motivo: null });
+    expect(o.tienda.obtener().fase).toBe('reconectando');
+    o.alYoutube('rechazo');
+    o.alYoutube('perdido');
+    expect(o.tienda.obtener().fase).toBe('reconectando');
+    expect(o.tienda.obtener().youtube).toBe('perdido');
+    await vaciar();
+    expect(d.terminar).not.toHaveBeenCalled();
+  });
+
+  it('alYoutube sin YouTube en esta transmisión no hace nada', async () => {
+    const { o, fin, inicios } = await hastaIniciar({});
+    inicios[0].resolver();
+    await fin;
+    const antes = o.tienda.obtener();
+    o.alYoutube('conectado');
+    expect(o.tienda.obtener()).toBe(antes);
   });
 });

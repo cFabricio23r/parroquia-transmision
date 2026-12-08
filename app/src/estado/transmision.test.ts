@@ -30,7 +30,7 @@ const enVivo = (): EstadoTransmision => aplicar(ESTADO_INICIAL, { tipo: 'iniciar
 describe('estado inicial', () => {
   it('arranca preparando, en la escena inicio, sin tiempo ni error', () => {
     expect(ESTADO_INICIAL).toEqual({
-      fase: 'preparando', escena: 'inicio', segundos: 0, cuentaFinal: null, error: null,
+      fase: 'preparando', escena: 'inicio', segundos: 0, cuentaFinal: null, error: null, youtube: null,
     });
   });
 });
@@ -348,7 +348,7 @@ describe('pureza', () => {
       expect(entrada).toEqual(copia);
     }
     expect(ESTADO_INICIAL).toEqual({
-      fase: 'preparando', escena: 'inicio', segundos: 0, cuentaFinal: null, error: null,
+      fase: 'preparando', escena: 'inicio', segundos: 0, cuentaFinal: null, error: null, youtube: null,
     });
   });
   it('devuelve un objeto nuevo cuando algo cambia', () => {
@@ -391,5 +391,61 @@ describe('cortado en preparando (review N2 de la Tarea 6)', () => {
     expect(final.fase).toBe('preparando');
     // Queda el primer mensaje: el segundo se ignora entero.
     expect(final.error).toBe('Facebook no respondió.');
+  });
+});
+
+describe('YouTube (Tarea 7)', () => {
+  const conYoutube = (): EstadoTransmision => aplicar(ESTADO_INICIAL, { tipo: 'iniciar', youtube: true }, { tipo: 'conectado' });
+
+  it("iniciar con youtube: true deja youtube = 'conectando'", () => {
+    expect(reducir(ESTADO_INICIAL, { tipo: 'iniciar', youtube: true }).youtube).toBe('conectando');
+  });
+  it('iniciar sin el campo, o con false, deja youtube en null', () => {
+    expect(reducir(ESTADO_INICIAL, { tipo: 'iniciar' }).youtube).toBeNull();
+    expect(reducir(ESTADO_INICIAL, { tipo: 'iniciar', youtube: false }).youtube).toBeNull();
+  });
+  it('iniciar de nuevo tras terminar arranca YouTube de cero', () => {
+    const t = aplicar(conYoutube(), { tipo: 'youtube', estado: 'perdido' }, { tipo: 'terminar_ahora' }, { tipo: 'terminado' });
+    expect(reducir(t, { tipo: 'iniciar', youtube: true }).youtube).toBe('conectando');
+    expect(reducir(t, { tipo: 'iniciar' }).youtube).toBeNull();
+  });
+  it('el evento youtube cambia solo el campo youtube, nunca la fase', () => {
+    for (const estado of ['conectado', 'reconectando', 'rechazo', 'perdido'] as const) {
+      const s = reducir(conYoutube(), { tipo: 'youtube', estado });
+      expect(s.youtube).toBe(estado);
+      expect(s.fase).toBe('en_vivo');
+    }
+    const r = aplicar(conYoutube(), { tipo: 'reconectando' }, { tipo: 'youtube', estado: 'rechazo' });
+    expect(r.fase).toBe('reconectando');
+    expect(r.youtube).toBe('rechazo');
+  });
+  it('el evento youtube nunca pide cortar', () => {
+    const { cortes } = cortesEn(conYoutube(), [
+      { tipo: 'youtube', estado: 'rechazo' }, { tipo: 'youtube', estado: 'perdido' }, { tipo: 'reconectando' },
+      { tipo: 'youtube', estado: 'reconectando' }, { tipo: 'conectado' }, { tipo: 'youtube', estado: 'conectado' },
+    ]);
+    expect(cortes).toBe(0);
+  });
+  it('el mismo estado de youtube devuelve el mismo objeto', () => {
+    const s = reducir(conYoutube(), { tipo: 'youtube', estado: 'conectado' });
+    expect(reducir(s, { tipo: 'youtube', estado: 'conectado' })).toBe(s);
+  });
+  it('sin YouTube en esta transmisión, o fuera del aire, el evento youtube se ignora', () => {
+    const sin = enVivo();
+    expect(reducir(sin, { tipo: 'youtube', estado: 'conectado' })).toBe(sin);
+    expect(reducir(ESTADO_INICIAL, { tipo: 'youtube', estado: 'conectado' })).toBe(ESTADO_INICIAL);
+  });
+  it("'terminado' deja youtube = null", () => {
+    const t = aplicar(conYoutube(), { tipo: 'youtube', estado: 'conectado' }, { tipo: 'terminar_ahora' }, { tipo: 'terminado' });
+    expect(t.fase).toBe('terminado');
+    expect(t.youtube).toBeNull();
+    // Un evento tardío del nativo no lo revive.
+    expect(reducir(t, { tipo: 'youtube', estado: 'perdido' })).toBe(t);
+  });
+  it('un corte de Facebook al aire, o un arranque fallido, deja youtube = null', () => {
+    expect(reducir(conYoutube(), { tipo: 'cortado', mensaje: 'x' }).youtube).toBeNull();
+    const ini = reducir(ESTADO_INICIAL, { tipo: 'iniciar', youtube: true });
+    expect(reducir(ini, { tipo: 'cortado', mensaje: 'x' }).youtube).toBeNull();
+    expect(reducir(ini, { tipo: 'terminar_ahora' }).youtube).toBeNull();
   });
 });

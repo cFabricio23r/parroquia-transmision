@@ -1,6 +1,6 @@
 import type { Medida } from '../registro/registro';
 import { ESTADO_INICIAL, reducir, type EstadoTransmision, type Evento } from '../estado/transmision';
-import { alMedida, alMicrofono, alPaso, alPanel, alReloj, bytesUtf8, cerrar, empezar, motivoDe } from './anotador';
+import { alMedida, alMicrofono, alPaso, alYoutubeReporte, alPanel, alReloj, bytesUtf8, cerrar, empezar, motivoDe } from './anotador';
 import type { PanelVisto } from './panel';
 import type { EnCurso, Motivo, Suceso } from './tipos';
 
@@ -425,5 +425,41 @@ describe('tope', () => {
     t.panel({ rotulo: 'salmo', rotuloNombre: 'Salmo', titulo: 'Coro' }, '10:00:05');
     t.panel({ titulo: 'Coro' }, '10:00:09');
     expect(t.fin('10:20:00').sucesos.map((s) => s.tipo)).toEqual(['empezo', 'escena', 'rotulo', 'titulo', 'termino']);
+  });
+});
+
+describe('YouTube (Tarea 7)', () => {
+  const base = () => empezar({ id: 'r1', parroquiaId: 'p1', usuarioId: 'u1', transmitio: 'Ana', panel: PANEL, respaldo: false, ahora: h('10:00:00') });
+
+  it('cada estado agrega un suceso youtube con su texto', () => {
+    let c = base();
+    c = alYoutubeReporte(c, 'conectado', h('10:00:05'));
+    c = alYoutubeReporte(c, 'reconectando', h('10:01:00'));
+    c = alYoutubeReporte(c, 'rechazo', h('10:02:00'));
+    c = alYoutubeReporte(c, 'perdido', h('10:03:00'));
+    expect(del(c, 'youtube')).toEqual([
+      { t: iso('10:00:05'), tipo: 'youtube', texto: 'En vivo' },
+      { t: iso('10:01:00'), tipo: 'youtube', texto: 'Reconectando' },
+      { t: iso('10:02:00'), tipo: 'youtube', texto: 'Rechazó la clave' },
+      { t: iso('10:03:00'), tipo: 'youtube', texto: 'Se perdió' },
+    ]);
+    expect(c.ultimaHora).toBe(iso('10:03:00'));
+  });
+
+  it('dos iguales seguidos no se repiten', () => {
+    const c1 = alYoutubeReporte(base(), 'conectado', h('10:00:05'));
+    const c2 = alYoutubeReporte(c1, 'conectado', h('10:00:06'));
+    expect(c2).toBe(c1);
+    // Con otro suceso de por medio tampoco: cuenta el último de YouTube.
+    const c3 = alMicrofono(c2, true, h('10:00:07'));
+    expect(alYoutubeReporte(c3, 'conectado', h('10:00:08'))).toBe(c3);
+    const c4 = alYoutubeReporte(c3, 'reconectando', h('10:00:09'));
+    const c5 = alYoutubeReporte(c4, 'conectado', h('10:00:10'));
+    expect(del(c5, 'youtube').map((s) => s.texto)).toEqual(['En vivo', 'Reconectando', 'En vivo']);
+  });
+
+  it('el reporte cerrado lleva los sucesos de YouTube', () => {
+    const c = alYoutubeReporte(base(), 'rechazo', h('10:00:05'));
+    expect(del(cerrar(c, 'ahora', h('10:10:00')), 'youtube')).toEqual([{ t: iso('10:00:05'), tipo: 'youtube', texto: 'Rechazó la clave' }]);
   });
 });

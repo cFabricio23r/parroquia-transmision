@@ -27,6 +27,7 @@ import {
   medirAvisos,
   noMolestarActivo,
   addEstadoListener,
+  addYoutubeListener,
   cambiarEscena,
   estadoCopia,
   fijarEnVivo,
@@ -166,8 +167,13 @@ const orq: Orquestador = crearOrquestador({
   // Los ajustes efectivos de la parroquia elegida (plan 3c): rechaza si no hay parroquia.
   leerAjustes: () => leerAjustesDe(controlSesion.tienda.obtener().parroquia),
   cambiarEscena,
-  // Sin YouTube todavía ('' = solo Facebook): la Tarea 7 pasa la URL de YouTube de la parroquia.
-  iniciar: (servidor, clave) => iniciar(servidor, clave, ''),
+  // urlYoutube: '' = solo Facebook. La URL lleva la clave de YouTube: no se guarda ni se muestra.
+  iniciar: (servidor, clave, urlYoutube) => iniciar(servidor, clave, urlYoutube),
+  // La URL de YouTube de la parroquia elegida, o '' si no hay clave o el interruptor está apagado.
+  async leerYoutube() {
+    const parroquia = controlSesion.tienda.obtener().parroquia;
+    return parroquia ? (await ajustesParroquia.leerYoutube(parroquia.slug)).url : '';
+  },
   terminar,
   alArrancar: () => pantalla.alArrancar(),
   abrirAjustes: () => pantalla.abrirAjustes(),
@@ -786,6 +792,15 @@ export default function App(p: {
       setMbps(e.conexion === 'conectado' ? e.mbps : null);
       if (e.termico !== undefined && e.termico !== null) setTermico(e.termico);
       orq.alEvento(e);
+    });
+    return () => s.remove();
+  }, []);
+
+  // Avisos de YouTube: el orquestador pone el campo youtube de la tienda y el reporte los anota.
+  useEffect(() => {
+    const s = addYoutubeListener((e) => {
+      orq.alYoutube(e);
+      seguidor.alYoutube(e);
     });
     return () => s.remove();
   }, []);
