@@ -122,7 +122,8 @@ function Fila(p: {
           accessibilityLabel={p.interruptor.etiqueta}
           accessibilityState={{ checked: p.interruptor.valor, disabled: p.interruptor.desactivado === true }}
           trackColor={{ false: t.linea2, true: t.bien }}
-          thumbColor={t.superficie}
+          // tinta: el color del texto, con contraste alto contra el fondo en los dos temas.
+          thumbColor={t.tinta}
         />
       ) : null}
     </View>
