@@ -51,6 +51,7 @@ const ICONOS: Record<TipoSucesoWeb, NombreIcono> = {
   transmision: 'layers',
   corte: 'wifioff',
   facebook: 'facebook',
+  youtube: 'youtube',
   calor: 'alert',
   bateria: 'battery',
   microfono: 'mic',

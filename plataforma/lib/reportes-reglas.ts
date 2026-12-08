@@ -13,6 +13,7 @@ const GRUPO_DE_TIPO = {
   transmision: 'app',
   corte: 'senal',
   facebook: 'app',
+  youtube: 'app',
   calor: 'app',
   bateria: 'app',
   microfono: 'app',
@@ -270,6 +271,8 @@ export function fraseSuceso(s: SucesoWeb): string {
       return `Se cambió a ${que}`;
     case 'corte':
       return 'Se cortó la señal';
+    case 'youtube':
+      return `YouTube: ${que}`;
     case 'bateria':
       return `Batería baja: ${que}`;
     case 'microfono':
