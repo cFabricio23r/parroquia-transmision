@@ -5,6 +5,9 @@ import type { AjustesCelular, ClaveDeParroquia } from './origen';
 
 export const SERVIDOR_YOUTUBE = 'rtmps://a.rtmps.youtube.com/live2';
 
+/** Largo máximo de la clave de YouTube (1 a 200 caracteres). */
+const LARGO_MAXIMO = 200;
+
 export interface AjustesYoutube {
   /** La parroquia tiene clave de YouTube guardada. */
   hay: boolean;
@@ -16,8 +19,9 @@ export interface AjustesYoutube {
 
 export function ajustesYoutube(g: { youtube: ClaveDeParroquia | null; celular: AjustesCelular }): AjustesYoutube {
   const clave = g.youtube ? limpiarClave(g.youtube.clave) : '';
-  // Una clave vacía o con espacios por dentro no es válida: se trata como si no hubiera.
-  if (clave === '' || /\s/.test(clave)) return { hay: false, encendido: false, url: '' };
+  // Una clave vacía, de más de 200 caracteres o con espacios por dentro no es válida: se trata
+  // como si no hubiera.
+  if (clave === '' || clave.length > LARGO_MAXIMO || /\s/.test(clave)) return { hay: false, encendido: false, url: '' };
   if (g.celular.youtube === false) return { hay: true, encendido: false, url: '' };
   return { hay: true, encendido: true, url: SERVIDOR_YOUTUBE + '/' + clave };
 }
