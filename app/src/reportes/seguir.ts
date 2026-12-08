@@ -2,6 +2,7 @@
 // Nada de lo que falle acá sale de este archivo: anotar nunca frena la transmisión.
 import type { EstadoYoutube } from '../../modules/transmisor/src/eventos';
 import type { AlPaso } from '../estado/tienda';
+import type { EstadoTransmision } from '../estado/transmision';
 import type { Medida } from '../registro/registro';
 import type { AlmacenReportes } from './almacen';
 import * as anotador from './anotador';
@@ -56,12 +57,18 @@ export function crearSeguidor(d: {
     });
   }
 
-  function empezar() {
+  /**
+   * `youtube`: lo que YouTube ya avisó mientras se iniciaba. Ese aviso llegó sin reporte en curso
+   * y el módulo nativo solo avisa cuando cambia, así que se anota aquí o se pierde.
+   */
+  function empezar(youtube: EstadoTransmision['youtube']) {
     const quien = d.identidad();
     ultimo = null;
     curso = null;
     if (quien === null) return;
-    curso = anotador.empezar({ ...quien, id: d.nuevoId(), panel: d.panel(), respaldo, ahora: d.ahora() });
+    const ahora = d.ahora();
+    curso = anotador.empezar({ ...quien, id: d.nuevoId(), panel: d.panel(), respaldo, ahora });
+    if (youtube !== null && youtube !== 'conectando') curso = anotador.alYoutubeReporte(curso, youtube, ahora);
     ultimo = { estado: 'curso' };
     void d.almacen.guardarCurso(curso);
   }
@@ -84,7 +91,7 @@ export function crearSeguidor(d: {
           motivo = null;
         }
         if (antes.fase === 'iniciando' && despues.fase === 'en_vivo') {
-          empezar();
+          empezar(despues.youtube);
           return;
         }
         motivo = anotador.motivoDe(antes, ev, despues, motivo);

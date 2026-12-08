@@ -165,4 +165,31 @@ describe('YouTube (Tarea 7)', () => {
     expect(x.terminados).toHaveLength(1);
     expect(x.terminados[0].sucesos.filter((s) => s.tipo === 'youtube').map((s) => s.texto)).toEqual(['En vivo', 'Rechazó la clave']);
   });
+
+  it('un aviso de YouTube que llega antes del aire (iniciando) entra al reporte', () => {
+    const x = armar();
+    x.t.despachar({ tipo: 'iniciar', youtube: true });
+    x.t.despachar({ tipo: 'youtube', estado: 'conectado' });
+    x.t.despachar({ tipo: 'conectado' });
+    x.terminar();
+    expect(x.terminados).toHaveLength(1);
+    expect(x.terminados[0].sucesos.filter((s) => s.tipo === 'youtube').map((s) => s.texto)).toEqual(['En vivo']);
+  });
+
+  it('un rechazo de YouTube antes del aire también entra al reporte', () => {
+    const x = armar();
+    x.t.despachar({ tipo: 'iniciar', youtube: true });
+    x.t.despachar({ tipo: 'youtube', estado: 'rechazo' });
+    x.t.despachar({ tipo: 'conectado' });
+    x.terminar();
+    expect(x.terminados[0].sucesos.filter((s) => s.tipo === 'youtube').map((s) => s.texto)).toEqual(['Rechazó la clave']);
+  });
+
+  it('YouTube todavía conectando al salir al aire no anota nada', () => {
+    const x = armar();
+    x.t.despachar({ tipo: 'iniciar', youtube: true });
+    x.t.despachar({ tipo: 'conectado' });
+    x.terminar();
+    expect(x.terminados[0].sucesos.filter((s) => s.tipo === 'youtube')).toEqual([]);
+  });
 });
