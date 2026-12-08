@@ -7,8 +7,9 @@ import Avisos, { CajaSobreVideo } from '../componentes/Avisos';
 import EsquinasVisor from '../componentes/EsquinasVisor';
 import TiraEscenas, { ESCENAS } from '../componentes/TiraEscenas';
 import { F, M, SOBRE } from '../componentes/tema';
+import type { EstadoYoutube } from '../../modules/transmisor/src/eventos';
 import type { Rect } from '../estado/lugares';
-import type { Escena, Fase } from '../estado/transmision';
+import type { Escena, EstadoTransmision, Fase } from '../estado/transmision';
 
 interface Props {
   fase: Fase;
@@ -19,6 +20,8 @@ interface Props {
   avisos: Aviso[];
   /** Facebook directo (Tarea 10): una línea verde con dónde sale y una ámbar por cada extra que no salió. */
   facebook?: { verde: string | null; ambar: string[] };
+  /** YouTube (Tarea 8): lo que dice la tienda. null o 'conectando': no se muestra nada todavía. */
+  youtube?: EstadoTransmision['youtube'];
   onEscena: (escena: Escena) => void;
   /** Dónde están la vista previa y la tira (los calcula App). */
   zonaVista: Rect;
@@ -27,14 +30,15 @@ interface Props {
   completa?: boolean;
 }
 
-export default function EnVivo({ fase, escena, mensaje, avisos, facebook, onEscena, zonaVista, zonaTira, completa = false }: Props) {
+export default function EnVivo({ fase, escena, mensaje, avisos, facebook, youtube = null, onEscena, zonaVista, zonaTira, completa = false }: Props) {
   const { fontScale } = useWindowDimensions();
   // El reducer solo cambia la escena estando al aire; en el resto la tira queda apagada.
   const tiraActiva = fase === 'en_vivo' || fase === 'reconectando';
   const ambar = facebook?.ambar ?? [];
   // Un solo aviso va como en el tablero, entre los controles; con más, en una columna a su izquierda.
   const alto = !completa && zonaVista.height >= M.vistaAlto && fontScale <= 1.1;
-  const cuantos = avisos.length + (mensaje ? 1 : 0) + ambar.length;
+  const textoYoutube = youtube === null || youtube === 'conectando' ? null : TEXTO_YOUTUBE[youtube];
+  const cuantos = avisos.length + (mensaje ? 1 : 0) + ambar.length + (textoYoutube ? 1 : 0);
   const solo = alto && cuantos === 1;
   const cajas = (
     <>
@@ -43,6 +47,7 @@ export default function EnVivo({ fase, escena, mensaje, avisos, facebook, onEsce
       {ambar.map((t) => (
         <CajaSobreVideo key={t} nivel="ambar" icono="facebook" texto={t} />
       ))}
+      {textoYoutube ? <CajaSobreVideo nivel={youtube === 'conectado' ? 'bien' : 'ambar'} icono={youtube === 'conectado' ? 'check' : 'alert'} texto={textoYoutube} /> : null}
     </>
   );
   return (
@@ -69,6 +74,13 @@ export default function EnVivo({ fase, escena, mensaje, avisos, facebook, onEsce
     </View>
   );
 }
+
+const TEXTO_YOUTUBE: Record<EstadoYoutube, string> = {
+  conectado: 'YouTube · en vivo',
+  reconectando: 'YouTube · reconectando…',
+  rechazo: 'YouTube · clave rechazada',
+  perdido: 'YouTube · se perdió',
+};
 
 const nombreDe = (escena: Escena): string => ESCENAS.find((x) => x.id === escena)?.nombre ?? escena;
 

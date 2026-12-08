@@ -2,7 +2,7 @@
 // los pone App, para que no se recarguen al cambiar de pantalla. La lista «Antes de salir al aire» tapa el panel,
 // que sigue montado; con «Ver» se quita para revisar o completar los datos sin volver a vertical.
 import { useLayoutEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { TEXTOS_AJUSTES } from '../ajustes/origen';
 import type { Aviso } from '../avisos/avisos';
@@ -55,6 +55,8 @@ interface Props {
   onDatos: (aLaVista: boolean) => void;
   /** Facebook directo (Tarea 10): con principal, la fila dice dónde sale en vez de «clave guardada». */
   tira?: { principal: string; extras: string | null; paginas: number; titulo?: string; onCambiar: () => void } | null;
+  /** YouTube (Tarea 8): el interruptor de este celular. Si no se pasa (la parroquia no tiene clave), la fila no aparece. */
+  youtube?: { encendido: boolean; onCambiar: (encendido: boolean) => void };
   /** Ya se tocó Iniciar y todavía no sale: lo demás se apaga y queda «Cancelar». */
   empezando?: boolean;
   onCancelar: () => void;
@@ -78,6 +80,8 @@ function Fila(p: {
   estado: EstadoFila;
   boton?: { texto: string; etiqueta: string; fantasma?: boolean; desactivado?: boolean; onPress: () => void };
   primera?: boolean;
+  /** Un interruptor a la derecha, en vez del botón. */
+  interruptor?: { valor: boolean; etiqueta: string; desactivado?: boolean; onCambiar: (v: boolean) => void };
 }) {
   const t = useTema();
   const e = usarEstilos();
@@ -107,6 +111,18 @@ function Fila(p: {
           desactivado={p.boton.desactivado}
           onPress={p.boton.onPress}
           estilo={p.boton.fantasma ? undefined : e.filaBoton}
+        />
+      ) : null}
+      {p.interruptor ? (
+        <Switch
+          value={p.interruptor.valor}
+          onValueChange={p.interruptor.onCambiar}
+          disabled={p.interruptor.desactivado}
+          accessibilityRole="switch"
+          accessibilityLabel={p.interruptor.etiqueta}
+          accessibilityState={{ checked: p.interruptor.valor, disabled: p.interruptor.desactivado === true }}
+          trackColor={{ false: t.linea2, true: t.bien }}
+          thumbColor={t.superficie}
         />
       ) : null}
     </View>
@@ -193,6 +209,15 @@ export default function AntesDeIniciar(p: Props) {
   }
   if (p.claveNueva) {
     filas.push({ icono: 'lock', titulo: TEXTOS_AJUSTES.claveNuevaCorta, detalle: 'Elige cuál usar en Ajustes', estado: 'aviso', boton: abrirAjustes });
+  }
+  if (p.youtube) {
+    filas.push({
+      icono: 'video',
+      titulo: 'También en YouTube',
+      detalle: p.youtube.encendido ? 'Sale también en el canal de la parroquia' : 'Solo Facebook',
+      estado: 'sin_dato',
+      interruptor: { valor: p.youtube.encendido, etiqueta: 'También en YouTube', desactivado: empezando, onCambiar: p.youtube.onCambiar },
+    });
   }
   const contadas = filas.filter((f) => f.estado !== 'sin_dato');
   const listas = contadas.filter((f) => f.estado === 'bien').length;

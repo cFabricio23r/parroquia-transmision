@@ -246,6 +246,23 @@ export default function App(p: {
   const [confirmar, setConfirmar] = useState(false);
   const [vista, setVista] = useState<EstadoVista>('preparando');
   const [claveLista, setClaveLista] = useState<boolean | null>(null);
+  // YouTube (Tarea 8): si la parroquia dejó clave (`hay`) y si este celular la usa (`encendido`).
+  const [ajusteYoutube, setAjusteYoutube] = useState<{ hay: boolean; encendido: boolean } | null>(null);
+  const leerAjusteYoutube = useCallback(async (s: string) => {
+    try {
+      const y = await ajustesParroquia.leerYoutube(s);
+      setAjusteYoutube({ hay: y.hay, encendido: y.encendido });
+    } catch {
+      setAjusteYoutube(null); // sin dato, la fila no aparece y sale solo a Facebook
+    }
+  }, []);
+  const cambiarYoutube = useCallback(
+    (encendido: boolean) => {
+      setAjusteYoutube((a) => (a ? { ...a, encendido } : a));
+      ajustesParroquia.ponerYoutube(slugRef.current, encendido).catch(() => void leerAjusteYoutube(slugRef.current));
+    },
+    [leerAjusteYoutube],
+  );
   // La parroquia cambió su clave y este celular tiene la suya (plan 3c, Decisión 3).
   const [claveNueva, setClaveNueva] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -667,6 +684,7 @@ export default function App(p: {
       fijarEstiloFinal(a.estiloFinal).catch(() => undefined);
       fijarTransicion(e.transicion ?? null).catch(() => undefined);
       setClaveLista(validar(a).ok);
+      void leerAjusteYoutube(slugRef.current);
       setCalidad(a.calidad);
       const firma = `${a.calidad}|${a.microfono}`;
       if (!forzar && firma === preparadaCon.current) {
@@ -701,6 +719,7 @@ export default function App(p: {
       fijarEstiloFinal(a.estiloFinal).catch(() => undefined);
       fijarTransicion(e.transicion ?? null).catch(() => undefined);
       setClaveLista(validar(a).ok);
+      void leerAjusteYoutube(slug);
       setCalidad(a.calidad);
       setClaveNueva(e.claveNueva);
       if (`${a.calidad}|${a.microfono}` !== preparadaCon.current) {
@@ -710,7 +729,7 @@ export default function App(p: {
     } catch {
       // Si no se pueden leer, queda lo de antes; el orquestador lo vuelve a intentar al iniciar.
     }
-  }, [slug]);
+  }, [slug, leerAjusteYoutube]);
   useEffect(
     () =>
       alCambiarAjustes((s) => {
@@ -1183,6 +1202,7 @@ export default function App(p: {
                 mensaje={mensajeVivo}
                 avisos={avisos}
                 facebook={chipsFacebook(vivoFb)}
+                youtube={estado.youtube}
                 onEscena={(escena) => tienda.despachar({ tipo: 'escena', escena })}
                 zonaVista={lugares.vista}
                 zonaTira={lugares.tira}
@@ -1201,6 +1221,7 @@ export default function App(p: {
                 bateria={bateria}
                 cargando={cargando}
                 noMolestar={noMolestar}
+                youtube={ajusteYoutube?.hay ? { encendido: ajusteYoutube.encendido, onCambiar: cambiarYoutube } : undefined}
                 onActivarNoMolestar={() => void abrirNoMolestar().catch(() => undefined)}
                 onIniciar={() => void orq.iniciar()}
                 tira={

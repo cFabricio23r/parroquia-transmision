@@ -86,3 +86,19 @@ describe('EnVivo: con varios avisos', () => {
     expect(texto).not.toContain('Detalle uno.');
   });
 });
+
+describe('EnVivo: YouTube', () => {
+  it('con rechazo dice «YouTube · clave rechazada»', async () => {
+    expect((await mostrar({ youtube: 'rechazo' })).texto).toContain('YouTube · clave rechazada');
+  });
+  it('con cada estado dice lo suyo', async () => {
+    expect((await mostrar({ youtube: 'conectado' })).texto).toContain('YouTube · en vivo');
+    expect((await mostrar({ youtube: 'reconectando' })).texto).toContain('YouTube · reconectando…');
+    expect((await mostrar({ youtube: 'perdido' })).texto).toContain('YouTube · se perdió');
+  });
+  it('con null o conectando no se ve nada de YouTube', async () => {
+    expect((await mostrar({ youtube: null })).texto).not.toContain('YouTube');
+    expect((await mostrar({ youtube: 'conectando' })).texto).not.toContain('YouTube');
+    expect((await mostrar()).texto).not.toContain('YouTube');
+  });
+});

@@ -54,7 +54,7 @@ async function mostrar(extra: Partial<Props> = {}) {
   const boton = (re: RegExp): TestInstance | undefined =>
     raiz.container.queryAll((i: TestInstance) => i.props.accessibilityRole === 'button' && re.test(String(i.props.accessibilityLabel)))[0];
   const tocar = (re: RegExp) => act(() => boton(re)!.props.onClick({}));
-  return { ...f, texto: t.join(' | '), boton, tocar, pintar };
+  return { ...f, raiz, texto: t.join(' | '), boton, tocar, pintar };
 }
 
 const tira = (x: Partial<NonNullable<Props['tira']>> = {}) => ({ principal: 'Parroquia Ciudad Arce', extras: null, paginas: 1, onCambiar: jest.fn(), ...x });
@@ -224,3 +224,40 @@ describe('AntesDeIniciar: «Cancelar» está donde estaba «Iniciar transmisión
     expect(a.onIniciar).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('AntesDeIniciar: el interruptor de YouTube', () => {
+  it('sin la prop youtube no aparece la fila', async () => {
+    expect((await mostrar()).texto).not.toContain('También en YouTube');
+  });
+
+  it('encendido: muestra el título y el detalle, y el interruptor marcado', async () => {
+    const { texto, interruptor: sw } = await mostrarConSwitch({ youtube: { encendido: true, onCambiar: jest.fn() } });
+    expect(texto).toContain('También en YouTube');
+    expect(texto).toContain('Sale también en el canal de la parroquia');
+    expect(sw!.props.accessibilityState.checked).toBe(true);
+  });
+
+  it('apagado: dice «Solo Facebook» y el interruptor sin marcar', async () => {
+    const { texto, interruptor: sw } = await mostrarConSwitch({ youtube: { encendido: false, onCambiar: jest.fn() } });
+    expect(texto).toContain('Solo Facebook');
+    expect(sw!.props.accessibilityState.checked).toBe(false);
+  });
+
+  it('al tocar el interruptor llama a onCambiar con el valor nuevo', async () => {
+    const onCambiar = jest.fn();
+    const { interruptor: sw } = await mostrarConSwitch({ youtube: { encendido: true, onCambiar } });
+    act(() => sw!.props.onChange({ nativeEvent: { value: false } }));
+    expect(onCambiar).toHaveBeenCalledWith(false);
+  });
+
+  it('mientras empieza, el interruptor queda desactivado', async () => {
+    const { interruptor: sw } = await mostrarConSwitch({ youtube: { encendido: true, onCambiar: jest.fn() }, empezando: true });
+    expect(sw!.props.disabled).toBe(true);
+  });
+});
+
+async function mostrarConSwitch(extra: Partial<Props>) {
+  const r = await mostrar(extra);
+  const sw = r.raiz.container.queryAll((i: TestInstance) => i.props.accessibilityRole === 'switch')[0];
+  return { ...r, interruptor: sw as TestInstance | undefined };
+}
