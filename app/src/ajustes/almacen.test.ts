@@ -16,6 +16,7 @@ import { AjustesDeParroquia, ClaveDeParroquia } from './origen';
 
 const P: AjustesDeParroquia = { servidor: 'rtmps://p/', calidad: '1080p', estiloFinal: 'claro', actualizadoEn: '2026-11-14T10:00:00Z' };
 const K: ClaveDeParroquia = { clave: 'FB-CLAVE-FALSA-1111', guardadaEn: '2026-11-14T10:00:00Z' };
+const Y: ClaveDeParroquia = { clave: 'YT-CLAVE-FALSA-3333', guardadaEn: '2026-12-01T10:00:00Z' };
 
 beforeEach(() => {
   for (const k of Object.keys(mapa)) delete mapa[k];
@@ -27,6 +28,7 @@ describe('llaves', () => {
       parroquia: 'pev_app_ajustes_ciudad-arce_parroquia_v1',
       clave: 'pev_app_ajustes_ciudad-arce_clave_v1',
       celular: 'pev_app_ajustes_ciudad-arce_celular_v1',
+      youtube: 'pev_app_ajustes_ciudad-arce_youtube_v1',
     });
   });
   it('un slug inválido lanza', () => {
@@ -42,6 +44,7 @@ describe('guardar y leer', () => {
     expect(await a.leer('san-a')).toEqual({
       parroquia: P,
       clave: K,
+      youtube: null,
       celular: { servidor: 'rtmps://c/', clave: 'FB-CLAVE-FALSA-2222', calidad: '720p', claveParroquiaVista: null },
       microfono: 'externo',
     });
@@ -70,13 +73,44 @@ describe('guardar y leer', () => {
   });
 });
 
+describe('clave de YouTube', () => {
+  it('guardarYoutube y después leer devuelve la misma clave', async () => {
+    await a.guardarYoutube('san-a', Y);
+    expect((await a.leer('san-a')).youtube).toEqual(Y);
+    expect(JSON.parse(mapa[llavesDe('san-a').youtube])).toEqual(Y);
+  });
+  it('guardarYoutube anota la parroquia en el índice', async () => {
+    await a.guardarYoutube('san-a', Y);
+    expect(JSON.parse(mapa['pev_app_ajustes_slugs_v1'])).toEqual(['san-a']);
+  });
+  it('null borra la llave', async () => {
+    await a.guardarYoutube('san-a', Y);
+    await a.guardarYoutube('san-a', null);
+    expect(mapa[llavesDe('san-a').youtube]).toBeUndefined();
+    expect((await a.leer('san-a')).youtube).toBeNull();
+  });
+  it('guardarDeParroquia no toca la de YouTube', async () => {
+    await a.guardarYoutube('san-a', Y);
+    await a.guardarDeParroquia('san-a', P, null);
+    expect((await a.leer('san-a')).youtube).toEqual(Y);
+  });
+  it('una clave guardada con espacios a mano lee null', async () => {
+    mapa[llavesDe('san-a').youtube] = JSON.stringify({ clave: 'YT CLAVE', guardadaEn: Y.guardadaEn });
+    expect((await a.leer('san-a')).youtube).toBeNull();
+  });
+  it('un JSON roto lee null', async () => {
+    mapa[llavesDe('san-a').youtube] = '{roto';
+    expect((await a.leer('san-a')).youtube).toBeNull();
+  });
+});
+
 describe('datos raros', () => {
   it('un JSON roto lee null o {}', async () => {
     const l = llavesDe('san-a');
     mapa[l.parroquia] = '{roto';
     mapa[l.clave] = '{roto';
     mapa[l.celular] = '{roto';
-    expect(await a.leer('san-a')).toEqual({ parroquia: null, clave: null, celular: {}, microfono: 'celular' });
+    expect(await a.leer('san-a')).toEqual({ parroquia: null, clave: null, youtube: null, celular: {}, microfono: 'celular' });
   });
   it('una calidad desconocida en el celular se ignora', async () => {
     mapa[llavesDe('san-a').celular] = JSON.stringify({ calidad: '4k', servidor: 'rtmps://c/' });
@@ -100,18 +134,19 @@ describe('dos parroquias', () => {
     for (const s of ['san-a', 'san-b']) {
       await a.guardarDeParroquia(s, P, K);
       await a.guardarCelular(s, { calidad: '720p' });
+      await a.guardarYoutube(s, Y);
     }
   });
   it('lo de A no aparece en B', async () => {
     await a.guardarCelular('san-a', { clave: 'FB-CLAVE-FALSA-2222', claveParroquiaVista: null });
     expect((await a.leer('san-b')).celular).toEqual({ calidad: '720p' });
   });
-  it('borrarParroquia borra las tres de A y nada de B', async () => {
+  it('borrarParroquia borra las cuatro de A (con youtube_v1) y nada de B', async () => {
     await a.borrarParroquia('san-a');
     const la = llavesDe('san-a');
     const lb = llavesDe('san-b');
-    expect([mapa[la.parroquia], mapa[la.clave], mapa[la.celular]]).toEqual([undefined, undefined, undefined]);
-    expect([mapa[lb.parroquia], mapa[lb.clave], mapa[lb.celular]].every(Boolean)).toBe(true);
+    expect([mapa[la.parroquia], mapa[la.clave], mapa[la.celular], mapa[la.youtube]]).toEqual([undefined, undefined, undefined, undefined]);
+    expect([mapa[lb.parroquia], mapa[lb.clave], mapa[lb.celular], mapa[lb.youtube]].every(Boolean)).toBe(true);
     expect(JSON.parse(mapa['pev_app_ajustes_slugs_v1'])).toEqual(['san-b']);
   });
   it('borrarTodo borra lo bajado, lo del celular, el micrófono y el índice', async () => {
@@ -121,8 +156,9 @@ describe('dos parroquias', () => {
     await a.guardarCelular('san-b', { calidad: '720p' });
     await a.guardarMicrofono('externo');
     await a.borrarTodo();
+    expect(Object.keys(mapa).filter((k) => k.includes('youtube_v1'))).toEqual([]);
     for (const s of ['san-a', 'san-b']) {
-      expect(await a.leer(s)).toEqual({ parroquia: null, clave: null, celular: {}, microfono: 'celular' });
+      expect(await a.leer(s)).toEqual({ parroquia: null, clave: null, youtube: null, celular: {}, microfono: 'celular' });
     }
     expect(mapa['pev_app_ajustes_slugs_v1']).toBeUndefined();
   });

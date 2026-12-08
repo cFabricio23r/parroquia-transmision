@@ -18,6 +18,11 @@ export const CONSULTA_CLAVE = (parroquiaId: string) => ({
   parroquia_id: 'eq.' + parroquiaId,
 });
 
+export const CONSULTA_YOUTUBE = (parroquiaId: string) => ({
+  select: 'clave,guardada_en',
+  parroquia_id: 'eq.' + parroquiaId,
+});
+
 const esObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 export function normalizarFilaAjustes(f: unknown): AjustesDeParroquia | null {
@@ -55,18 +60,25 @@ export function crearTareaAjustes(d: DepsDescargaAjustes): TareaSincronizar {
     if (!ajustes.ok) throw new Error('ajustes-app: lectura');
     const clave = await c.sesion.conSesion((s) => c.cliente.seleccionar<unknown>(s, 'claves_transmision', CONSULTA_CLAVE(id)));
     if (!clave.ok) throw new Error('ajustes-app: lectura');
+    const youtube = await c.sesion.conSesion((s) => c.cliente.seleccionar<unknown>(s, 'claves_youtube', CONSULTA_YOUTUBE(id)));
+    if (!youtube.ok) throw new Error('ajustes-app: lectura');
     if (c.enVivo() || !c.sigueElegida()) return;
     const antes = await d.almacen.leer(slug);
     // Sin fila: la parroquia no puso nada (o quitó la clave). Una fila inválida deja lo de antes.
     const filaA = ajustes.valor[0];
     const filaK = clave.valor[0];
+    const filaY = youtube.valor[0];
     const parroquia = filaA === undefined ? null : normalizarFilaAjustes(filaA) ?? antes.parroquia;
     const nueva = filaK === undefined ? null : normalizarFilaClave(filaK) ?? antes.clave;
+    const nuevaYoutube = filaY === undefined ? null : normalizarFilaClave(filaY) ?? antes.youtube;
     if (c.enVivo() || !c.sigueElegida()) return;
     const cambio =
       JSON.stringify({ parroquia: antes.parroquia, clave: antes.clave }) !== JSON.stringify({ parroquia, clave: nueva });
-    if (!cambio) return;
-    await d.almacen.guardarDeParroquia(slug, parroquia, nueva);
+    // La de YouTube se compara aparte: si solo ella cambió, no se reescribe lo de Facebook.
+    const cambioYoutube = JSON.stringify(antes.youtube) !== JSON.stringify(nuevaYoutube);
+    if (!cambio && !cambioYoutube) return;
+    if (cambio) await d.almacen.guardarDeParroquia(slug, parroquia, nueva);
+    if (cambioYoutube) await d.almacen.guardarYoutube(slug, nuevaYoutube);
     d.avisar(slug);
   };
 }

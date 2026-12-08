@@ -8,6 +8,8 @@ import { esSlugValido } from '../plataforma/direcciones';
 export interface GuardadoDeParroquia {
   parroquia: AjustesDeParroquia | null;
   clave: ClaveDeParroquia | null;
+  /** La clave de YouTube de la parroquia, aparte de la de Facebook. */
+  youtube: ClaveDeParroquia | null;
   celular: AjustesCelular;
   microfono: Microfono;
 }
@@ -15,10 +17,12 @@ export interface AlmacenAjustes {
   leer(slug: string): Promise<GuardadoDeParroquia>;
   /** null borra esa llave. */
   guardarDeParroquia(slug: string, p: AjustesDeParroquia | null, k: ClaveDeParroquia | null): Promise<void>;
+  /** null borra la llave de YouTube. No toca las demás. */
+  guardarYoutube(slug: string, k: ClaveDeParroquia | null): Promise<void>;
   /** {} borra la llave. */
   guardarCelular(slug: string, c: AjustesCelular): Promise<void>;
   guardarMicrofono(m: Microfono): Promise<void>;
-  /** Las tres llaves de la parroquia, y la saca del índice. */
+  /** Las cuatro llaves de la parroquia, y la saca del índice. */
   borrarParroquia(slug: string): Promise<void>;
   /**
    * Cierre de sesión: de cada slug del índice borra lo bajado, lo del celular y la clave; además el
@@ -38,10 +42,10 @@ const INDICE = 'pev_app_ajustes_slugs_v1';
 const MICROFONO = 'pev_app_microfono_v1';
 const VIEJA = 'parroquia_ajustes_v1';
 
-export const llavesDe = (slug: string): { parroquia: string; clave: string; celular: string } => {
+export const llavesDe = (slug: string): { parroquia: string; clave: string; celular: string; youtube: string } => {
   if (!esSlugValido(slug)) throw new Error('Parroquia inválida.');
   const b = 'pev_app_ajustes_' + slug + '_';
-  return { parroquia: b + 'parroquia_v1', clave: b + 'clave_v1', celular: b + 'celular_v1' };
+  return { parroquia: b + 'parroquia_v1', clave: b + 'clave_v1', celular: b + 'celular_v1', youtube: b + 'youtube_v1' };
 };
 
 function json(crudo: string | null): unknown {
@@ -96,15 +100,17 @@ export function crearAlmacenAjustes(store: Store): AlmacenAjustes {
   return {
     async leer(slug) {
       const l = llavesDe(slug);
-      const [p, k, c, m] = await Promise.all([
+      const [p, k, y, c, m] = await Promise.all([
         store.getItemAsync(l.parroquia),
         store.getItemAsync(l.clave),
+        store.getItemAsync(l.youtube),
         store.getItemAsync(l.celular),
         store.getItemAsync(MICROFONO),
       ]);
       return {
         parroquia: leerParroquia(json(p)),
         clave: leerClave(json(k)),
+        youtube: leerClave(json(y)),
         celular: leerCelular(json(c)),
         microfono: m === 'externo' ? 'externo' : 'celular',
       };
@@ -114,6 +120,11 @@ export function crearAlmacenAjustes(store: Store): AlmacenAjustes {
       await anotar(slug);
       await poner(l.parroquia, p);
       await poner(l.clave, k);
+    },
+    async guardarYoutube(slug, k) {
+      const l = llavesDe(slug);
+      await anotar(slug);
+      await poner(l.youtube, k);
     },
     async guardarCelular(slug, c) {
       const l = llavesDe(slug);
@@ -131,6 +142,7 @@ export function crearAlmacenAjustes(store: Store): AlmacenAjustes {
       await store.deleteItemAsync(l.parroquia);
       await store.deleteItemAsync(l.clave);
       await store.deleteItemAsync(l.celular);
+      await store.deleteItemAsync(l.youtube);
       const i = await indice();
       await store.setItemAsync(INDICE, JSON.stringify(i.filter((s) => s !== slug)));
     },
@@ -140,6 +152,8 @@ export function crearAlmacenAjustes(store: Store): AlmacenAjustes {
         await store.deleteItemAsync(l.parroquia);
         await store.deleteItemAsync(l.clave);
         await store.deleteItemAsync(l.celular);
+        await store.deleteItemAsync(l.youtube);
+      await store.deleteItemAsync(l.youtube);
       }
       await store.deleteItemAsync(MICROFONO);
       await store.deleteItemAsync(INDICE);

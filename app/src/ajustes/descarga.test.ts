@@ -5,6 +5,7 @@ import {
   avisarCambioDeAjustes,
   CONSULTA_AJUSTES,
   CONSULTA_CLAVE,
+  CONSULTA_YOUTUBE,
   crearTareaAjustes,
   normalizarFilaAjustes,
   normalizarFilaClave,
@@ -16,6 +17,8 @@ import type { ParroquiaApp } from '../sesion/tipos';
 const PARROQUIA: ParroquiaApp = { id: 'p-1', slug: 'ciudad-arce', nombre: 'X' };
 const FILA_AJUSTES = { servidor: 'rtmps://p/', calidad_defecto: '1080p', estilo_final: 'claro', actualizado_en: '2026-11-14T10:00:00Z' };
 const FILA_CLAVE = { clave: 'FB-CLAVE-FALSA-1111', guardada_en: '2026-11-14T10:00:00Z' };
+const FILA_YT = { clave: 'YT-CLAVE-FALSA-3333', guardada_en: '2026-12-01T10:00:00Z' };
+const Y = { clave: 'YT-CLAVE-FALSA-3333', guardadaEn: '2026-12-01T10:00:00Z' };
 const P = { servidor: 'rtmps://p/', calidad: '1080p', estiloFinal: 'claro', actualizadoEn: '2026-11-14T10:00:00Z' };
 const K = { clave: 'FB-CLAVE-FALSA-1111', guardadaEn: '2026-11-14T10:00:00Z' };
 
@@ -27,6 +30,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const e of espias) {
     for (const llamada of e.mock.calls) expect(JSON.stringify(llamada)).not.toContain('FB-CLAVE');
+    for (const llamada of e.mock.calls) expect(JSON.stringify(llamada)).not.toContain('YT-CLAVE');
     e.mockRestore();
   }
 });
@@ -45,7 +49,7 @@ function almacenMemoria(): { a: AlmacenAjustes; mapa: Record<string, string> } {
   return { a, mapa };
 }
 
-type Filas = { ajustes_app: unknown[] | { error: string }; claves_transmision: unknown[] | { error: string } };
+type Filas = { ajustes_app: unknown[] | { error: string }; claves_transmision: unknown[] | { error: string }; claves_youtube?: unknown[] | { error: string } };
 
 function armar(filas: Filas, o: { alPedir?: () => void } = {}) {
   const estado = { enVivo: false, sigueElegida: true };
@@ -54,7 +58,7 @@ function armar(filas: Filas, o: { alPedir?: () => void } = {}) {
     seleccionar: jest.fn(async (_s: unknown, tabla: string, consulta: Record<string, string>) => {
       pedidos.push([tabla, { ...consulta }]);
       o.alPedir?.();
-      const f = filas[tabla as keyof Filas];
+      const f = filas[tabla as keyof Filas] ?? [];
       if (!Array.isArray(f)) return { ok: false, error: { tipo: f.error } };
       return { ok: true, valor: f };
     }),
@@ -90,12 +94,13 @@ describe('normalizar', () => {
 });
 
 describe('la tarea «ajustes-app»', () => {
-  it('pide las dos tablas de la parroquia', async () => {
+  it('pide las tres tablas de la parroquia', async () => {
     const t = armar({ ajustes_app: [FILA_AJUSTES], claves_transmision: [FILA_CLAVE] });
     await t.tarea(t.contexto);
     expect(t.pedidos).toEqual([
       ['ajustes_app', CONSULTA_AJUSTES('p-1')],
       ['claves_transmision', CONSULTA_CLAVE('p-1')],
+      ['claves_youtube', CONSULTA_YOUTUBE('p-1')],
     ]);
     expect(CONSULTA_AJUSTES('p-1')).toEqual({ select: 'servidor,calidad_defecto,estilo_final,actualizado_en', parroquia_id: 'eq.p-1' });
     expect(CONSULTA_CLAVE('p-1')).toEqual({ select: 'clave,guardada_en', parroquia_id: 'eq.p-1' });
@@ -134,6 +139,79 @@ describe('la tarea «ajustes-app»', () => {
     expect(error).toEqual(new Error('ajustes-app: lectura'));
     expect(String((error as Error).message)).not.toContain('FB-CLAVE');
     expect(Object.keys(t.mapa)).toEqual([]);
+  });
+});
+
+describe('la clave de YouTube', () => {
+  const base = { ajustes_app: [], claves_transmision: [] };
+  it('la consulta pide clave y guardada_en de la parroquia, y va tercera', async () => {
+    expect(CONSULTA_YOUTUBE('p-1')).toEqual({ select: 'clave,guardada_en', parroquia_id: 'eq.p-1' });
+    const t = armar({ ...base, claves_youtube: [FILA_YT] });
+    await t.tarea(t.contexto);
+    expect(t.pedidos.map((p) => p[0])).toEqual(['ajustes_app', 'claves_transmision', 'claves_youtube']);
+    expect(t.pedidos[2][1]).toEqual(CONSULTA_YOUTUBE('p-1'));
+  });
+  it('con una fila llama a guardarYoutube con { clave, guardadaEn } y avisa', async () => {
+    const t = armar({ ...base, claves_youtube: [FILA_YT] });
+    const g = jest.spyOn(t.a, 'guardarYoutube');
+    await t.tarea(t.contexto);
+    expect(g).toHaveBeenCalledWith('ciudad-arce', Y);
+    expect((await t.a.leer('ciudad-arce')).youtube).toEqual(Y);
+    expect(t.avisos).toEqual(['ciudad-arce']);
+  });
+  it('sin fila llama con null y avisa si había clave', async () => {
+    const t = armar({ ...base, claves_youtube: [] });
+    await t.a.guardarYoutube('ciudad-arce', Y);
+    const g = jest.spyOn(t.a, 'guardarYoutube');
+    await t.tarea(t.contexto);
+    expect(g).toHaveBeenCalledWith('ciudad-arce', null);
+    expect((await t.a.leer('ciudad-arce')).youtube).toBeNull();
+    expect(t.avisos).toEqual(['ciudad-arce']);
+  });
+  it('si la fila no cambió, no llama ni avisa', async () => {
+    const t = armar({ ...base, claves_youtube: [FILA_YT] });
+    await t.a.guardarYoutube('ciudad-arce', Y);
+    const g = jest.spyOn(t.a, 'guardarYoutube');
+    await t.tarea(t.contexto);
+    expect(g).not.toHaveBeenCalled();
+    expect(t.avisos).toEqual([]);
+  });
+  it('una fila inválida deja la de antes', async () => {
+    const t = armar({ ...base, claves_youtube: [{ ...FILA_YT, clave: 'YT CLAVE' }] });
+    await t.a.guardarYoutube('ciudad-arce', Y);
+    await t.tarea(t.contexto);
+    expect((await t.a.leer('ciudad-arce')).youtube).toEqual(Y);
+    expect(t.avisos).toEqual([]);
+  });
+  it('si cambia solo la de YouTube, no reescribe lo de Facebook', async () => {
+    const t = armar({ ajustes_app: [FILA_AJUSTES], claves_transmision: [FILA_CLAVE], claves_youtube: [FILA_YT] });
+    await t.a.guardarDeParroquia('ciudad-arce', P as never, K);
+    const g = jest.spyOn(t.a, 'guardarDeParroquia');
+    await t.tarea(t.contexto);
+    expect(g).not.toHaveBeenCalled();
+    expect(t.avisos).toEqual(['ciudad-arce']);
+  });
+  it('si la lectura falla lanza sin la clave en el mensaje y no escribe nada', async () => {
+    const t = armar({ ...base, claves_youtube: { error: 'sin-conexion' } });
+    let error: unknown;
+    await t.tarea(t.contexto).catch((e) => (error = e));
+    expect(error).toEqual(new Error('ajustes-app: lectura'));
+    expect(String((error as Error).message)).not.toContain('YT-CLAVE');
+    expect(Object.keys(t.mapa)).toEqual([]);
+  });
+  it('en vivo no lee nada, tampoco la de YouTube', async () => {
+    const t = armar({ ...base, claves_youtube: [FILA_YT] });
+    t.estado.enVivo = true;
+    await t.tarea(t.contexto);
+    expect(t.pedidos).toEqual([]);
+  });
+  it('sale al aire mientras se pide la de YouTube: no escribe ni avisa', async () => {
+    const ref: { e?: { enVivo: boolean } } = {};
+    const t = armar({ ...base, claves_youtube: [FILA_YT] }, { alPedir: () => ref.e && (ref.e.enVivo = true) });
+    ref.e = t.estado;
+    await t.tarea(t.contexto);
+    expect(Object.keys(t.mapa)).toEqual([]);
+    expect(t.avisos).toEqual([]);
   });
 });
 
