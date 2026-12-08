@@ -66,3 +66,22 @@ describe('leerAjustesDe', () => {
     await expect(leerAjustesDe({ id: 'p-1', slug: 'san-a', nombre: 'A' })).rejects.toBeDefined();
   });
 });
+
+describe('youtube por parroquia', () => {
+  const Y: ClaveDeParroquia = { clave: 'YT-CLAVE-FALSA-3333', guardadaEn: '2026-12-01T10:00:00Z' };
+  it('sin clave de YouTube no hay', async () => {
+    expect(await ap.leerYoutube('san-a')).toEqual({ hay: false, encendido: false, url: '' });
+  });
+  it('apagar guarda en el celular, sin tocar los otros campos, y solo en esa parroquia', async () => {
+    await almacenAjustes.guardarYoutube('san-a', Y);
+    await almacenAjustes.guardarCelular('san-a', { calidad: '720p' });
+    expect((await ap.leerYoutube('san-a')).encendido).toBe(true);
+    await ap.ponerYoutube('san-a', false);
+    const r = await ap.leerYoutube('san-a');
+    expect(r).toEqual({ hay: true, encendido: false, url: '' });
+    expect((await almacenAjustes.leer('san-a')).celular).toEqual({ calidad: '720p', youtube: false });
+    expect(mapa[llavesDe('san-b').celular]).toBeUndefined();
+    await ap.ponerYoutube('san-a', true);
+    expect((await ap.leerYoutube('san-a')).url).toBe('rtmps://a.rtmps.youtube.com/live2/YT-CLAVE-FALSA-3333');
+  });
+});

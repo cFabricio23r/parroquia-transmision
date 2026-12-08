@@ -81,6 +81,7 @@ function leerCelular(x: unknown): AjustesCelular {
   }
   const t = transicionValida(x.transicion);
   if (t) c.transicion = t;
+  if (typeof x.youtube === 'boolean') c.youtube = x.youtube;
   return c;
 }
 

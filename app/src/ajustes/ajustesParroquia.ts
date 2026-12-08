@@ -11,6 +11,7 @@ import {
   type Transicion,
   volverALaParroquia,
 } from './origen';
+import { AjustesYoutube, ajustesYoutube } from './youtube';
 import type { ParroquiaApp } from '../sesion/tipos';
 
 export interface AjustesParroquiaApp {
@@ -21,6 +22,9 @@ export interface AjustesParroquiaApp {
   cambiarMicrofono(slug: string, m: Microfono): Promise<AjustesEfectivos>;
   /** null: la de la parroquia. */
   cambiarTransicion(slug: string, t: Transicion | null): Promise<AjustesEfectivos>;
+  leerYoutube(slug: string): Promise<AjustesYoutube>;
+  /** Guarda en celular_v1 si este celular sale también a YouTube. */
+  ponerYoutube(slug: string, encendido: boolean): Promise<void>;
 }
 
 export function crearAjustesParroquia(a: AlmacenAjustes): AjustesParroquiaApp {
@@ -57,6 +61,14 @@ export function crearAjustesParroquia(a: AlmacenAjustes): AjustesParroquiaApp {
       const c = elegirTransicion(g.celular, t);
       await a.guardarCelular(slug, c);
       return resolverAjustes(g.parroquia, g.clave, c, g.microfono);
+    },
+    async leerYoutube(slug) {
+      const g = await a.leer(slug);
+      return ajustesYoutube({ youtube: g.youtube, celular: g.celular });
+    },
+    async ponerYoutube(slug, encendido) {
+      const g = await a.leer(slug);
+      await a.guardarCelular(slug, { ...g.celular, youtube: encendido });
     },
   };
 }

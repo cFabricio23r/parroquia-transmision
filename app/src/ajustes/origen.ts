@@ -40,6 +40,8 @@ export interface AjustesCelular {
   calidad?: Calidad;
   claveParroquiaVista?: string | null;
   transicion?: Transicion;
+  /** false: este celular no sale a YouTube. Sin valor: sale si la parroquia tiene clave. */
+  youtube?: boolean;
 }
 export interface AjustesEfectivos {
   ajustes: Ajustes;
