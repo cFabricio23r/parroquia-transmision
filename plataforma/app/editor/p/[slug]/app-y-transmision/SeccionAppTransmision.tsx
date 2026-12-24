@@ -449,7 +449,7 @@ export function SeccionAppTransmision({
               id="app-servidor"
               etiqueta="Servidor"
               placeholder="rtmps://…"
-              ayuda="Lo muestra Facebook y empieza con rtmps://. Si lo dejas vacío, cada celular pone el suyo."
+              ayuda="Lo muestra Facebook y empieza con rtmps://. Hace falta junto con la clave."
               error={errores.servidor}
               value={servidor}
               spellCheck={false}
@@ -518,6 +518,12 @@ export function SeccionAppTransmision({
                   </Boton>
                 </div>
               </>
+            )}
+            {guardadaEn && !guardados.servidor && (
+              <Caja tono="aviso" rol="status">
+                Falta el servidor: con la clave sola, la app puede no dejar iniciar la transmisión. Copia el que muestra Facebook junto a la clave y toca
+                Guardar.
+              </Caja>
             )}
             {errorGeneralClave && (
               <Caja tono="error" rol="alert">

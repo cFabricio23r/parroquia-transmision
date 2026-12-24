@@ -96,9 +96,9 @@ describe('AntesDeIniciar: la fila de Facebook', () => {
     expect(onAjustes).toHaveBeenCalledTimes(1);
   });
 
-  it('con clave pero sin servidor dice que falta el servidor, no la clave', async () => {
+  it('con clave y un servidor mal escrito pide revisar el servidor, no la clave', async () => {
     const { texto, tocar, onAjustes } = await mostrar({ claveLista: false, faltaServidor: true });
-    expect(texto).toContain('Falta el servidor de Facebook');
+    expect(texto).toContain('Revisa el servidor de Facebook');
     expect(texto).not.toContain('Falta la clave de Facebook');
     tocar(/^Abrir Ajustes$/);
     expect(onAjustes).toHaveBeenCalledTimes(1);

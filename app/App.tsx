@@ -246,7 +246,7 @@ export default function App(p: {
   const [confirmar, setConfirmar] = useState(false);
   const [vista, setVista] = useState<EstadoVista>('preparando');
   const [claveLista, setClaveLista] = useState<boolean | null>(null);
-  // Con la clave bien, lo que falta es el servidor: la pantalla no tiene que decir que falta la clave.
+  // Con la clave bien, lo que está mal es el servidor: la pantalla no tiene que decir que falta la clave.
   const [faltaServidor, setFaltaServidor] = useState(false);
   // YouTube (Tarea 8): si la parroquia dejó clave (`hay`) y si este celular la usa (`encendido`).
   const [ajusteYoutube, setAjusteYoutube] = useState<{ hay: boolean; encendido: boolean } | null>(null);

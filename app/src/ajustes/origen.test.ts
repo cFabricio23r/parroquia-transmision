@@ -1,5 +1,5 @@
 // Pruebas de la regla del ajuste que manda. Las claves son falsas, solo para pruebas.
-import { AJUSTES_INICIALES } from './ajustes';
+import { AJUSTES_INICIALES, validar } from './ajustes';
 import {
   AjustesCelular,
   AjustesDeParroquia,
@@ -9,6 +9,7 @@ import {
   Origen,
   resolverAjustes,
   seguirConLaDelCelular,
+  SERVIDOR_FACEBOOK,
   TEXTOS_AJUSTES,
   textoOrigen,
   volverALaParroquia,
@@ -27,7 +28,7 @@ describe('resolverAjustes', () => {
   });
   it('sin parroquia ni celular, los valores de la app', () => {
     const e = resolverAjustes(null, null, {}, 'externo');
-    expect(e.ajustes).toEqual({ ...AJUSTES_INICIALES, microfono: 'externo' });
+    expect(e.ajustes).toEqual({ ...AJUSTES_INICIALES, servidor: SERVIDOR_FACEBOOK, microfono: 'externo' });
     expect(e.origen).toEqual({ servidor: 'app', clave: 'app', calidad: 'app', estiloFinal: 'app', microfono: 'celular' });
   });
   it('lo del celular manda, salvo la pantalla final', () => {
@@ -37,9 +38,10 @@ describe('resolverAjustes', () => {
     expect(e.origen).toMatchObject({ servidor: 'celular', clave: 'celular', calidad: 'celular', estiloFinal: 'parroquia' });
     expect(e.claveNueva).toBe(false);
   });
-  it('servidor null de la parroquia: vacío y de la app', () => {
+  it('servidor null de la parroquia: el de Facebook, para que la clave sola alcance', () => {
     const e = resolverAjustes({ ...P, servidor: null }, K, {}, 'celular');
-    expect(e.ajustes.servidor).toBe('');
+    expect(e.ajustes.servidor).toBe('rtmps://live-api-s.facebook.com:443/rtmp/');
+    expect(validar(e.ajustes)).toEqual({ ok: true });
     expect(e.origen.servidor).toBe('app');
     expect(e.deParroquia.servidor).toBe(false);
   });
@@ -48,6 +50,16 @@ describe('resolverAjustes', () => {
     const e = resolverAjustes(P, K, c, 'celular');
     expect(e.ajustes.estiloFinal).toBe('claro');
     expect(e.origen.estiloFinal).toBe('parroquia');
+  });
+});
+
+describe('servidor de Facebook por defecto', () => {
+  it('escribirlo en el celular no lo deja fijo: el que ponga después la parroquia manda', () => {
+    expect(aplicarCambioCelular({}, null, null, 'servidor', SERVIDOR_FACEBOOK)).toEqual({});
+    expect(aplicarCambioCelular({}, { ...P, servidor: null }, K, 'servidor', SERVIDOR_FACEBOOK)).toEqual({});
+  });
+  it('si la parroquia tiene otro, escribirlo en el celular sí es un cambio', () => {
+    expect(aplicarCambioCelular({}, P, K, 'servidor', SERVIDOR_FACEBOOK)).toEqual({ servidor: SERVIDOR_FACEBOOK });
   });
 });
 
@@ -138,7 +150,7 @@ describe('textoOrigen', () => {
     expect(textoOrigen('servidor', 'parroquia', true)).toEqual({ texto: 'Viene de la parroquia', volver: false });
     expect(textoOrigen('calidad', 'celular', true)).toEqual({ texto: 'Cambiado en este celular', volver: true });
     expect(textoOrigen('clave', 'celular', false)).toEqual({ texto: 'Solo en este celular', volver: false });
-    expect(textoOrigen('servidor', 'app', false)).toEqual({ texto: 'La parroquia no lo puso todavía', volver: false });
+    expect(textoOrigen('servidor', 'app', false)).toEqual({ texto: 'La parroquia no lo puso todavía: se usa el de Facebook.', volver: false });
     expect(textoOrigen('calidad', 'app', false)).toEqual({ texto: 'La parroquia no lo puso todavía', volver: false });
     expect(textoOrigen('clave', 'app', false)).toEqual({
       texto: 'La parroquia no tiene clave guardada. Pégala aquí: queda solo en este celular.',
