@@ -81,3 +81,24 @@ describe('App y transmisión: tarjeta «Clave de YouTube»', () => {
     expect(parte).toContain('Quitar');
   });
 });
+
+describe('App y transmisión: clave guardada sin servidor', () => {
+  const con = (servidor: string | null, clave: { guardadaEn: string } | null) =>
+    renderToStaticMarkup(
+      <SeccionAppTransmision
+        inicial={{ ajustes: { servidor, calidadDefecto: '720p', estiloFinal: 'azul' }, clave } as never}
+      />,
+    );
+  const CLAVE = { guardadaEn: '2026-12-08T15:00:00Z' };
+
+  it('avisa que falta el servidor', () => {
+    const h = con(null, CLAVE);
+    expect(h).toContain('Falta el servidor');
+    expect(h.indexOf('Falta el servidor')).toBeLessThan(h.indexOf('id="apt-youtube"'));
+  });
+
+  it('no avisa con servidor, ni sin clave', () => {
+    expect(con('rtmps://live-api-s.facebook.com:443/rtmp/', CLAVE)).not.toContain('Falta el servidor');
+    expect(con(null, null)).not.toContain('Falta el servidor');
+  });
+});

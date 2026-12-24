@@ -449,7 +449,7 @@ export function SeccionAppTransmision({
               id="app-servidor"
               etiqueta="Servidor"
               placeholder="rtmps://…"
-              ayuda="Lo muestra Facebook y empieza con rtmps://. Si lo dejas vacío, cada celular pone el suyo."
+              ayuda="Lo muestra Facebook y empieza con rtmps://. Hace falta junto con la clave."
               error={errores.servidor}
               value={servidor}
               spellCheck={false}
@@ -471,7 +471,7 @@ export function SeccionAppTransmision({
                   autoCapitalize="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  ayuda="Cópiala de Facebook › Herramientas de video en vivo. Se pega una vez y no se vuelve a mostrar."
+                  ayuda="Cópiala de Facebook › Herramientas de video en vivo, con la clave persistente activada: sin eso puede servir para una sola transmisión. Se pega una vez y no se vuelve a mostrar."
                   error={errorClave}
                   value={clave}
                   onChange={(e) => {
@@ -518,6 +518,12 @@ export function SeccionAppTransmision({
                   </Boton>
                 </div>
               </>
+            )}
+            {guardadaEn && !guardados.servidor && (
+              <Caja tono="aviso" rol="status">
+                Falta el servidor: con la clave sola, la app puede no dejar iniciar la transmisión. Copia el que muestra Facebook junto a la clave y toca
+                Guardar.
+              </Caja>
             )}
             {errorGeneralClave && (
               <Caja tono="error" rol="alert">

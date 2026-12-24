@@ -246,6 +246,8 @@ export default function App(p: {
   const [confirmar, setConfirmar] = useState(false);
   const [vista, setVista] = useState<EstadoVista>('preparando');
   const [claveLista, setClaveLista] = useState<boolean | null>(null);
+  // Con la clave bien, lo que está mal es el servidor: la pantalla no tiene que decir que falta la clave.
+  const [faltaServidor, setFaltaServidor] = useState(false);
   // YouTube (Tarea 8): si la parroquia dejó clave (`hay`) y si este celular la usa (`encendido`).
   const [ajusteYoutube, setAjusteYoutube] = useState<{ hay: boolean; encendido: boolean } | null>(null);
   const leerAjusteYoutube = useCallback(async (s: string) => {
@@ -263,7 +265,7 @@ export default function App(p: {
     },
     [leerAjusteYoutube],
   );
-  // La parroquia cambió su clave y este celular tiene la suya (plan 3c, Decisión 3).
+  // La parroquia cambió su clave y este celular tenía la suya: se usa la nueva y se avisa.
   const [claveNueva, setClaveNueva] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [avisoEscena, setAvisoEscena] = useState<string | null>(null);
@@ -683,7 +685,9 @@ export default function App(p: {
       // Estilo de la escena Producción (Tarea 9d). Si ya está cargada, el nativo la recarga.
       fijarEstiloFinal(a.estiloFinal).catch(() => undefined);
       fijarTransicion(e.transicion ?? null).catch(() => undefined);
-      setClaveLista(validar(a).ok);
+      const v = validar(a);
+      setClaveLista(v.ok);
+      setFaltaServidor(!v.ok && v.campo === 'servidor');
       void leerAjusteYoutube(slugRef.current);
       setCalidad(a.calidad);
       const firma = `${a.calidad}|${a.microfono}`;
@@ -718,7 +722,9 @@ export default function App(p: {
       const a = e.ajustes;
       fijarEstiloFinal(a.estiloFinal).catch(() => undefined);
       fijarTransicion(e.transicion ?? null).catch(() => undefined);
-      setClaveLista(validar(a).ok);
+      const v = validar(a);
+      setClaveLista(v.ok);
+      setFaltaServidor(!v.ok && v.campo === 'servidor');
       void leerAjusteYoutube(slug);
       setCalidad(a.calidad);
       setClaveNueva(e.claveNueva);
@@ -1212,6 +1218,7 @@ export default function App(p: {
               <AntesDeIniciar
                 vista={vista}
                 claveLista={claveLista}
+                faltaServidor={faltaServidor}
                 claveNueva={claveNueva}
                 mensaje={empezando ? mensajeVivo : mensajeAntes}
                 terminada={estado.fase === 'terminado'}

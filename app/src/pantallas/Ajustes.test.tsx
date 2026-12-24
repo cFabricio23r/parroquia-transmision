@@ -69,6 +69,17 @@ async function mostrar(x: AjustesEfectivos | Error = base, cuenta: DatosCuenta =
 
 beforeEach(() => jest.clearAllMocks());
 
+describe('Ajustes: el autocompletado de Android', () => {
+  it('no puede llenar la clave ni el servidor', async () => {
+    const { raiz } = await mostrar();
+    for (const l of ['Clave de transmisión de la página', 'Servidor']) {
+      const campo = raiz.container.queryAll((i: TestInstance) => i.props.accessibilityLabel === l)[0];
+      expect(campo.props.importantForAutofill).toBe('no');
+      expect(campo.props.autoComplete).toBe('off');
+    }
+  });
+});
+
 describe('Ajustes', () => {
   it('muestra las secciones y no dice YouTube', async () => {
     const { textos } = await mostrar();

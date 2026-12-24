@@ -21,7 +21,9 @@ interface Props {
   vista: EstadoVista;
   /** null mientras se leen los Ajustes. */
   claveLista: boolean | null;
-  /** La parroquia cambió su clave y este celular usa la suya (plan 3c). */
+  /** La clave está bien y lo que está mal es el servidor. */
+  faltaServidor?: boolean;
+  /** La parroquia cambió su clave y este celular tenía la suya: se usa la nueva. */
   claveNueva?: boolean;
   /** Mensaje del último corte o error (en español, sin datos de la clave). */
   mensaje: string | null;
@@ -200,7 +202,7 @@ export default function AntesDeIniciar(p: Props) {
     });
   }
   if (p.claveLista === false) {
-    filas.push({ icono: 'lock', titulo: 'Clave de Facebook', detalle: 'Falta la clave de Facebook', estado: 'aviso', boton: abrirAjustes });
+    filas.push({ icono: 'lock', titulo: p.faltaServidor ? 'Servidor de Facebook' : 'Clave de Facebook', detalle: p.faltaServidor ? 'Revisa el servidor de Facebook' : 'Falta la clave de Facebook', estado: 'aviso', boton: abrirAjustes });
   } else if (!p.tira) {
     filas.push({
       icono: 'facebook',
@@ -210,7 +212,7 @@ export default function AntesDeIniciar(p: Props) {
     });
   }
   if (p.claveNueva) {
-    filas.push({ icono: 'lock', titulo: TEXTOS_AJUSTES.claveNuevaCorta, detalle: 'Elige cuál usar en Ajustes', estado: 'aviso', boton: abrirAjustes });
+    filas.push({ icono: 'lock', titulo: TEXTOS_AJUSTES.claveNuevaCorta, detalle: 'Se usa la nueva; en Ajustes puedes volver a la de este celular', estado: 'aviso', boton: abrirAjustes });
   }
   if (p.youtube) {
     filas.push({

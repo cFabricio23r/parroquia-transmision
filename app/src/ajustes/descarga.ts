@@ -61,29 +61,32 @@ export function crearTareaAjustes(d: DepsDescargaAjustes): TareaSincronizar {
     const clave = await c.sesion.conSesion((s) => c.cliente.seleccionar<unknown>(s, 'claves_transmision', CONSULTA_CLAVE(id)));
     if (!clave.ok) throw new Error('ajustes-app: lectura');
     const youtube = await c.sesion.conSesion((s) => c.cliente.seleccionar<unknown>(s, 'claves_youtube', CONSULTA_YOUTUBE(id)));
-    if (!youtube.ok) throw new Error('ajustes-app: lectura');
     if (c.enVivo() || !c.sigueElegida()) return;
     const antes = await d.almacen.leer(slug);
     // Sin fila: la parroquia no puso nada (o quitó la clave). Una fila inválida deja lo de antes.
     const filaA = ajustes.valor[0];
     const filaK = clave.valor[0];
-    const filaY = youtube.valor[0];
     const parroquia = filaA === undefined ? null : normalizarFilaAjustes(filaA) ?? antes.parroquia;
     const nueva = filaK === undefined ? null : normalizarFilaClave(filaK) ?? antes.clave;
-    const nuevaYoutube = filaY === undefined ? null : normalizarFilaClave(filaY) ?? antes.youtube;
+    // Si no se pudo leer la de YouTube, queda la de antes: no frena la clave de Facebook recién bajada.
+    let nuevaYoutube = antes.youtube;
+    if (youtube.ok) {
+      const filaY = youtube.valor[0];
+      nuevaYoutube = filaY === undefined ? null : normalizarFilaClave(filaY) ?? antes.youtube;
+    }
     if (c.enVivo() || !c.sigueElegida()) return;
     const cambio =
       JSON.stringify({ parroquia: antes.parroquia, clave: antes.clave }) !== JSON.stringify({ parroquia, clave: nueva });
     // La de YouTube se compara aparte: si solo ella cambió, no se reescribe lo de Facebook.
     const cambioYoutube = JSON.stringify(antes.youtube) !== JSON.stringify(nuevaYoutube);
-    if (!cambio && !cambioYoutube) return;
     if (cambio) await d.almacen.guardarDeParroquia(slug, parroquia, nueva);
     if (cambioYoutube) await d.almacen.guardarYoutube(slug, nuevaYoutube);
-    d.avisar(slug);
+    if (cambio || cambioYoutube) d.avisar(slug);
+    if (!youtube.ok) throw new Error('ajustes-app: lectura');
   };
 }
 
-/** Registra la tarea 'ajustes-app' (después de 'paginas') y la limpieza 'ajustes'. */
+/** Registra la tarea 'ajustes-app' (antes de 'paginas', que baja imágenes y puede tardar) y la limpieza 'ajustes'. */
 export function registrarAjustes(s: Sincronizador, l: Limpiezas, d: DepsDescargaAjustes): void {
   s.registrarTarea('ajustes-app', ['abrir', 'antes-de-iniciar'], crearTareaAjustes(d));
   l.registrar('ajustes', (a) => (a.tipo === 'parroquia' ? d.almacen.borrarParroquia(a.parroquia.slug) : d.almacen.borrarTodo()));
