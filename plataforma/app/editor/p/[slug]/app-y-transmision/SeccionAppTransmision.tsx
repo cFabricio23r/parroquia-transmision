@@ -471,7 +471,7 @@ export function SeccionAppTransmision({
                   autoCapitalize="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  ayuda="Cópiala de Facebook › Herramientas de video en vivo. Se pega una vez y no se vuelve a mostrar."
+                  ayuda="Cópiala de Facebook › Herramientas de video en vivo, con la clave persistente activada: sin eso puede servir para una sola transmisión. Se pega una vez y no se vuelve a mostrar."
                   error={errorClave}
                   value={clave}
                   onChange={(e) => {

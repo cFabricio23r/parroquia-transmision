@@ -21,6 +21,8 @@ interface Props {
   vista: EstadoVista;
   /** null mientras se leen los Ajustes. */
   claveLista: boolean | null;
+  /** La clave está bien y lo que falta (o está mal) es el servidor. */
+  faltaServidor?: boolean;
   /** La parroquia cambió su clave y este celular usa la suya (plan 3c). */
   claveNueva?: boolean;
   /** Mensaje del último corte o error (en español, sin datos de la clave). */
@@ -200,7 +202,7 @@ export default function AntesDeIniciar(p: Props) {
     });
   }
   if (p.claveLista === false) {
-    filas.push({ icono: 'lock', titulo: 'Clave de Facebook', detalle: 'Falta la clave de Facebook', estado: 'aviso', boton: abrirAjustes });
+    filas.push({ icono: 'lock', titulo: p.faltaServidor ? 'Servidor de Facebook' : 'Clave de Facebook', detalle: p.faltaServidor ? 'Falta el servidor de Facebook' : 'Falta la clave de Facebook', estado: 'aviso', boton: abrirAjustes });
   } else if (!p.tira) {
     filas.push({
       icono: 'facebook',

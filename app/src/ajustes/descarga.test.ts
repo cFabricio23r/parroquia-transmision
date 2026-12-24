@@ -285,3 +285,24 @@ describe('registrar', () => {
     expect(vistos).toEqual(['ciudad-arce']);
   });
 });
+
+describe('una falla ajena no deja al celular con la clave de Facebook vieja', () => {
+  it('si no se puede leer la de YouTube, la de Facebook se guarda igual, avisa y la tarea queda como fallida', async () => {
+    const t = armar({ ajustes_app: [FILA_AJUSTES], claves_transmision: [FILA_CLAVE], claves_youtube: { error: 'sin-conexion' } });
+    await t.a.guardarYoutube('ciudad-arce', Y);
+    await expect(t.tarea(t.contexto)).rejects.toThrow('ajustes-app: lectura');
+    const g = await t.a.leer('ciudad-arce');
+    expect(g.clave).toEqual(K);
+    expect(g.youtube).toEqual(Y);
+    expect(t.avisos).toEqual(['ciudad-arce']);
+  });
+});
+
+describe('el orden de las tareas de la app', () => {
+  it('Raiz registra «ajustes-app» antes que «paginas»: la clave no espera a las imágenes', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const raiz: string = require('fs').readFileSync(require('path').join(__dirname, '../Raiz.tsx'), 'utf8');
+    expect(raiz.indexOf('registrarAjustes(sincronizador')).toBeGreaterThan(-1);
+    expect(raiz.indexOf('registrarAjustes(sincronizador')).toBeLessThan(raiz.indexOf('registrarCopias(sincronizador'));
+  });
+});
