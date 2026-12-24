@@ -62,6 +62,20 @@ describe('claveNueva', () => {
   it('la parroquia la reemplazó: true', () => {
     expect(resolverAjustes(P, { ...K, guardadaEn: '2026-11-15T10:00:00Z' }, propia(K.guardadaEn), 'celular').claveNueva).toBe(true);
   });
+  it('manda la nueva de la parroquia, sin borrar la del celular, hasta que se elija seguir con esa', () => {
+    const c = propia('2026-11-01T10:00:00Z');
+    const e = resolverAjustes(P, K, c, 'celular');
+    expect(e.ajustes.clave).toBe(K.clave);
+    expect(e.origen.clave).toBe('parroquia');
+    expect(e.claveNueva).toBe(true);
+    const seguir = resolverAjustes(P, K, seguirConLaDelCelular(c, K), 'celular');
+    expect(seguir.ajustes.clave).toBe('FB-CLAVE-FALSA-2222');
+    expect(seguir.origen.clave).toBe('celular');
+  });
+  it('la que se pega en el celular después de bajar la nueva manda', () => {
+    const c = aplicarCambioCelular(propia(null), P, K, 'clave', 'FB-CLAVE-FALSA-4444');
+    expect(resolverAjustes(P, K, c, 'celular').ajustes.clave).toBe('FB-CLAVE-FALSA-4444');
+  });
   it('la parroquia la quitó: false', () => {
     expect(resolverAjustes(P, null, propia(K.guardadaEn), 'celular').claveNueva).toBe(false);
   });

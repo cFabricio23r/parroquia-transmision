@@ -265,7 +265,7 @@ export default function App(p: {
     },
     [leerAjusteYoutube],
   );
-  // La parroquia cambió su clave y este celular tiene la suya (plan 3c, Decisión 3).
+  // La parroquia cambió su clave y este celular tenía la suya: se usa la nueva y se avisa.
   const [claveNueva, setClaveNueva] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [avisoEscena, setAvisoEscena] = useState<string | null>(null);

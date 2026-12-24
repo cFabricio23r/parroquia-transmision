@@ -530,7 +530,7 @@ export default function Ajustes({ slug, onVolver, conPatrono = true, onTransicio
                   <Boton variante="primario" texto={TEXTOS_AJUSTES.usarParroquia} onPress={() => volver('clave')} />
                   <Boton
                     texto={TEXTOS_AJUSTES.seguirCelular}
-                    onPress={() => aplicar(() => ajustesParroquia.seguirConLaDelCelular(slug))}
+                    onPress={() => aplicar(() => ajustesParroquia.seguirConLaDelCelular(slug), mostrar)}
                   />
                 </View>
               ) : null}

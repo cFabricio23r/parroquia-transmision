@@ -71,20 +71,24 @@ export function resolverAjustes(
 ): AjustesEfectivos {
   const servidorP = p && p.servidor ? p.servidor : null;
   const servidor = c.servidor ? c.servidor : servidorP ?? AJUSTES_INICIALES.servidor;
-  const clave = c.clave ? c.clave : k ? k.clave : AJUSTES_INICIALES.clave;
+  // Una clave de la parroquia que este celular no había visto manda sobre la pegada aquí, que puede estar vencida.
+  // La del celular no se borra: «Seguir con la de este celular» la vuelve a poner.
+  const claveNueva = Boolean(c.clave) && k !== null && k.guardadaEn !== c.claveParroquiaVista;
+  const claveCelular = claveNueva ? undefined : c.clave;
+  const clave = claveCelular ? claveCelular : k ? k.clave : AJUSTES_INICIALES.clave;
   const calidad = c.calidad ? c.calidad : p ? p.calidad : AJUSTES_INICIALES.calidad;
   const estiloFinal = p ? p.estiloFinal : AJUSTES_INICIALES.estiloFinal;
   return {
     ajustes: { servidor, clave, calidad, microfono, estiloFinal },
     origen: {
       servidor: c.servidor ? 'celular' : servidorP ? 'parroquia' : 'app',
-      clave: c.clave ? 'celular' : k ? 'parroquia' : 'app',
+      clave: claveCelular ? 'celular' : k ? 'parroquia' : 'app',
       calidad: c.calidad ? 'celular' : p ? 'parroquia' : 'app',
       estiloFinal: p ? 'parroquia' : 'app',
       microfono: 'celular',
     },
     deParroquia: { servidor: servidorP !== null, clave: k !== null, calidad: p !== null },
-    claveNueva: Boolean(c.clave) && k !== null && k.guardadaEn !== c.claveParroquiaVista,
+    claveNueva,
     ...(c.transicion ? { transicion: c.transicion } : {}),
   };
 }
