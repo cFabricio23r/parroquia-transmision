@@ -2,7 +2,7 @@
 // `DRIVE_APP` y los QR ya impresos siguen sirviendo. Cada APK nueva se sube a Drive como nueva versión del mismo archivo.
 export const RUTA_APP = '/app';
 export const URL_APP = 'https://envivo.parroquiaciudadarce.org/app';
-export const DRIVE_APP = 'https://drive.google.com/file/d/1nnNnZ7gUDpB2BzzLY9o6IUg21sAL7m02/view?usp=sharing';
+export const DRIVE_APP = 'https://drive.google.com/file/d/1LGNMB4FIcf0BUGpAWaZ3L_B1ZqP41Eoj/view?usp=sharing';
 
 /** El QR de `URL_APP` (corrección M): el lado en módulos, con su margen de 4, y el trazo. Si cambia `URL_APP`, se genera otra vez. */
 export const QR_LADO = 37;
