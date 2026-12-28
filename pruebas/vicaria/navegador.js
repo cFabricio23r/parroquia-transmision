@@ -3464,6 +3464,23 @@ async function casoTransicion() {
   igual(await p.evaluate(() => window.transicion.datos.version), 'logo', 'patrono sin imagen dibuja la del logo');
   igual(await p.evaluate(() => window.transicion.duracion), 3, 'y con la duración elegida');
   await ctx.close();
+
+  // En vivo sin copia guardada, la app responde 503 a config.json y 404 a las imágenes: el logo que ya se veía se queda
+  for (const version of ['logo', 'patrono']) {
+    ({ ctx, p } = await abrirT(CA, conBloques((c) => { c.transicion = { version, duracion: 2 }; })));
+    revisar(await p.evaluate(() => window.transicion.datos.logo !== null), version + ': antes del vivo se ve el logo');
+    await ctx.unroute(`**/${CA}/config.json`);
+    await ctx.route(`**/${CA}/config.json`, (r) => r.fulfill({ status: 503, body: '' }));
+    await ctx.route('**/medios/**', (r) => r.fulfill({ status: 404, body: '' }));
+    // el WebView puede volver a pedir una imagen que ya tenía: aquí, sin caché, la pide siempre
+    await (await ctx.newCDPSession(p)).send('Network.setCacheDisabled', { cacheDisabled: true });
+    const antes = await p.evaluateHandle(() => window.transicion.datos);
+    await p.evaluate(() => cargarParroquia());
+    await p.waitForFunction((d) => window.transicion.datos !== d, antes);
+    revisar(await p.evaluate(() => window.transicion.datos.logo !== null), version + ': el logo sigue cuando en vivo ya no se puede bajar');
+    igual(await p.evaluate(() => window.transicion.datos.version), version, version + ': y sigue la misma versión');
+    await ctx.close();
+  }
 }
 
 /* Modo app: sin animaciones sin fin (el teléfono las paga en batería y calor); OBS (sin modo=app) queda igual. */
