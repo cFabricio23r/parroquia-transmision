@@ -47,14 +47,18 @@ canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;display:block}
 
   function srcDe(im) { return im && typeof im.src === 'string' && im.src ? im.src : ''; }
   // Una imagen ya decodificada, o null si no hay o no carga (sin error en la consola).
+  // Las que cargaron se guardan: en vivo la app puede responder 404 al volver a pedirlas (config.json da 503 y la
+  // página se prepara otra vez), y el logo que ya se veía desaparecía. El nombre del archivo cambia con cada versión.
+  var cargadas = {};
   function cargarImagen(src) {
     if (!src) return Promise.resolve(null);
+    if (cargadas[src]) return Promise.resolve(cargadas[src]);
     var img = new Image();
     // El logo del borrador viene del almacenamiento de Supabase (otro origen): sin esto el canvas queda
     // contaminado y el editor no puede armar el video con sus cuadros.
     img.crossOrigin = 'anonymous';
     img.src = src;
-    return img.decode().then(function () { return img; }, function () { return null; });
+    return img.decode().then(function () { cargadas[src] = img; return img; }, function () { return null; });
   }
 
   function preparar(c) {

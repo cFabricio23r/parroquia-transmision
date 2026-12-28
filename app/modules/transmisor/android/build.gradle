@@ -36,3 +36,16 @@ android {
 dependencies {
   implementation 'com.github.pedroSG94.RootEncoder:library:2.8.1'
 }
+
+// Las pantallas de respaldo (assets/vicaria/) no están en git: las arma scripts/copiar-vicaria.js. Van en cada
+// compilación, también con gradlew directo. Sin ellas el APK compila igual, pero en vivo (Interceptor.kt, sin red)
+// Portada, Avisos, Comunión y las demás dan «Página web no disponible».
+def copiarVicaria = tasks.register('copiarVicaria', Exec) {
+  def manifiesto = file('src/main/assets/vicaria/manifiesto.json')
+  workingDir file('../../..')
+  commandLine 'node', 'scripts/copiar-vicaria.js'
+  doLast {
+    if (!manifiesto.isFile()) throw new GradleException("Faltan las pantallas de respaldo: ${manifiesto}")
+  }
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn copiarVicaria }

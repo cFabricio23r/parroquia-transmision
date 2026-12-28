@@ -76,7 +76,7 @@ Para probar mientras se programa (con Metro):
 cd app && npm install && npm run android
 ```
 
-`npm run android` copia antes las páginas de `vicaria/` a la app (`copiar-vicaria`).
+Cada compilación copia antes las páginas de `vicaria/` a la app (`copiar-vicaria`), también con `gradlew` directo.
 
 Para el APK que se usa en la misa (release, sin computadora):
 
