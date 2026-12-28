@@ -7,7 +7,7 @@ import { revisarSlug } from '../../lib/slug';
 describe('descarga de la app', () => {
   it('/app redirige a Drive sin quedar fija en los navegadores', async () => {
     expect(URL_APP).toBe('https://envivo.parroquiaciudadarce.org/app');
-    expect(DRIVE_APP).toBe('https://drive.google.com/file/d/1nnNnZ7gUDpB2BzzLY9o6IUg21sAL7m02/view?usp=sharing');
+    expect(DRIVE_APP).toBe('https://drive.google.com/file/d/1LGNMB4FIcf0BUGpAWaZ3L_B1ZqP41Eoj/view?usp=sharing');
     expect(await config.redirects!()).toEqual([{ source: RUTA_APP, destination: DRIVE_APP, permanent: false }]);
   });
   it('ninguna parroquia puede quedarse con esa dirección', () => {
