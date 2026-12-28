@@ -495,6 +495,9 @@ export default function Ajustes({ slug, onVolver, conPatrono = true, onTransicio
                 <TextInput
                   accessibilityLabel="Clave de transmisión de la página"
                   secureTextEntry
+                  // Sin autocompletado: Android pondría aquí una contraseña guardada y taparía la clave de la parroquia.
+                  importantForAutofill="no"
+                  autoComplete="off"
                   editable={editable}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -527,13 +530,15 @@ export default function Ajustes({ slug, onVolver, conPatrono = true, onTransicio
                   <Boton variante="primario" texto={TEXTOS_AJUSTES.usarParroquia} onPress={() => volver('clave')} />
                   <Boton
                     texto={TEXTOS_AJUSTES.seguirCelular}
-                    onPress={() => aplicar(() => ajustesParroquia.seguirConLaDelCelular(slug))}
+                    onPress={() => aplicar(() => ajustesParroquia.seguirConLaDelCelular(slug), mostrar)}
                   />
                 </View>
               ) : null}
               <Text style={st.etiqueta}>Servidor (lo muestra Facebook)</Text>
               <TextInput
                 accessibilityLabel="Servidor"
+                importantForAutofill="no"
+                autoComplete="off"
                 editable={editable}
                 placeholder="rtmps://…"
                 placeholderTextColor={t.suave}

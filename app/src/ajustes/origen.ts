@@ -53,6 +53,9 @@ export interface AjustesEfectivos {
   transicion?: Transicion;
 }
 
+/** El de Facebook Live, igual para todas las páginas: con la clave sola alcanza para transmitir. */
+export const SERVIDOR_FACEBOOK = 'rtmps://live-api-s.facebook.com:443/rtmp/';
+
 export const TEXTOS_AJUSTES = {
   cabecera: 'Algunos vienen de la parroquia',
   volver: 'Volver a la de la parroquia',
@@ -70,21 +73,25 @@ export function resolverAjustes(
   microfono: Microfono,
 ): AjustesEfectivos {
   const servidorP = p && p.servidor ? p.servidor : null;
-  const servidor = c.servidor ? c.servidor : servidorP ?? AJUSTES_INICIALES.servidor;
-  const clave = c.clave ? c.clave : k ? k.clave : AJUSTES_INICIALES.clave;
+  const servidor = c.servidor ? c.servidor : servidorP ?? SERVIDOR_FACEBOOK;
+  // Una clave de la parroquia que este celular no había visto manda sobre la pegada aquí, que puede estar vencida.
+  // La del celular no se borra: «Seguir con la de este celular» la vuelve a poner.
+  const claveNueva = Boolean(c.clave) && k !== null && k.guardadaEn !== c.claveParroquiaVista;
+  const claveCelular = claveNueva ? undefined : c.clave;
+  const clave = claveCelular ? claveCelular : k ? k.clave : AJUSTES_INICIALES.clave;
   const calidad = c.calidad ? c.calidad : p ? p.calidad : AJUSTES_INICIALES.calidad;
   const estiloFinal = p ? p.estiloFinal : AJUSTES_INICIALES.estiloFinal;
   return {
     ajustes: { servidor, clave, calidad, microfono, estiloFinal },
     origen: {
       servidor: c.servidor ? 'celular' : servidorP ? 'parroquia' : 'app',
-      clave: c.clave ? 'celular' : k ? 'parroquia' : 'app',
+      clave: claveCelular ? 'celular' : k ? 'parroquia' : 'app',
       calidad: c.calidad ? 'celular' : p ? 'parroquia' : 'app',
       estiloFinal: p ? 'parroquia' : 'app',
       microfono: 'celular',
     },
     deParroquia: { servidor: servidorP !== null, clave: k !== null, calidad: p !== null },
-    claveNueva: Boolean(c.clave) && k !== null && k.guardadaEn !== c.claveParroquiaVista,
+    claveNueva,
     ...(c.transicion ? { transicion: c.transicion } : {}),
   };
 }
@@ -109,7 +116,7 @@ export function aplicarCambioCelular(
   }
   if (campo === 'servidor') {
     const v = valor.trim();
-    if (v === '' || (p && v === p.servidor)) return sin(c, 'servidor');
+    if (v === '' || v === (p?.servidor || SERVIDOR_FACEBOOK)) return sin(c, 'servidor');
     return { ...c, servidor: v };
   }
   if (valor !== '720p' && valor !== '1080p') return { ...c };
@@ -143,5 +150,6 @@ export function textoOrigen(campo: CampoAjuste, origen: Origen, deParroquia: boo
     return { texto: 'La parroquia no tiene clave guardada. Pégala aquí: queda solo en este celular.', volver: false };
   }
   if (campo === 'estiloFinal') return { texto: 'La parroquia no la eligió todavía: se usa Azul.', volver: false };
+  if (campo === 'servidor') return { texto: 'La parroquia no lo puso todavía: se usa el de Facebook.', volver: false };
   return { texto: 'La parroquia no lo puso todavía', volver: false };
 }

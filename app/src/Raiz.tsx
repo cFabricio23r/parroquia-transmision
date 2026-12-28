@@ -49,6 +49,9 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const config = obtenerConfig();
 
+// La tarea 'ajustes-app' va antes de 'paginas': las tareas corren en serie y las imágenes pueden tardar
+// minutos con mala señal; mientras tanto el celular quedaba sin la clave o con la vieja.
+registrarAjustes(sincronizador, limpiezas, { almacen: almacenAjustes, avisar: avisarCambioDeAjustes });
 // Una sola vez por proceso: la tarea 'paginas' (después de 'acceso', que registra el control) y la
 // limpieza de las copias.
 const plataforma: ClientePlataforma | null = config.ok ? crearClientePlataforma({ origen: config.config.origenPlataforma }) : null;
@@ -60,8 +63,7 @@ if (config.ok) {
     alCambiarPaginas: avisarCambioDePaginas,
   });
 }
-// La tarea 'ajustes-app' va después de 'paginas' (plan 3c); la llave vieja de ajustes se borra.
-registrarAjustes(sincronizador, limpiezas, { almacen: almacenAjustes, avisar: avisarCambioDeAjustes });
+// La llave vieja de ajustes se borra.
 almacenAjustes.borrarViejos().catch(() => undefined);
 
 /** Lo que se sabe de la red: si no se sabe, se supone que hay (como el aviso de App). */
