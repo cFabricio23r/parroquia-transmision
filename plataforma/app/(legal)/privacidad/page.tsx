@@ -55,7 +55,9 @@ export default function Privacidad() {
           <strong>Cámara y micrófono</strong>: la cámara se usa para la vista previa, para transmitir y para leer
           el código de conexión de OBS; el micrófono, para el sonido de la transmisión. El video y el sonido salen
           del teléfono solo desde que tocas «Iniciar transmisión», y van a la página de Facebook y, si la parroquia
-          lo activó, al canal de YouTube de tu parroquia. No los guardamos en nuestros servidores.
+          lo activó, al canal de YouTube de tu parroquia. No los guardamos en nuestros servidores. El código
+          de OBS se lee en el propio teléfono con un componente de Google (ML Kit), que puede enviar a Google datos
+          técnicos del teléfono y de su funcionamiento, sin la imagen.
         </li>
         <li>
           <strong>En segundo plano</strong>: si sales de la app o se apaga la pantalla durante una transmisión, la
