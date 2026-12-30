@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import Boton from '../../componentes/Boton';
+import EnlacePrivacidad from '../../componentes/EnlacePrivacidad';
 import Icono, { type NombreIcono } from '../../componentes/Icono';
 import { MarcaPalabra, Visor } from '../../componentes/Marca';
 import { crearEstilos, useTema } from '../../componentes/temaApp';
@@ -227,6 +228,7 @@ export default function Entrar({
       </View>
       <View style={e.empuje} />
       <Text style={e.pie}>{TEXTOS.entrar.pie}</Text>
+      <EnlacePrivacidad />
     </Marco>
   );
 }
