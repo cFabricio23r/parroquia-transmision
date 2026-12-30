@@ -25,6 +25,10 @@ export default function Privacidad() {
           cifrados y nunca salen de nuestro servidor.
         </li>
         <li>
+          <strong>Claves de transmisión</strong> de Facebook y de YouTube, si la parroquia las guarda: solo las pueden
+          usar las personas de esa parroquia y los administradores.
+        </li>
+        <li>
           <strong>Transmisiones</strong>: el horario, el título y la descripción de cada transmisión, y el
           identificador de los vivos que se crean en Facebook.
         </li>
@@ -46,17 +50,34 @@ export default function Privacidad() {
       <p>No leemos tus mensajes ni tu perfil personal, y no publicamos nada que no pidas.</p>
 
       <h2>La app del celular</h2>
+      <ul>
+        <li>
+          <strong>Cámara y micrófono</strong>: la cámara se usa para la vista previa, para transmitir y para leer
+          el código de conexión de OBS; el micrófono, para el sonido de la transmisión. El video y el sonido salen
+          del teléfono solo desde que tocas «Iniciar transmisión», y van a la página de Facebook y, si la parroquia
+          lo activó, al canal de YouTube de tu parroquia. No los guardamos en nuestros servidores.
+        </li>
+        <li>
+          <strong>En segundo plano</strong>: si sales de la app o se apaga la pantalla durante una transmisión, la
+          cámara y el micrófono siguen al aire hasta que la termines. Mientras tanto hay una notificación fija
+          que lo avisa.
+        </li>
+        <li>
+          <strong>Datos en el celular</strong>: tu sesión, la clave de transmisión y la conexión con OBS se guardan
+          en el almacenamiento protegido del teléfono. Al cerrar sesión se borran.
+        </li>
+      </ul>
       <p>
-        La app usa la cámara y el micrófono solo mientras transmites. El registro técnico detallado se
-        guarda en el propio celular y solo sale de él si tú decides compartirlo. Al terminar, la app sube a la
-        plataforma un reporte de la transmisión.
+        El registro técnico detallado se guarda en el propio celular y solo sale de él si tú decides compartirlo. Al
+        terminar, la app sube a la plataforma un reporte de la transmisión.
       </p>
 
       <h2>Con quién se comparten</h2>
       <p>
         No vendemos ni compartimos tus datos con nadie para publicidad. Para funcionar usamos estos servicios,
         que guardan o procesan los datos por nosotros: Supabase (base de datos), Vercel (alojamiento de la
-        plataforma), Resend (correos de invitación) y Meta (Facebook, para crear los vivos).
+        plataforma), Resend (correos de invitación), Meta (Facebook, para
+        crear y recibir los vivos) y Google (YouTube, para recibir los vivos si la parroquia lo activa).
       </p>
 
       <h2>Cuánto tiempo los guardamos</h2>

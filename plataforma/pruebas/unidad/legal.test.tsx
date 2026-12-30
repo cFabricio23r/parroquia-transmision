@@ -66,7 +66,13 @@ describe('páginas legales', () => {
       'Los reportes de transmisión se borran a los 12 meses; la parroquia puede borrarlos antes.',
     ])
       expect(h).toContain(t);
-    expect(ACTUALIZADO).toBe('1 de diciembre de 2026');
+    expect(ACTUALIZADO).toBe('30 de diciembre de 2026');
+  });
+
+  it('privacidad explica la cámara, el micrófono y la transmisión en segundo plano (lo pide Google Play)', () => {
+    const h = renderToStaticMarkup(<Privacidad />).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    for (const t of ['solo desde que tocas «Iniciar transmisión»', 'No los guardamos en nuestros servidores', 'hay una notificación fija', 'YouTube'])
+      expect(h).toContain(t);
   });
 
   it('eliminar-datos nombra los reportes', () => {

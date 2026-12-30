@@ -23,6 +23,7 @@ import {
   type Transicion,
 } from '../ajustes/origen';
 import Boton from '../componentes/Boton';
+import EnlacePrivacidad from '../componentes/EnlacePrivacidad';
 import Icono, { type NombreIcono } from '../componentes/Icono';
 import { Credito } from '../componentes/Marca';
 import Segmentado from '../componentes/Segmentado';
@@ -228,6 +229,7 @@ function SeccionCuenta({ d }: { d: DatosCuenta }) {
         onPress={() => confirmarCerrarSesion(d.onCerrarSesion)}
       />
       <Text style={e.ayuda}>No se puede durante una transmisión. La clave de Facebook se queda en el celular.</Text>
+      <EnlacePrivacidad desactivado={d.enVivo} />
     </Tarjeta>
   );
 }
